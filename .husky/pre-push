@@ -1,0 +1,7 @@
+# main goes live by itself, so it only takes code through a pull request.
+while read -r _ _ remote_ref _; do
+  if [ "$remote_ref" = "refs/heads/main" ]; then
+    echo "Không đẩy thẳng lên main. Đẩy nhánh riêng rồi mở PR: git push -u origin <ten-nhanh>"
+    exit 1
+  fi
+done
