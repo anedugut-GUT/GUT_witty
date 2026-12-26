@@ -1,69 +1,69 @@
-import { esc, fmt } from '../format.js';
-import { C, KH, ME, STAGES, stageOf } from '../state.js';
-import { luatHH } from '../../../shared/widgets/commission-rules.js';
+import { escapeHtml, formatDay } from '../format.js';
+import { book, CUSTOMERS, CURRENT_AGENT, STAGES, stageOf } from '../state.js';
+import { commissionRules } from '../../../shared/widgets/commission-rules.js';
 
-function vHH() {
-  var a = C.hoaHong(ME, C.dauThang(0)),
+function commissionScreen() {
+  var a = book.commissionList(CURRENT_AGENT, book.monthStart(0)),
     t = a.reduce(function (x, y) {
-      return x + y.tien;
+      return x + y.amount;
     }, 0),
-    sap = KH.filter(function (c) {
-      return c.carer === ME && stageOf(c) < 5 && stageOf(c) >= 3 && c.gia;
+    upcoming = CUSTOMERS.filter(function (c) {
+      return c.carer === CURRENT_AGENT && stageOf(c) < 5 && stageOf(c) >= 3 && c.price;
     });
   var o =
     '<div class="hero" style="padding-bottom:18px"><div class="who">Hoa hồng tháng này</div><h1 style="font-size:34px">' +
-    C.tien(t) +
+    book.formatMoney(t) +
     '</h1><p>Từ ' +
     a.length +
     ' căn đã ký · ' +
-    C.hhNhan() +
+    book.commissionNote() +
     '</p></div>';
   o +=
-    '<div id="canky" class="card" style="padding:6px 16px">' +
+    '<div id="signed-homes" class="card" style="padding:6px 16px">' +
     (a
       .map(function (x, i) {
         return (
           '<div class="row" style="padding:12px 0;' +
           (i ? 'border-top:1px solid var(--line)' : '') +
           '"><div style="flex:1"><b>' +
-          esc(x.c.name) +
+          escapeHtml(x.customer.name) +
           '</b><div class="sub">' +
-          (x.c.can ? 'Căn ' + x.c.can + ' · ' : '') +
-          C.giaCan(x.c) +
+          (x.customer.homeId ? 'Căn ' + x.customer.homeId + ' · ' : '') +
+          book.formatPrice(x.customer) +
           ' · ký ' +
-          fmt(x.d) +
-          (x.phan < 1
+          formatDay(x.date) +
+          (x.share < 1
             ? '<br>Chia 50/50 với ' +
-              Object.keys(C.chia(x.c))
+              Object.keys(book.commissionSplit(x.customer))
                 .filter(function (n) {
-                  return n !== ME;
+                  return n !== CURRENT_AGENT;
                 })
                 .join(', ')
             : '') +
           '</div></div><b style="font-size:17px;white-space:nowrap">' +
-          C.tien(x.tien) +
+          book.formatMoney(x.amount) +
           '</b></div>'
         );
       })
       .join('') || '<div class="sub" style="padding:12px 0">Chưa có căn nào ký tháng này.</div>') +
     '</div>';
-  if (sap.length)
+  if (upcoming.length)
     o +=
       '<div class="card" style="padding:12px 16px"><b>Nếu các khách này ký</b>' +
-      sap
+      upcoming
         .map(function (c) {
           return (
             '<div class="row" style="padding:8px 0;justify-content:space-between"><span>' +
-            esc(c.name) +
+            escapeHtml(c.name) +
             ' <span class="sub">· ' +
             STAGES[stageOf(c)] +
             '</span></span><b>' +
-            C.tien(C.hhCan(c, ME)) +
+            book.formatMoney(book.commissionOf(c, CURRENT_AGENT)) +
             '</b></div>'
           );
         })
         .join('') +
       '</div>';
-  return o + '<b style="font-size:18px;margin-top:6px">Luật hoa hồng</b>' + luatHH();
+  return o + '<b style="font-size:18px;margin-top:6px">Luật hoa hồng</b>' + commissionRules();
 }
-export { vHH };
+export { commissionScreen };

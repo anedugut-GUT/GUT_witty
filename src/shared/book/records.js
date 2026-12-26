@@ -1,12 +1,12 @@
-import { D, TODAY } from './clock.js';
+import { sampleDate, TODAY } from './clock.js';
 
-var KH = [
+var CUSTOMERS = [
   {
     id: 'KH-0148',
-    da: 'MB',
-    gia: 3.4,
-    truoc: [],
-    sdt: '0900000148',
+    line: 'MB',
+    price: 3.4,
+    previousAgents: [],
+    phone: '0900000148',
     name: 'Anh Tuấn',
     from: 'Zalo',
     carer: 'Minh',
@@ -14,15 +14,15 @@ var KH = [
     when: '3 tháng',
     loan: '70%',
     hist: [
-      { d: D(12, 12), who: 'Minh', k: 'Gọi', said: 'Anh cưới tháng 2, cần nhà trước Tết.', mood: 3, sig: [] },
-      { d: D(14, 12), who: 'Minh', k: 'Zalo', said: 'Ngân hàng duyệt khoảng 70%.', mood: 2, sig: ['vay'] },
+      { date: sampleDate(12, 12), who: 'Minh', channel: 'Gọi', said: 'Anh cưới tháng 2, cần nhà trước Tết.', mood: 3, signals: [] },
+      { date: sampleDate(14, 12), who: 'Minh', channel: 'Zalo', said: 'Ngân hàng duyệt khoảng 70%.', mood: 2, signals: ['loan'] },
       {
-        d: D(18, 12),
+        date: sampleDate(18, 12),
         who: 'Minh',
-        k: 'Gặp',
+        channel: 'Gặp',
         said: 'Hình đẹp nhưng không biết nhà thật trông thế nào.',
         mood: 1,
-        sig: ['hen', 'xem'],
+        signals: ['appointment', 'viewed'],
         guess: 'Khách sẽ chê giá',
         ces: 3,
       },
@@ -30,24 +30,34 @@ var KH = [
   },
   {
     id: 'KH-0152',
-    da: 'CT',
-    gia: 0.009,
-    truoc: [],
-    sdt: '0900000152',
+    line: 'CT',
+    price: 0.009,
+    previousAgents: [],
+    phone: '0900000152',
     name: 'Chị Hạnh',
     from: 'Fanpage',
     carer: 'Thảo',
     story: 'Để lại số trên fanpage. Chưa ai nói chuyện với chị.',
     when: '',
     loan: '',
-    hist: [{ d: D(20, 12), who: 'Hệ thống', k: 'Tự động', said: '', mood: 0, sig: [], note: 'Khách để lại số, giao cho Thảo' }],
+    hist: [
+      {
+        date: sampleDate(20, 12),
+        who: 'Hệ thống',
+        channel: 'Tự động',
+        said: '',
+        mood: 0,
+        signals: [],
+        note: 'Khách để lại số, giao cho Thảo',
+      },
+    ],
   },
   {
     id: 'KH-0131',
-    da: 'MB',
-    gia: 4.1,
-    truoc: [],
-    sdt: '0900000131',
+    line: 'MB',
+    price: 4.1,
+    previousAgents: [],
+    phone: '0900000131',
     name: 'Anh Phong',
     from: 'Hùng tự tìm',
     carer: 'Hùng',
@@ -55,17 +65,17 @@ var KH = [
     when: '6 tháng',
     loan: '40%',
     hist: [
-      { d: D(28, 11), who: 'Hùng', k: 'Zalo', said: 'Anh cần căn 2 phòng ngủ cho con nhỏ.', mood: 2, sig: [] },
-      { d: D(30, 11), who: 'Hùng', k: 'Gọi', said: 'Vợ anh quyết. Gần đường ồn thì thôi.', mood: 2, sig: [] },
-      { d: D(3, 12), who: 'Hùng', k: 'Zalo', said: 'Có sẵn 60%, vay thêm 40%.', mood: 2, sig: ['vay'] },
+      { date: sampleDate(28, 11), who: 'Hùng', channel: 'Zalo', said: 'Anh cần căn 2 phòng ngủ cho con nhỏ.', mood: 2, signals: [] },
+      { date: sampleDate(30, 11), who: 'Hùng', channel: 'Gọi', said: 'Vợ anh quyết. Gần đường ồn thì thôi.', mood: 2, signals: [] },
+      { date: sampleDate(3, 12), who: 'Hùng', channel: 'Zalo', said: 'Có sẵn 60%, vay thêm 40%.', mood: 2, signals: ['loan'] },
     ],
   },
   {
     id: 'KH-0097',
-    da: 'MB',
-    gia: 3.2,
-    truoc: [],
-    sdt: '0900000097',
+    line: 'MB',
+    price: 3.2,
+    previousAgents: [],
+    phone: '0900000097',
     name: 'Cô Mai',
     from: 'Đại lý bạn',
     carer: 'Minh',
@@ -73,17 +83,24 @@ var KH = [
     when: 'Ngay',
     loan: 'Không vay',
     hist: [
-      { d: D(25, 11), who: 'Minh', k: 'Gọi', said: 'Cô mua cho con gái, cần gần chỗ làm.', mood: 2, sig: [] },
-      { d: D(2, 12), who: 'Minh', k: 'Gặp', said: 'Căn góc này sáng, cô ưng.', mood: 3, sig: ['hen', 'xem'] },
-      { d: D(10, 12), who: 'Minh', k: 'Gặp', said: 'Cọc luôn cho chắc.', mood: 3, sig: ['coc'] },
+      { date: sampleDate(25, 11), who: 'Minh', channel: 'Gọi', said: 'Cô mua cho con gái, cần gần chỗ làm.', mood: 2, signals: [] },
+      {
+        date: sampleDate(2, 12),
+        who: 'Minh',
+        channel: 'Gặp',
+        said: 'Căn góc này sáng, cô ưng.',
+        mood: 3,
+        signals: ['appointment', 'viewed'],
+      },
+      { date: sampleDate(10, 12), who: 'Minh', channel: 'Gặp', said: 'Cọc luôn cho chắc.', mood: 3, signals: ['deposit'] },
     ],
   },
   {
     id: 'KH-0042',
-    da: 'MB',
-    gia: 3.8,
-    truoc: [],
-    sdt: '0900000042',
+    line: 'MB',
+    price: 3.8,
+    previousAgents: [],
+    phone: '0900000042',
     name: 'Anh Khoa',
     from: 'Lan tự tìm',
     carer: 'Lan',
@@ -91,17 +108,31 @@ var KH = [
     when: 'Đã mua',
     loan: 'Đã giải ngân',
     hist: [
-      { d: D(15, 3), who: 'Lan', k: 'Gặp', said: 'Ký luôn, anh tin em.', mood: 3, sig: ['xem', 'coc', 'ky'] },
-      { d: D(20, 6), who: 'Lan', k: 'Gặp', said: 'Nhận nhà đúng hẹn, vui.', mood: 3, sig: ['giao'] },
-      { d: D(10, 12), who: 'Lan', k: 'Gọi', said: 'Để anh giới thiệu chị Trâm, bạn anh.', mood: 3, sig: ['gt'] },
+      {
+        date: sampleDate(15, 3),
+        who: 'Lan',
+        channel: 'Gặp',
+        said: 'Ký luôn, anh tin em.',
+        mood: 3,
+        signals: ['viewed', 'deposit', 'signed'],
+      },
+      { date: sampleDate(20, 6), who: 'Lan', channel: 'Gặp', said: 'Nhận nhà đúng hẹn, vui.', mood: 3, signals: ['handover'] },
+      {
+        date: sampleDate(10, 12),
+        who: 'Lan',
+        channel: 'Gọi',
+        said: 'Để anh giới thiệu chị Trâm, bạn anh.',
+        mood: 3,
+        signals: ['referral'],
+      },
     ],
   },
   {
     id: 'KH-0150',
-    da: 'MB',
-    gia: 3.5,
-    truoc: [],
-    sdt: '0900000150',
+    line: 'MB',
+    price: 3.5,
+    previousAgents: [],
+    phone: '0900000150',
     name: 'Chị Trâm',
     from: 'Anh Khoa giới thiệu',
     carer: 'Lan',
@@ -109,16 +140,16 @@ var KH = [
     when: '',
     loan: '',
     hist: [
-      { d: D(11, 12), who: 'Lan', k: 'Gọi', said: 'Cảm ơn em, để chị xem thông tin nhà.', mood: 2, sig: [] },
-      { d: D(17, 12), who: 'Lan', k: 'Zalo', said: 'Chị mới tìm hiểu, năm sau mới mua.', mood: 2, sig: [] },
+      { date: sampleDate(11, 12), who: 'Lan', channel: 'Gọi', said: 'Cảm ơn em, để chị xem thông tin nhà.', mood: 2, signals: [] },
+      { date: sampleDate(17, 12), who: 'Lan', channel: 'Zalo', said: 'Chị mới tìm hiểu, năm sau mới mua.', mood: 2, signals: [] },
     ],
   },
   {
     id: 'KH-0139',
-    da: 'MB',
-    gia: 3.6,
-    truoc: ['Tú'],
-    sdt: '0900000139',
+    line: 'MB',
+    price: 3.6,
+    previousAgents: ['Tú'],
+    phone: '0900000139',
     name: 'Anh Dương',
     from: 'Fanpage',
     carer: 'Minh',
@@ -126,27 +157,34 @@ var KH = [
     when: '3 tháng',
     loan: '50%',
     hist: [
-      { d: D(20, 11), who: 'Tú', k: 'Gọi', said: 'Anh cần căn gần trường con.', mood: 2, sig: [] },
-      { d: D(26, 11), who: 'Tú', k: 'Gặp', said: 'Ngân hàng cho vay một nửa.', mood: 2, sig: ['vay', 'hen', 'xem'] },
+      { date: sampleDate(20, 11), who: 'Tú', channel: 'Gọi', said: 'Anh cần căn gần trường con.', mood: 2, signals: [] },
       {
-        d: D(1, 12),
+        date: sampleDate(26, 11),
+        who: 'Tú',
+        channel: 'Gặp',
+        said: 'Ngân hàng cho vay một nửa.',
+        mood: 2,
+        signals: ['loan', 'appointment', 'viewed'],
+      },
+      {
+        date: sampleDate(1, 12),
         who: 'Hệ thống',
-        k: 'Bàn giao',
+        channel: 'Bàn giao',
         said: '',
         mood: 0,
-        sig: [],
+        signals: [],
         note: 'Tú nghỉ. Chủ công ty giao cho Minh. Hoa hồng chia 50/50.',
       },
-      { d: D(8, 12), who: 'Minh', k: 'Gặp', said: 'Anh chọn căn này.', mood: 3, sig: ['coc'] },
-      { d: D(16, 12), who: 'Minh', k: 'Gặp', said: 'Ký rồi, cảm ơn em.', mood: 3, sig: ['ky'] },
+      { date: sampleDate(8, 12), who: 'Minh', channel: 'Gặp', said: 'Anh chọn căn này.', mood: 3, signals: ['deposit'] },
+      { date: sampleDate(16, 12), who: 'Minh', channel: 'Gặp', said: 'Ký rồi, cảm ơn em.', mood: 3, signals: ['signed'] },
     ],
   },
   {
     id: 'KH-0126',
-    da: 'MB',
-    gia: 4.2,
-    truoc: [],
-    sdt: '0900000126',
+    line: 'MB',
+    price: 4.2,
+    previousAgents: [],
+    phone: '0900000126',
     name: 'Chị Vy',
     from: 'Minh tự tìm',
     carer: 'Minh',
@@ -154,18 +192,18 @@ var KH = [
     when: 'Ngay',
     loan: '30%',
     hist: [
-      { d: D(5, 11), who: 'Minh', k: 'Gọi', said: 'Chị cần nhà sớm.', mood: 2, sig: ['vay'] },
-      { d: D(12, 11), who: 'Minh', k: 'Gặp', said: 'Căn góc thoáng quá.', mood: 3, sig: ['hen', 'xem'] },
-      { d: D(28, 11), who: 'Minh', k: 'Gặp', said: 'Chị cọc nhé.', mood: 3, sig: ['coc'] },
-      { d: D(5, 12), who: 'Minh', k: 'Gặp', said: 'Ký xong nhẹ cả người.', mood: 3, sig: ['ky'] },
+      { date: sampleDate(5, 11), who: 'Minh', channel: 'Gọi', said: 'Chị cần nhà sớm.', mood: 2, signals: ['loan'] },
+      { date: sampleDate(12, 11), who: 'Minh', channel: 'Gặp', said: 'Căn góc thoáng quá.', mood: 3, signals: ['appointment', 'viewed'] },
+      { date: sampleDate(28, 11), who: 'Minh', channel: 'Gặp', said: 'Chị cọc nhé.', mood: 3, signals: ['deposit'] },
+      { date: sampleDate(5, 12), who: 'Minh', channel: 'Gặp', said: 'Ký xong nhẹ cả người.', mood: 3, signals: ['signed'] },
     ],
   },
   {
     id: 'KH-0118',
-    da: 'CT',
-    gia: 0.007,
-    truoc: [],
-    sdt: '0900000118',
+    line: 'CT',
+    price: 0.007,
+    previousAgents: [],
+    phone: '0900000118',
     name: 'Chị Ngân',
     from: 'Trang web',
     carer: 'Minh',
@@ -173,16 +211,24 @@ var KH = [
     when: '',
     loan: '',
     hist: [
-      { d: D(4, 12), who: 'Hệ thống', k: 'Tự động', said: '', mood: 0, sig: [], note: 'Khách để lại số, giao cho Minh' },
-      { d: D(8, 12), who: 'Minh', k: 'Gọi', said: 'Cuối tuần chị mới rảnh.', mood: 2, sig: [] },
+      {
+        date: sampleDate(4, 12),
+        who: 'Hệ thống',
+        channel: 'Tự động',
+        said: '',
+        mood: 0,
+        signals: [],
+        note: 'Khách để lại số, giao cho Minh',
+      },
+      { date: sampleDate(8, 12), who: 'Minh', channel: 'Gọi', said: 'Cuối tuần chị mới rảnh.', mood: 2, signals: [] },
     ],
   },
   {
     id: 'KH-0101',
-    da: 'CT',
-    gia: 0.025,
-    truoc: [],
-    sdt: '0900000101',
+    line: 'CT',
+    price: 0.025,
+    previousAgents: [],
+    phone: '0900000101',
     name: 'Cô Diệu',
     from: 'Anh Khoa giới thiệu',
     carer: 'Lan',
@@ -190,52 +236,59 @@ var KH = [
     when: '3 tháng',
     loan: 'Không vay',
     hist: [
-      { d: D(20, 10), who: 'Lan', k: 'Gọi', said: 'Cô cần chỗ rộng cho ông bà.', mood: 2, sig: [] },
-      { d: D(2, 11), who: 'Lan', k: 'Gặp', said: 'Vườn này ông bà thích lắm.', mood: 3, sig: ['hen', 'xem'] },
-      { d: D(27, 11), who: 'Lan', k: 'Gặp', said: 'Cô giữ căn này.', mood: 3, sig: ['coc'] },
-      { d: D(9, 12), who: 'Lan', k: 'Gặp', said: 'Ký xong rồi con.', mood: 3, sig: ['ky'] },
+      { date: sampleDate(20, 10), who: 'Lan', channel: 'Gọi', said: 'Cô cần chỗ rộng cho ông bà.', mood: 2, signals: [] },
+      {
+        date: sampleDate(2, 11),
+        who: 'Lan',
+        channel: 'Gặp',
+        said: 'Vườn này ông bà thích lắm.',
+        mood: 3,
+        signals: ['appointment', 'viewed'],
+      },
+      { date: sampleDate(27, 11), who: 'Lan', channel: 'Gặp', said: 'Cô giữ căn này.', mood: 3, signals: ['deposit'] },
+      { date: sampleDate(9, 12), who: 'Lan', channel: 'Gặp', said: 'Ký xong rồi con.', mood: 3, signals: ['signed'] },
     ],
   },
 ];
 
-/* ======= 3 mảng của công ty (giá và nhà là giả định; giá tính bằng tỷ) ======= */
-var DA = [
-  { id: 'MB', ten: 'Mua bán', loai: 'Nhà đất có sổ', g: [2.4, 5.5] },
-  { id: 'CT', ten: 'Cho thuê', loai: 'Nhà thuê', g: [0.006, 0.02] },
-  { id: 'HS', ten: 'Homestay', loai: 'Quản lý nhà cho chủ', g: [0.002, 0.006] },
+/* The three business lines: MB = sales, CT = rentals, HS = homestay. Prices are invented, in billions of dong. */
+var BUSINESS_LINES = [
+  { id: 'MB', name: 'Mua bán', description: 'Nhà đất có sổ', priceRange: [2.4, 5.5] },
+  { id: 'CT', name: 'Cho thuê', description: 'Nhà thuê', priceRange: [0.006, 0.02] },
+  { id: 'HS', name: 'Homestay', description: 'Quản lý nhà cho chủ', priceRange: [0.002, 0.006] },
 ];
 
-/* ======= Nhân sự: tên | nhóm | dự án được giao | số ngày đã làm | sức làm việc mẫu ======= */
-var NS =
+/* Staff: name | team | business line | days worked | sample strength */
+var STAFF =
   'Lan|1|MB|430|95,Minh|1|MB|240|0,Thảo|1|CT|45|62,Hùng|1|MB|125|5,Duy|1|CT|310|70,An|1|MB|150|55,Bình|1|MB|520|80,Châu|1|HS|98|75,Phát|1|MB|400|85,Quân|1|HS|200|50,Tú|1|MB|300|30,Khang|1|CT|160|25'
     .split(',')
     .map(function (x) {
       x = x.split('|');
-      return { ten: x[0], nhom: +x[1], da: x[2], vao: new Date(TODAY - x[3] * 864e5), nghi: null, _g: x[4] / 100 };
+      return { name: x[0], team: +x[1], line: x[2], joinedOn: new Date(TODAY - x[3] * 864e5), leftOn: null, sampleStrength: x[4] / 100 };
     });
 
-var MA = {};
+var STAFF_BY_NAME = {};
 
-NS.forEach(function (p) {
-  MA[p.ten] = p;
+STAFF.forEach(function (p) {
+  STAFF_BY_NAME[p.name] = p;
 });
 
 [
-  ['Tú', D(1, 12), 'Chuyển về quê'],
-  ['Khang', D(14, 12), 'Chuyển nghề'],
+  ['Tú', sampleDate(1, 12), 'Chuyển về quê'],
+  ['Khang', sampleDate(14, 12), 'Chuyển nghề'],
 ].forEach(function (x) {
-  MA[x[0]].nghi = x[1];
-  MA[x[0]].lydo = x[2];
+  STAFF_BY_NAME[x[0]].leftOn = x[1];
+  STAFF_BY_NAME[x[0]].leftReason = x[2];
 });
 
-/* ======= Hoa hồng 3 mảng: GIẢ ĐỊNH, chủ công ty chưa chốt. Chuyển người thì 50/50 ======= */
-var HH = { MB: 1.5, CT: 1, HS: 20 },
-  HHOK = {},
-  HHD = { MB: '% giá bán', CT: ' tháng tiền thuê', HS: '% tiền khách ở' };
+/* Commission by business line. INVENTED: the owner has not confirmed it. Split 50/50 when the agent changes. */
+var COMMISSION_RATES = { MB: 1.5, CT: 1, HS: 20 },
+  COMMISSION_CONFIRMED = {},
+  COMMISSION_UNITS = { MB: '% giá bán', CT: ' tháng tiền thuê', HS: '% tiền khách ở' };
 
-/* ======= Căn nhà: mã, mảng, đặc điểm (giả định). Khách cọc hoặc ký giữ riêng một căn, khách đang xem dùng chung ======= */
-var CAN = [];
+/* Homes (invented). A deposit or signature holds one home; customers who are only looking may share one. */
+var HOMES = [];
 
-/* Bảo mật: che số, ghi ai đã xem số */
-var AUDIT = [{ d: D(18, 12), who: 'Minh', c: 'KH-0148', t: 'Xem số để gọi' }];
-export { AUDIT, CAN, DA, HH, HHD, HHOK, KH, MA, NS };
+/* Who looked at which phone number */
+var PHONE_VIEWS = [{ date: sampleDate(18, 12), who: 'Minh', customerId: 'KH-0148', text: 'Xem số để gọi' }];
+export { PHONE_VIEWS, HOMES, BUSINESS_LINES, COMMISSION_RATES, COMMISSION_UNITS, COMMISSION_CONFIRMED, CUSTOMERS, STAFF_BY_NAME, STAFF };

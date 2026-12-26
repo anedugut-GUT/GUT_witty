@@ -1,18 +1,18 @@
-.truot {
+.scroll-x {
   flex-wrap: nowrap !important;
   overflow-x: auto;
   scrollbar-width: none;
   margin: 0 -16px;
   padding: 0 16px;
 }
-.truot::-webkit-scrollbar {
+.scroll-x::-webkit-scrollbar {
   display: none;
 }
-.truot button {
+.scroll-x button {
   flex: none;
   white-space: nowrap;
 }
-.lcq {
+.grid-search {
   width: 100%;
   min-height: 48px;
   border: 1px solid #c3c8d0;
@@ -22,12 +22,12 @@
   background: #fff;
   box-sizing: border-box;
 }
-.lcr {
+.grid-filters {
   display: flex;
   gap: 6px;
   margin-top: 8px;
 }
-.lcs {
+.grid-select {
   flex: 1 1 0;
   min-width: 0;
   min-height: 44px;
@@ -40,12 +40,12 @@
   font-weight: 600;
   color: #1b2a4e;
 }
-.lcs.on {
+.grid-select.on {
   border-color: #1f5fa8;
   background: #e6f0fa;
   color: #12406b;
 }
-.lch {
+.grid-head {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -53,7 +53,7 @@
   margin-top: 4px;
   font-size: 17px;
 }
-.lch button {
+.grid-head button {
   min-height: 44px;
   padding: 0 4px;
   border: 0;
@@ -63,12 +63,12 @@
   font-size: 14px;
   font-weight: 700;
 }
-.lcg {
+.grid-cards {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
 }
-.lcc {
+.grid-card {
   display: flex;
   flex-direction: column;
   background: #fff;
@@ -82,13 +82,13 @@
   min-width: 0;
   box-shadow: 0 2px 8px rgba(27, 42, 78, 0.07);
 }
-.lca {
+.grid-photo {
   position: relative;
   display: block;
   height: 124px;
   width: 100%;
 }
-.lct {
+.grid-tag {
   position: absolute;
   right: 6px;
   bottom: 6px;
@@ -99,53 +99,53 @@
   padding: 3px 8px;
   border-radius: 99px;
 }
-.lct.do {
+.grid-tag.stopped {
   background: #b42318;
   color: #fff;
 }
-.lct.cho {
+.grid-tag.waiting {
   background: #fce9c4;
   color: #774400;
 }
-.lct.xong4 {
+.grid-tag.closed {
   background: #e1e4ea;
   color: #3b455c;
 }
-.lcb {
+.grid-body {
   display: flex;
   flex-direction: column;
   gap: 3px;
   padding: 9px 10px 11px;
 }
-.lcn {
+.grid-name {
   font-size: 14px;
   font-weight: 600;
   line-height: 1.3;
 }
-.lcn small {
+.grid-name small {
   font-size: 12px;
   font-weight: 500;
   color: #5e6573;
 }
-.lcp {
+.grid-price {
   font-size: 18px;
   line-height: 1.2;
 }
-.lcm {
+.grid-meta {
   font-size: 12px;
   color: #5e6573;
   line-height: 1.35;
 }
-.lck {
+.grid-count {
   color: #12406b;
 }
-.lc0 {
+.grid-empty {
   text-align: center;
   color: #5e6573;
   padding: 28px 0;
   line-height: 1.5;
 }
-.lcmore {
+.grid-more {
   width: 100%;
   min-height: 48px;
   margin-top: 10px;

@@ -409,7 +409,7 @@ textarea {
   color: var(--mut);
   margin: 10px 0 2px;
 }
-.thieu {
+.missing {
   outline: 2px solid #b42318;
   outline-offset: 4px;
   border-radius: 12px;

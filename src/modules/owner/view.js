@@ -1,42 +1,42 @@
-import { C } from './format.js';
-import { krow, srow } from './parts.js';
-import { V } from './screens/index.js';
+import { book } from './format.js';
+import { customerRow, staffRow } from './parts.js';
+import { SCREENS } from './screens/index.js';
 import { ui } from './state.js';
-import { tinhKQ } from '../../shared/widgets/commission-rules.js';
+import { showCalculation } from '../../shared/widgets/commission-rules.js';
 
 const app = document.getElementById('app'),
   toastEl = document.getElementById('toast');
 
 function render(to, anim) {
-  ui.st.cur = to;
+  ui.view.current = to;
   const i = to.indexOf(':');
   const v = i < 0 ? to : to.slice(0, i),
     arg = i < 0 ? null : to.slice(i + 1);
-  app.innerHTML = V[v](arg);
+  app.innerHTML = SCREENS[v](arg);
   window.scrollTo(0, 0);
   app.className = '';
   void app.offsetWidth;
   if (anim) app.className = 'in-' + anim;
   document.getElementById('nav').style.display = v === 'login' ? 'none' : 'flex';
-  document.querySelectorAll('.nb').forEach((b) => b.classList.toggle('on', b.dataset.tab === ui.st.tab));
-  if (v === 'luat') tinhKQ();
+  document.querySelectorAll('.nb').forEach((b) => b.classList.toggle('on', b.dataset.tab === ui.view.tab));
+  if (v === 'commissionRules') showCalculation();
   if (v === 'search') {
     const q = document.getElementById('q'),
       res = document.getElementById('res');
-    const nm = (x) =>
+    const fold = (x) =>
       x
         .normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '')
-        .replace(/đ/gi, 'd')
+        .replace(/đ/gi, 'line')
         .toLowerCase();
     const draw = () => {
-      const t = nm(q.value.trim());
-      const a = C.NS.filter((p) => (!t ? !p.nghi : nm(p.ten).includes(t)))
+      const t = fold(q.value.trim());
+      const a = book.STAFF.filter((p) => (!t ? !p.leftOn : fold(p.name).includes(t)))
         .slice(0, 10)
-        .map((p) => srow(p.ten));
-      const b = C.KH.filter((c) => t && nm(c.name).includes(t))
+        .map((p) => staffRow(p.name));
+      const b = book.CUSTOMERS.filter((c) => t && fold(c.name).includes(t))
         .slice(0, 15)
-        .map(krow);
+        .map(customerRow);
       res.innerHTML = a.concat(b).join('') || '<div class="lb">Không thấy tên này</div>';
     };
     q.addEventListener('input', draw);
@@ -44,28 +44,28 @@ function render(to, anim) {
   }
 }
 
-function nav(to) {
-  ui.F.het = false;
-  ui.st.hist.push(ui.st.cur);
+function openScreen(to) {
+  ui.filters.showAll = false;
+  ui.view.hist.push(ui.view.current);
   render(to, 'fwd');
 }
 
 function goBack() {
-  if (ui.st.hist.length) render(ui.st.hist.pop(), 'back');
+  if (ui.view.hist.length) render(ui.view.hist.pop(), 'back');
 }
 
 function switchTab(t) {
-  ui.F = { da: '', nhom: '', muc: '', nghi: false, het: false, kda: '', mg: '', cst: '' };
-  ui.st.tab = t;
-  ui.st.hist = [];
-  ui.st.filter = null;
+  ui.filters = { line: '', team: '', level: '', showLeft: false, showAll: false, customerLine: '', homeLine: '', homeStep: '' };
+  ui.view.tab = t;
+  ui.view.hist = [];
+  ui.view.filter = null;
   render(t, 'tab');
 }
 
 function toast(m) {
   toastEl.textContent = m;
   toastEl.classList.add('show');
-  clearTimeout(ui.tt);
-  ui.tt = setTimeout(() => toastEl.classList.remove('show'), 2200);
+  clearTimeout(ui.toastTimer);
+  ui.toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
 }
-export { app, goBack, nav, render, switchTab, toast };
+export { app, goBack, openScreen, render, switchTab, toast };

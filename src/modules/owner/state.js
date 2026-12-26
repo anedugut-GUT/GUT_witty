@@ -1,14 +1,14 @@
 /* Values that more than one file changes. */
 const ui = {
-  ky: 'thang',
-  F: { da: '', nhom: '', muc: '', nghi: false, het: false, kda: '', mg: '', cst: '' },
-  st: { tab: 'home', cur: 'home', hist: [], filter: null },
-  gPick: '',
-  gLast: null,
-  tt: undefined,
-  ti: -1,
-  tEl: null,
+  period: 'month',
+  filters: { line: '', team: '', level: '', showLeft: false, showAll: false, customerLine: '', homeLine: '', homeStep: '' },
+  view: { tab: 'overview', current: 'overview', hist: [], filter: null },
+  pickedCustomer: '',
+  lastHandover: null,
+  toastTimer: undefined,
+  tourStep: -1,
+  tourTarget: null,
 };
 
-const XONG = {};
-export { XONG, ui };
+const doneTasks = {};
+export { doneTasks, ui };

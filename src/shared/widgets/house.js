@@ -1,5 +1,5 @@
-/* Tòa nhà sáng đèn: mỗi ô cửa sáng là một việc đã xong */
-function nha(on, total, cols, label) {
+/* The lit building: every lit window is one thing done */
+function houseDrawing(on, total, cols, label) {
   var rows = Math.ceil(total / cols),
     w = cols * 17 + 13,
     h = rows * 18 + 26,
@@ -18,7 +18,7 @@ function nha(on, total, cols, label) {
       '" width="10" height="11" rx="2"/>';
   }
   return (
-    '<svg class="nha" width="' +
+    '<svg class="house" width="' +
     w * 1.15 +
     '" height="' +
     h * 1.15 +
@@ -39,4 +39,4 @@ function nha(on, total, cols, label) {
     '</svg>'
   );
 }
-export { nha };
+export { houseDrawing };

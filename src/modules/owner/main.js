@@ -4,22 +4,22 @@ import './owner.css';
 import '../../shared/widgets/home-photos.js';
 import './events.js';
 import './gestures.js';
-import { C } from './format.js';
+import { book } from './format.js';
 import { ui } from './state.js';
-import { startTour, tblock } from './tour.js';
+import { startTour, tourBlocker } from './tour.js';
 import { render, switchTab } from './view.js';
 
 // Called by index.html.
 Object.assign(window, { switchTab, startTour });
 
-window.veLai = () => {
-  ui.gLast = null;
+window.redraw = () => {
+  ui.lastHandover = null;
   const q = document.activeElement;
-  if (ui.st.cur === 'login' || tblock.style.display === 'block' || (q && /^(INPUT|SELECT)$/.test(q.tagName))) return;
+  if (ui.view.current === 'login' || tourBlocker.style.display === 'block' || (q && /^(INPUT|SELECT)$/.test(q.tagName))) return;
   const y = scrollY;
-  if (/^(k|giao1):/.test(ui.st.cur) && !C.tim(ui.st.cur.split(':')[1])) ui.st.cur = 'home';
-  render(ui.st.cur);
+  if (/^(customer|changeAgent):/.test(ui.view.current) && !book.findCustomer(ui.view.current.split(':')[1])) ui.view.current = 'overview';
+  render(ui.view.current);
   scrollTo(0, y);
 };
 
-render('home', 'tab');
+render('overview', 'tab');

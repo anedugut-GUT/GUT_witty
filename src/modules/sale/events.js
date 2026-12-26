@@ -1,38 +1,50 @@
-import { fmt, fmtCb } from './format.js';
-import { QR } from './sheets/chat.js';
-import { C, KH, ME, S, TODAY, curC, next, noiSheet, prio, scr, stageOf } from './state.js';
-import { T, placeTour } from './tour.js';
-import { feedPush, keepText, render, toast } from './view.js';
-import { KHO } from '../../shared/frame.js';
-import { LC } from '../../shared/widgets/home-grid.js';
+import { formatDay, formatCallback } from './format.js';
+import { quickReplies } from './sheets/chat.js';
+import {
+  book,
+  CUSTOMERS,
+  CURRENT_AGENT,
+  state,
+  TODAY,
+  currentCustomer,
+  nextTask,
+  isConnected,
+  priority,
+  screenEl,
+  stageOf,
+} from './state.js';
+import { tour, placeTour } from './tour.js';
+import { addToFeed, keepText, render, toast } from './view.js';
+import { inbox } from '../../shared/frame.js';
+import { homeGrid } from '../../shared/widgets/home-grid.js';
 
 document.addEventListener('keydown', function (e) {
   if (e.key !== 'Escape') return;
-  if (T.i >= 0) {
-    T.i = -1;
+  if (tour.step >= 0) {
+    tour.step = -1;
     placeTour();
     return;
   }
-  if (S.log || S.hand || S.help || S.chat || S.add) {
+  if (state.log || state.hand || state.help || state.chat || state.add) {
     keepText();
-    S.chat = false;
-    S.add = null;
-    S.log = null;
-    S.hand = false;
-    S.help = false;
+    state.chat = false;
+    state.add = null;
+    state.log = null;
+    state.hand = false;
+    state.help = false;
     render();
   }
 });
 
 document.getElementById('phone').addEventListener('change', function (e) {
-  if (e.target.id === 'cimg' && S.cf) {
+  if (e.target.id === 'photo-input' && state.homeForm) {
     keepText();
     [].slice.call(e.target.files || []).forEach(function (f) {
       var u = '';
       try {
         u = URL.createObjectURL(f);
       } catch (_) {}
-      S.cf.hinh.push({ url: u });
+      state.homeForm.photos.push({ url: u });
     });
     render();
   }
@@ -40,120 +52,124 @@ document.getElementById('phone').addEventListener('change', function (e) {
 
 document.getElementById('phone').addEventListener('click', function (e) {
   var t = e.target.closest(
-    '[data-open],[data-tab],[data-filter],[data-act],[data-pick],[data-k],[data-mood],[data-sig],[data-to],[data-ces],[data-qr],[data-can],[data-mg2],[data-call],[data-lcan],[data-cfk],[data-ady]',
+    '[data-open],[data-tab],[data-filter],[data-act],[data-pick],[data-channel],[data-mood],[data-signal],[data-to],[data-ease],[data-quick-reply],[data-home],[data-sale-home-line],[data-call],[data-log-home],[data-choice],[data-consent]',
   );
   if (!t) return;
   var d = t.dataset;
   keepText();
   if (d.act === 'closebg' && e.target !== t) return;
   if (d.open) {
-    var oc = KH.filter(function (x) {
+    var owner = CUSTOMERS.filter(function (x) {
       return x.id === d.open;
     })[0];
-    if (oc && oc.carer !== ME) {
-      toast('Khách này do ' + oc.carer + ' chăm. Bạn chỉ xem được khách của mình.');
+    if (owner && owner.carer !== CURRENT_AGENT) {
+      toast('Khách này do ' + owner.carer + ' chăm. Bạn chỉ xem được khách của mình.');
       return;
     }
-    S.add = null;
-    S.cur = d.open;
-    S.tab = 'list';
-    scr.scrollTop = 0;
+    state.add = null;
+    state.current = d.open;
+    state.tab = 'customers';
+    screenEl.scrollTop = 0;
   } else if (d.tab) {
-    S.tab = d.tab;
-    S.cur = null;
-    S.can = null;
-  } else if (d.can) {
-    S.can = d.can;
-    S.tab = 'can';
-    S.cur = null;
-    scr.scrollTop = 0;
-  } else if ('mg2' in d) {
-    S.mg = d.mg2;
-    LC.het = false;
-  } else if ('call' in d) S.canAll = d.call === '1';
-  else if (d.lcan) S.log.can = S.log.can === d.lcan ? '' : d.lcan;
-  else if (d.ady) S.add.dy = d.ady;
-  else if (d.cfk) {
-    var kv = d.cfk.split('|');
-    S.cf[kv[0]] = kv[1];
-  } else if (d.filter) S.filter = d.filter;
-  else if (d.pick) ((S.log.id = d.pick), (S.log.sig = []), (S.log.can = (C.tim(d.pick) || {}).can || ''));
-  else if (d.k) S.log.k = d.k;
-  else if (d.mood) S.log.mood = +d.mood;
-  else if (d.sig) {
-    var i = S.log.sig.indexOf(d.sig);
-    i >= 0 ? S.log.sig.splice(i, 1) : S.log.sig.push(d.sig);
-  } else if (d.to) S.to = d.to;
-  else if (d.ces) S.log.ces = +d.ces;
-  else if (d.qr != null) S.chatText = QR(curC())[+d.qr];
+    state.tab = d.tab;
+    state.current = null;
+    state.homeId = null;
+  } else if (d.home) {
+    state.homeId = d.home;
+    state.tab = 'homes';
+    state.current = null;
+    screenEl.scrollTop = 0;
+  } else if ('saleHomeLine' in d) {
+    state.homeLine = d.saleHomeLine;
+    homeGrid.showAll = false;
+  } else if ('call' in d) state.showCompanyHomes = d.call === '1';
+  else if (d.logHome) state.log.homeId = state.log.homeId === d.logHome ? '' : d.logHome;
+  else if (d.consent) state.add.consentChannel = d.consent;
+  else if (d.choice) {
+    var pair = d.choice.split('|');
+    state.homeForm[pair[0]] = pair[1];
+  } else if (d.filter) state.filter = d.filter;
+  else if (d.pick) ((state.log.id = d.pick), (state.log.signals = []), (state.log.homeId = (book.findCustomer(d.pick) || {}).homeId || ''));
+  else if (d.channel) state.log.channel = d.channel;
+  else if (d.mood) state.log.mood = +d.mood;
+  else if (d.signal) {
+    var i = state.log.signals.indexOf(d.signal);
+    i >= 0 ? state.log.signals.splice(i, 1) : state.log.signals.push(d.signal);
+  } else if (d.to) state.to = d.to;
+  else if (d.ease) state.log.ces = +d.ease;
+  else if (d.quickReply != null) state.chatText = quickReplies(currentCustomer())[+d.quickReply];
   else
     switch (d.act) {
       case 'back':
-        S.cur = null;
+        state.current = null;
         break;
       case 'add':
-        S.add = { phone: '', name: '', da: 'MB', dup: null, dy: '' };
+        state.add = { phone: '', name: '', line: 'MB', dup: null, consentChannel: '' };
         break;
       case 'demo':
-        S.add.phone = '0900000131';
-        S.add.name = 'Anh Phong';
+        state.add.phone = '0900000131';
+        state.add.name = 'Anh Phong';
         break;
       case 'again':
-        S.add = { phone: '', name: '', da: 'MB', dup: null, dy: '' };
+        state.add = { phone: '', name: '', line: 'MB', dup: null, consentChannel: '' };
         break;
       case 'check':
-        var so = S.add.phone.replace(/[^0-9]/g, '');
-        if (!/^0[0-9]{9}$/.test(so)) {
+        var phoneDigits = state.add.phone.replace(/[^0-9]/g, '');
+        if (!/^0[0-9]{9}$/.test(phoneDigits)) {
           toast('Số điện thoại cần đủ 10 số, bắt đầu bằng 0');
           return;
         }
-        S.add.dup =
-          KH.filter(function (x) {
-            return x.sdt === so;
+        state.add.dup =
+          CUSTOMERS.filter(function (x) {
+            return x.phone === phoneDigits;
           })[0] || null;
-        if (S.add.dup) break;
-        if (!S.add.name.trim()) {
+        if (state.add.dup) break;
+        if (!state.add.name.trim()) {
           toast('Ghi thêm tên khách nhé');
           return;
         }
-        if (!S.add.dy) {
+        if (!state.add.consentChannel) {
           toast('Khách đồng ý cho lưu số chưa? Bấm cách liên lạc khách chọn.');
           return;
         }
-        var kn = {
-          id: noiSheet() ? 'KH-2' + String(Math.random()).slice(2, 7) : 'KH-2' + ('00' + KH.length).slice(-3),
-          da: S.add.da || 'MB',
-          gia: 0,
-          truoc: [],
-          sdt: so,
-          name: S.add.name.trim(),
+        var newCustomer = {
+          id: isConnected() ? 'KH-2' + String(Math.random()).slice(2, 7) : 'KH-2' + ('00' + CUSTOMERS.length).slice(-3),
+          line: state.add.line || 'MB',
+          price: 0,
+          previousAgents: [],
+          phone: phoneDigits,
+          name: state.add.name.trim(),
           from: 'Minh tự tìm',
-          carer: ME,
-          dongY: { kenh: S.add.dy, d: TODAY },
+          carer: CURRENT_AGENT,
+          consent: { channel: state.add.consentChannel, date: TODAY },
           story: 'Khách mới, chưa nói chuyện lần nào.',
           when: '',
           loan: '',
-          hist: [{ d: TODAY, who: 'Hệ thống', k: 'Tự động', said: '', mood: 0, sig: [], note: 'Minh thêm vào sổ' }],
+          hist: [{ date: TODAY, who: 'Hệ thống', channel: 'Tự động', said: '', mood: 0, signals: [], note: 'Minh thêm vào sổ' }],
         };
-        KH.push(kn);
-        S.add = null;
-        S.cur = kn.id;
-        scr.scrollTop = 0;
-        feedPush('Minh thêm khách mới ' + kn.name, 'Sale Minh');
+        CUSTOMERS.push(newCustomer);
+        state.add = null;
+        state.current = newCustomer.id;
+        screenEl.scrollTop = 0;
+        addToFeed('Minh thêm khách mới ' + newCustomer.name, 'Sale Minh');
         toast('Đã thêm. Khách này ghi tên bạn chăm.');
         return;
-      case 'xin':
-        var kx = S.add ? S.add.dup : curC();
-        kx.xin = true;
-        KHO.lead.push({ by: ME, xin: kx.id, t: kx.name + ' do ' + kx.carer + ' đang chăm. Minh xin nhận khách này.' });
-        feedPush('Minh xin nhận ' + kx.name + ' từ ' + kx.carer, 'Sale Minh');
+      case 'requestCustomer':
+        var wanted = state.add ? state.add.dup : currentCustomer();
+        wanted.requested = true;
+        inbox.lead.push({
+          by: CURRENT_AGENT,
+          requested: wanted.id,
+          text: wanted.name + ' do ' + wanted.carer + ' đang chăm. Minh xin nhận khách này.',
+        });
+        addToFeed('Minh xin nhận ' + wanted.name + ' từ ' + wanted.carer, 'Sale Minh');
         toast('Đã báo chủ công ty');
         return;
       case 'seen':
-        KHO.sale.forEach(function (x) {
-          if (x.to === ME && !x.seen) {
+        inbox.sale.forEach(function (x) {
+          if (x.to === CURRENT_AGENT && !x.seen) {
             x.seen = true;
-            feedPush('Minh đã đọc: ' + x.t, 'Sale Minh');
+            addToFeed('Minh đã đọc: ' + x.text, 'Sale Minh');
           }
         });
         toast('Chủ công ty biết bạn đã đọc rồi');
@@ -164,151 +180,186 @@ document.getElementById('phone').addEventListener('click', function (e) {
         } catch (_) {}
         return;
       case 'call':
-        var c0 = curC();
-        C.xemSo(c0, ME);
-        S.so = c0.id;
-        feedPush(ME + ' xem số ' + c0.name + ' để gọi', 'Sale Minh');
-        toast('Bản mẫu: gọi ' + c0.sdt + '. Sổ đã ghi ai xem số.');
+        var calledCustomer = currentCustomer();
+        book.viewPhone(calledCustomer, CURRENT_AGENT);
+        state.shownPhone = calledCustomer.id;
+        addToFeed(CURRENT_AGENT + ' xem số ' + calledCustomer.name + ' để gọi', 'Sale Minh');
+        toast('Bản mẫu: gọi ' + calledCustomer.phone + '. Sổ đã ghi ai xem số.');
         render();
         return;
       case 'tour':
-        S.welcome = false;
-        S.add = null;
-        S.chat = false;
-        S.help = false;
-        S.log = null;
-        S.hand = false;
-        S.cur = null;
-        S.tab = 'list';
-        S.filter = 'ban';
-        T.i = 0;
-        scr.scrollTop = 0;
+        state.welcome = false;
+        state.add = null;
+        state.chat = false;
+        state.help = false;
+        state.log = null;
+        state.hand = false;
+        state.current = null;
+        state.tab = 'customers';
+        state.filter = 'mine';
+        tour.step = 0;
+        screenEl.scrollTop = 0;
         break;
       case 'help':
-        S.help = true;
+        state.help = true;
         break;
       case 'mic':
-        var mc = KH.filter(function (x) {
-            return x.id === S.log.id;
+        var quotedCustomer = CUSTOMERS.filter(function (x) {
+            return x.id === state.log.id;
           })[0],
-          pr = mc.name.split(' ')[0].toLowerCase();
-        S.log.said =
-          S.log.said ||
-          (mc.da === 'HS'
-            ? 'Cuối tuần em qua khảo sát nhà giúp ' + pr + ' nhé.'
-            : 'Gửi thêm video căn thật giúp ' + pr + ', cuối tuần ' + pr + ' muốn đi xem.');
+          title = quotedCustomer.name.split(' ')[0].toLowerCase();
+        state.log.said =
+          state.log.said ||
+          (quotedCustomer.line === 'HS'
+            ? 'Cuối tuần em qua khảo sát nhà giúp ' + title + ' nhé.'
+            : 'Gửi thêm video căn thật giúp ' + title + ', cuối tuần ' + title + ' muốn đi xem.');
         toast('Demo: thật ra sổ sẽ nghe và tự ghi chữ');
         return;
       case 'go':
-        S.welcome = false;
+        state.welcome = false;
         break;
       case 'guess':
-        S.log.showGuess = true;
+        state.log.showGuess = true;
         break;
       case 'log':
-        var cur0 =
-          S.tab === 'list' && S.cur
-            ? KH.filter(function (x) {
-                return x.id === S.cur;
+        var openCustomer =
+          state.tab === 'customers' && state.current
+            ? CUSTOMERS.filter(function (x) {
+                return x.id === state.current;
               })[0]
             : null;
-        if (cur0 && cur0.carer !== ME) {
-          toast('Khách này do ' + cur0.carer + ' chăm, bạn không ghi thay được.');
+        if (openCustomer && openCustomer.carer !== CURRENT_AGENT) {
+          toast('Khách này do ' + openCustomer.carer + ' chăm, bạn không ghi thay được.');
           return;
         }
-        S.log = {
-          can: '',
-          tra: '',
+        state.log = {
+          homeId: '',
+          offer: '',
           miss: false,
-          cb: '',
+          callbackAt: '',
           id: (
-            cur0 ||
-            KH.filter(function (x) {
-              return x.carer === ME;
+            openCustomer ||
+            CUSTOMERS.filter(function (x) {
+              return x.carer === CURRENT_AGENT;
             }).sort(function (a, b) {
-              return prio(a) - prio(b);
+              return priority(a) - priority(b);
             })[0] ||
             {}
           ).id,
-          k: 'Gọi',
+          channel: 'Gọi',
           said: '',
           mood: 0,
-          sig: [],
+          signals: [],
           when: '',
           loan: '',
           guess: '',
           ces: 0,
           showGuess: false,
         };
-        if (!S.log.id) {
-          S.log = null;
+        if (!state.log.id) {
+          state.log = null;
           toast('Bạn chưa có khách nào. Bấm "Thêm khách mới" trước nhé.');
           return;
         }
-        S.log.can = (C.tim(S.log.id) || {}).can || '';
+        state.log.homeId = (book.findCustomer(state.log.id) || {}).homeId || '';
         break;
       case 'chat':
-        S.chat = true;
-        S.chatText = '';
+        state.chat = true;
+        state.chatText = '';
         break;
       case 'send':
-        var ch = curC(),
-          m = (S.chatText || '').trim();
+        var chatCustomer = currentCustomer(),
+          m = (state.chatText || '').trim();
         if (!m) {
           toast('Gõ tin hoặc chọn một câu mẫu');
           return;
         }
-        ch.hist.push({ d: TODAY, who: ch.carer, k: 'Zalo', said: '', mood: 0, sig: [], sale: m, note: 'Sale nhắn: ' + m });
-        feedPush(ch.carer + ' nhắn ' + ch.name + ': “' + m + '”', 'Sale ' + ch.carer);
-        S.chatText = '';
+        chatCustomer.hist.push({
+          date: TODAY,
+          who: chatCustomer.carer,
+          channel: 'Zalo',
+          said: '',
+          mood: 0,
+          signals: [],
+          sale: m,
+          note: 'Sale nhắn: ' + m,
+        });
+        addToFeed(chatCustomer.carer + ' nhắn ' + chatCustomer.name + ': “' + m + '”', 'Sale ' + chatCustomer.carer);
+        state.chatText = '';
         render();
         setTimeout(function () {
-          var pr = ch.name.split(' ')[0].toLowerCase();
-          ch.hist.push({ d: TODAY, who: ch.carer, k: 'Zalo', said: 'Ok em, cuối tuần ' + pr + ' sắp xếp được.', mood: 3, sig: [] });
-          if (S.chat) render();
+          var title = chatCustomer.name.split(' ')[0].toLowerCase();
+          chatCustomer.hist.push({
+            date: TODAY,
+            who: chatCustomer.carer,
+            channel: 'Zalo',
+            said: 'Ok em, cuối tuần ' + title + ' sắp xếp được.',
+            mood: 3,
+            signals: [],
+          });
+          if (state.chat) render();
         }, 1300);
         return;
       case 'close':
       case 'closebg':
-        if (S.cf) {
-          S.cf = null;
+        if (state.homeForm) {
+          state.homeForm = null;
           break;
         }
-        S.add = null;
-        S.chat = false;
-        S.log = null;
-        S.hand = false;
-        S.help = false;
-        S.welcome = false;
+        state.add = null;
+        state.chat = false;
+        state.log = null;
+        state.hand = false;
+        state.help = false;
+        state.welcome = false;
         break;
-      case 'hoichu':
-        var hx = C.canNha(S.log.can),
-          ht = 'Khách nói “' + ((S.log.tra || '').trim() || 'chưa ghi giá') + '”, cần hỏi chủ nhà trong 30 phút';
-        hx.ls.push({ d: TODAY, who: ME, t: ht + '.' });
-        feedPush(hx.id + ': ' + ht, 'Sale ' + ME);
+      case 'askOwner':
+        var askedHome = book.findHome(state.log.homeId),
+          text = 'Khách nói “' + ((state.log.offer || '').trim() || 'chưa ghi giá') + '”, cần hỏi chủ nhà trong 30 phút';
+        askedHome.history.push({ date: TODAY, who: CURRENT_AGENT, text: text + '.' });
+        addToFeed(askedHome.id + ': ' + text, 'Sale ' + CURRENT_AGENT);
         toast('Đã nhờ trưởng nhóm hỏi chủ nhà. Chưa nhận cọc.');
         return;
       case 'miss':
-        S.log.miss = !S.log.miss;
+        state.log.miss = !state.log.miss;
         break;
-      case 'ghican':
-        S.cf = { mang: C.daChinh(ME).id, hinh: [], huong: '', phong: '', toilet: '', viTri: '', tried: false, more: false };
+      case 'addHome':
+        state.homeForm = {
+          line: book.mainLine(CURRENT_AGENT).id,
+          photos: [],
+          direction: '',
+          rooms: '',
+          toilet: '',
+          location: '',
+          tried: false,
+          more: false,
+        };
         break;
-      case 'ghicanlog':
-        var lc = KH.filter(function (x) {
-          return x.id === S.log.id;
+      case 'addHomeFromLog':
+        var loggedCustomer = CUSTOMERS.filter(function (x) {
+          return x.id === state.log.id;
         })[0];
-        S.cf = { mang: lc.da, hinh: [], huong: '', phong: '', toilet: '', viTri: '', tried: false, more: false, tuLog: true };
+        state.homeForm = {
+          line: loggedCustomer.line,
+          photos: [],
+          direction: '',
+          rooms: '',
+          toilet: '',
+          location: '',
+          tried: false,
+          more: false,
+          fromCareLog: true,
+        };
         break;
-      case 'anhmau':
-        S.cf.hinh.push({ url: '' }, { url: '' }, { url: '' }, { url: '' });
+      case 'samplePhotos':
+        state.homeForm.photos.push({ url: '' }, { url: '' }, { url: '' }, { url: '' });
         break;
-      case 'cfmore':
-        S.cf.more = !S.cf.more;
+      case 'moreFields':
+        state.homeForm.more = !state.homeForm.more;
         break;
       case 'geo':
-        var cf = S.cf,
-          khong = function () {
+        var cf = state.homeForm,
+          noLocation = function () {
             cf.geoMsg = 'Máy không cho lấy vị trí ở bản mẫu này. Bấm "Dùng vị trí mẫu" để thử tiếp.';
             render();
           };
@@ -317,7 +368,7 @@ document.getElementById('phone').addEventListener('click', function (e) {
         try {
           navigator.geolocation.getCurrentPosition(
             function (p) {
-              cf.viTri =
+              cf.location =
                 p.coords.latitude.toFixed(5) +
                 ', ' +
                 p.coords.longitude.toFixed(5) +
@@ -327,233 +378,255 @@ document.getElementById('phone').addEventListener('click', function (e) {
               cf.geoMsg = '';
               render();
             },
-            khong,
+            noLocation,
             { timeout: 8000, enableHighAccuracy: true },
           );
         } catch (_) {
-          khong();
+          noLocation();
         }
         return;
-      case 'geomau':
-        S.cf.viTri = '10.80160, 106.66520 (vị trí mẫu)';
-        S.cf.geoMsg = '';
+      case 'sampleLocation':
+        state.homeForm.location = '10.80160, 106.66520 (vị trí mẫu)';
+        state.homeForm.geoMsg = '';
         break;
-      case 'luucan':
-        var F = S.cf;
-        F.tried = true;
-        var th = C.canThieu(F);
-        if (th.length) {
+      case 'saveHome':
+        var form = state.homeForm;
+        form.tried = true;
+        var missing = book.missingFields(form);
+        if (missing.length) {
           render();
-          toast('Chưa lưu được. Còn thiếu: ' + th.join(', '));
+          toast('Chưa lưu được. Còn thiếu: ' + missing.join(', '));
           return;
         }
-        var nid =
-            F.mang +
+        var homeId =
+            form.line +
             '-' +
-            (noiSheet()
+            (isConnected()
               ? String(Math.random()).slice(2, 6)
-              : C.CAN.filter(function (x) {
-                  return x.da === F.mang;
+              : book.HOMES.filter(function (x) {
+                  return x.line === form.line;
                 }).length + 1),
-          nm = F.ten || (F.mang === 'MB' ? 'Nhà bán' : F.mang === 'CT' ? 'Căn cho thuê' : 'Homestay') + ' · ghi ' + fmt(TODAY),
+          homeName =
+            form.name || (form.line === 'MB' ? 'Nhà bán' : form.line === 'CT' ? 'Căn cho thuê' : 'Homestay') + ' · ghi ' + formatDay(TODAY),
           num = function (v) {
             var n = parseFloat(String(v || '').replace(',', '.'));
             return n > 0 ? n : '';
           };
-        var nx = {
-          id: nid,
-          da: F.mang,
-          gia: F.mang === 'MB' ? num(F.giaChu) || num(F.giaSan) || 0 : F.mang === 'CT' ? (num(F.giaThue) || 0) / 1000 : 0,
-          ten: nm,
-          quan: (F.quan || '').trim(),
-          st: 0,
-          phu: ME,
-          ghi: ME,
-          ngay: TODAY,
-          hinh: F.hinh.slice(),
-          huong: F.huong,
-          phong: F.phong,
-          toilet: F.toilet,
-          viTri: F.viTri,
-          dt: num(F.dt),
-          tang: F.tang || '',
-          mat: F.mat || '',
-          giaChu: num(F.giaChu),
-          giaSan: F.mang === 'MB' ? num(F.giaSan) : F.giaSan || '',
-          noiThat: F.noiThat || '',
-          soGoc: F.soGoc || 'Chưa',
-          gioXem: F.gioXem || '',
-          dungTen: F.dungTen || '',
-          theChap: F.theChap || '',
-          giaThue: num(F.giaThue),
-          han: F.han || '',
-          coc: F.coc || '',
-          giuong: F.giuong || '',
-          giaDem: num(F.giaDemN) ? num(F.giaDemN) / 1000 : '',
-          tienNghi: F.tienNghi || '',
-          ls: [{ d: TODAY, who: ME, t: 'Ghi căn tại nhà, đủ 5 thông tin' }],
+        var newHome = {
+          id: homeId,
+          line: form.line,
+          price:
+            form.line === 'MB' ? num(form.ownerPrice) || num(form.floorPrice) || 0 : form.line === 'CT' ? (num(form.rent) || 0) / 1000 : 0,
+          name: homeName,
+          district: (form.district || '').trim(),
+          step: 0,
+          agent: CURRENT_AGENT,
+          recordedBy: CURRENT_AGENT,
+          recordedOn: TODAY,
+          photos: form.photos.slice(),
+          direction: form.direction,
+          rooms: form.rooms,
+          toilet: form.toilet,
+          location: form.location,
+          area: num(form.area),
+          floors: form.floors || '',
+          frontage: form.frontage || '',
+          ownerPrice: num(form.ownerPrice),
+          floorPrice: form.line === 'MB' ? num(form.floorPrice) : form.floorPrice || '',
+          furniture: form.furniture || '',
+          papersSeen: form.papersSeen || 'Chưa',
+          viewingHours: form.viewingHours || '',
+          titleHolder: form.titleHolder || '',
+          mortgage: form.mortgage || '',
+          rent: num(form.rent),
+          leaseTerm: form.leaseTerm || '',
+          deposit: form.deposit || '',
+          beds: form.beds || '',
+          nightlyPrice: num(form.nightlyPriceInput) ? num(form.nightlyPriceInput) / 1000 : '',
+          amenities: form.amenities || '',
+          history: [{ date: TODAY, who: CURRENT_AGENT, text: 'Ghi căn tại nhà, đủ 5 thông tin' }],
         };
-        C.CAN.push(nx);
-        feedPush(ME + ' ghi căn mới tại nhà: ' + nm, 'Sale Minh');
-        if (F.tuLog && S.log) {
-          S.log.can = nid;
-          S.cf = null;
+        book.HOMES.push(newHome);
+        addToFeed(CURRENT_AGENT + ' ghi căn mới tại nhà: ' + homeName, 'Sale Minh');
+        if (form.fromCareLog && state.log) {
+          state.log.homeId = homeId;
+          state.homeForm = null;
           toast('Đã lưu căn và gắn vào lần chăm này.');
           return;
         }
-        S.cf = null;
-        S.tab = 'can';
-        S.can = nid;
-        S.cur = null;
+        state.homeForm = null;
+        state.tab = 'homes';
+        state.homeId = homeId;
+        state.current = null;
         toast('Đã lưu căn ở bước "Mới ghi". Gửi chủ công ty kiểm giấy tờ nhé.');
         return;
-      case 'guikiem':
-        var xg = C.canNha(S.can);
-        C.doiCan(xg, 1, ME, 'Gửi chủ công ty kiểm giấy tờ');
-        KHO.lead.push({ by: ME, t: 'Minh nhờ kiểm giấy tờ căn ' + xg.ten + '.' });
-        feedPush(ME + ' gửi kiểm giấy tờ: ' + xg.ten, 'Sale Minh');
+      case 'sendForCheck':
+        var checkedHome = book.findHome(state.homeId);
+        book.advanceHome(checkedHome, 1, CURRENT_AGENT, 'Gửi chủ công ty kiểm giấy tờ');
+        inbox.lead.push({ by: CURRENT_AGENT, text: 'Minh nhờ kiểm giấy tờ căn ' + checkedHome.name + '.' });
+        addToFeed(CURRENT_AGENT + ' gửi kiểm giấy tờ: ' + checkedHome.name, 'Sale Minh');
         toast('Đã gửi chủ công ty kiểm giấy tờ');
         return;
-      case 'canback':
-        S.can = null;
+      case 'closeHome':
+        state.homeId = null;
         break;
-      case 'canhet':
-        S.canHet = !S.canHet;
+      case 'toggleAllHomes':
+        state.showAllHomes = !state.showAllHomes;
         break;
       case 'handover':
-        S.hand = true;
-        S.to = null;
+        state.hand = true;
+        state.to = null;
         break;
-      case 'dohand':
-        var c = C.tim(S.cur),
+      case 'confirmHandover':
+        var c = book.findCustomer(state.current),
           to =
-            S.to ||
+            state.to ||
             ['Lan', 'Phát', 'Minh'].filter(function (n) {
               return n !== c.carer;
             })[0];
-        KHO.lead.push({ by: ME, chuyen: c.id, to: to, t: ME + ' xin chuyển ' + c.name + ' cho ' + to + '.' });
-        feedPush(ME + ' xin chuyển ' + c.name + ' cho ' + to, 'Sale ' + ME);
-        S.hand = false;
-        S.to = null;
+        inbox.lead.push({ by: CURRENT_AGENT, transfer: c.id, to: to, text: CURRENT_AGENT + ' xin chuyển ' + c.name + ' cho ' + to + '.' });
+        addToFeed(CURRENT_AGENT + ' xin chuyển ' + c.name + ' cho ' + to, 'Sale ' + CURRENT_AGENT);
+        state.hand = false;
+        state.to = null;
         toast('Đã gửi chủ công ty duyệt');
         return;
       case 'save':
-        var L = S.log,
-          cc = KH.filter(function (x) {
-            return x.id === L.id;
+        var draft = state.log,
+          customer = CUSTOMERS.filter(function (x) {
+            return x.id === draft.id;
           })[0];
-        var cbT = L.cb ? fmtCb(L.cb) : '';
-        if (L.miss) {
-          cc.hist.push({
-            d: TODAY,
-            who: cc.carer,
-            k: L.k,
+        var callbackText = draft.callbackAt ? formatCallback(draft.callbackAt) : '';
+        if (draft.miss) {
+          customer.hist.push({
+            date: TODAY,
+            who: customer.carer,
+            channel: draft.channel,
             said: '',
             mood: 0,
-            sig: [],
+            signals: [],
             miss: true,
-            note: 'Không nghe máy' + (cbT ? ' · hẹn gọi lại ' + cbT : ''),
+            note: 'Không nghe máy' + (callbackText ? ' · hẹn gọi lại ' + callbackText : ''),
           });
-          cc.cb = L.cb || '';
-          S.log = null;
-          S.cur = cc.id;
-          S.tab = 'list';
-          feedPush(cc.carer + ' gọi ' + cc.name + ': không nghe máy' + (cbT ? ', hẹn gọi lại ' + cbT : ''), 'Sale ' + cc.carer);
-          toast(cbT ? 'Đã ghi. Sổ nhắc bạn gọi lại ' + cbT : 'Đã ghi: không nghe máy');
+          customer.callbackAt = draft.callbackAt || '';
+          state.log = null;
+          state.current = customer.id;
+          state.tab = 'customers';
+          addToFeed(
+            customer.carer + ' gọi ' + customer.name + ': không nghe máy' + (callbackText ? ', hẹn gọi lại ' + callbackText : ''),
+            'Sale ' + customer.carer,
+          );
+          toast(callbackText ? 'Đã ghi. Sổ nhắc bạn gọi lại ' + callbackText : 'Đã ghi: không nghe máy');
           return;
         }
-        if (!L.said && !L.sig.length) {
+        if (!draft.said && !draft.signals.length) {
           toast('Ghi khách nói gì, hoặc bấm một điều mới');
           return;
         }
-        var chotG = L.sig.indexOf('coc') >= 0 || L.sig.indexOf('ky') >= 0;
-        if (chotG) {
-          var cg = C.congCoc(cc, L.can, L.tra),
-            lo = cg.filter(function (x) {
+        var isClosing = draft.signals.indexOf('deposit') >= 0 || draft.signals.indexOf('signed') >= 0;
+        if (isClosing) {
+          var checks = book.depositChecks(customer, draft.homeId, draft.offer),
+            failed = checks.filter(function (x) {
               return !x.ok;
             });
-          if (lo.length) {
+          if (failed.length) {
             render();
-            var kb = document.getElementById('cong');
-            if (kb) kb.scrollIntoView({ block: 'center' });
-            toast('Chưa lưu: ' + lo[0].t);
+            var checkBox = document.getElementById('deposit-checks');
+            if (checkBox) checkBox.scrollIntoView({ block: 'center' });
+            toast('Chưa lưu: ' + failed[0].text);
             return;
           }
-          var vg = cg.filter(function (x) {
-            return x.v;
+          var priceCheck = checks.filter(function (x) {
+            return x.value;
           })[0];
-          if (vg) {
-            cc.traGia = vg.v;
-            cc.gia = cc.da === 'MB' ? vg.v : vg.v / 1000;
+          if (priceCheck) {
+            customer.agreedPrice = priceCheck.value;
+            customer.price = customer.line === 'MB' ? priceCheck.value : priceCheck.value / 1000;
           }
         }
-        cc.cb = L.cb || '';
-        if (L.can && !cc.gia && !L.gia) cc.gia = C.canNha(L.can).gia || 0;
-        if (!cc.gia && (L.sig.indexOf('coc') >= 0 || L.sig.indexOf('ky') >= 0)) {
-          var gv = parseFloat(String(L.gia || '').replace(',', '.'));
-          if (!(gv > 0)) {
+        customer.callbackAt = draft.callbackAt || '';
+        if (draft.homeId && !customer.price && !draft.price) customer.price = book.findHome(draft.homeId).price || 0;
+        if (!customer.price && (draft.signals.indexOf('deposit') >= 0 || draft.signals.indexOf('signed') >= 0)) {
+          var price = parseFloat(String(draft.price || '').replace(',', '.'));
+          if (!(price > 0)) {
             toast('Ghi giá căn để sổ tính hoa hồng');
             return;
           }
-          cc.gia = cc.da === 'MB' ? gv : gv / 1000;
+          customer.price = customer.line === 'MB' ? price : price / 1000;
         }
-        if (cc.story === 'Khách mới, chưa nói chuyện lần nào.') cc.story = 'Vào sổ hôm nay, Minh đã nói chuyện.';
-        var before = C.tenB(cc, stageOf(cc)),
-          hhCu = C.diem(ME);
-        cc.hist.push({
-          d: TODAY,
-          who: cc.carer,
-          k: L.k,
-          said: L.said,
-          mood: L.mood,
-          sig: L.sig.slice(),
-          guess: L.guess || '',
-          ces: L.ces || 0,
-          note: cbT ? 'Hẹn gọi lại ' + cbT : '',
+        if (customer.story === 'Khách mới, chưa nói chuyện lần nào.') customer.story = 'Vào sổ hôm nay, Minh đã nói chuyện.';
+        var before = book.stageName(customer, stageOf(customer)),
+          oldScore = book.potentialScore(CURRENT_AGENT);
+        customer.hist.push({
+          date: TODAY,
+          who: customer.carer,
+          channel: draft.channel,
+          said: draft.said,
+          mood: draft.mood,
+          signals: draft.signals.slice(),
+          guess: draft.guess || '',
+          ces: draft.ces || 0,
+          note: callbackText ? 'Hẹn gọi lại ' + callbackText : '',
         });
-        if (L.when) cc.when = L.when;
-        if (L.loan) {
-          cc.loan = L.loan;
-          if (cc.da === 'MB' && !/^(không|ko|khong)/i.test(L.loan.trim()) && cc.hist[cc.hist.length - 1].sig.indexOf('vay') < 0)
-            cc.hist[cc.hist.length - 1].sig.push('vay');
+        if (draft.when) customer.when = draft.when;
+        if (draft.loan) {
+          customer.loan = draft.loan;
+          if (
+            customer.line === 'MB' &&
+            !/^(không|ko|khong)/i.test(draft.loan.trim()) &&
+            customer.hist[customer.hist.length - 1].signals.indexOf('loan') < 0
+          )
+            customer.hist[customer.hist.length - 1].signals.push('loan');
         }
-        if (L.can) {
-          cc.can = L.can;
-          var xc = C.canNha(L.can);
-          if (L.sig.indexOf('hen') >= 0 || L.sig.indexOf('xem') >= 0) {
-            if (xc.st >= 2)
-              C.doiCan(
-                xc,
+        if (draft.homeId) {
+          customer.homeId = draft.homeId;
+          var chosenHome = book.findHome(draft.homeId);
+          if (draft.signals.indexOf('appointment') >= 0 || draft.signals.indexOf('viewed') >= 0) {
+            if (chosenHome.step >= 2)
+              book.advanceHome(
+                chosenHome,
                 3,
-                ME,
-                cc.da === 'HS'
-                  ? ME + (L.sig.indexOf('xem') >= 0 ? ' đã khảo sát nhà' : ' hẹn khảo sát nhà')
-                  : 'Khách của ' + ME + (L.sig.indexOf('xem') >= 0 ? ' đã xem căn' : ' hẹn xem căn'),
+                CURRENT_AGENT,
+                customer.line === 'HS'
+                  ? CURRENT_AGENT + (draft.signals.indexOf('viewed') >= 0 ? ' đã khảo sát nhà' : ' hẹn khảo sát nhà')
+                  : 'Khách của ' + CURRENT_AGENT + (draft.signals.indexOf('viewed') >= 0 ? ' đã xem căn' : ' hẹn xem căn'),
               );
           }
-          if (L.tra) xc.ls.push({ d: TODAY, who: ME, t: 'Khách trả giá: ' + L.tra + '. Báo lại chủ nhà.' });
-          if (L.sig.indexOf('ky') >= 0) C.doiCan(xc, 4, ME, cc.da === 'HS' ? 'Chủ nhà ký, giao công ty quản lý' : 'Khách ký, căn đã chốt');
+          if (draft.offer)
+            chosenHome.history.push({ date: TODAY, who: CURRENT_AGENT, text: 'Khách trả giá: ' + draft.offer + '. Báo lại chủ nhà.' });
+          if (draft.signals.indexOf('signed') >= 0)
+            book.advanceHome(
+              chosenHome,
+              4,
+              CURRENT_AGENT,
+              customer.line === 'HS' ? 'Chủ nhà ký, giao công ty quản lý' : 'Khách ký, căn đã chốt',
+            );
         }
-        S.log = null;
-        S.cur = cc.id;
-        S.tab = 'list';
-        var after = C.tenB(cc, stageOf(cc));
-        feedPush(
-          cc.carer + ' ghi lần chăm ' + cc.name + (L.said ? ': “' + L.said + '”' : '') + (before !== after ? ' → ' + after : ''),
-          'Sale ' + cc.carer,
+        state.log = null;
+        state.current = customer.id;
+        state.tab = 'customers';
+        var after = book.stageName(customer, stageOf(customer));
+        addToFeed(
+          customer.carer +
+            ' ghi lần chăm ' +
+            customer.name +
+            (draft.said ? ': “' + draft.said + '”' : '') +
+            (before !== after ? ' → ' + after : ''),
+          'Sale ' + customer.carer,
         );
         if (after === 'Đã ký' && before !== 'Đã ký') {
-          toast('Chúc mừng! ' + cc.name + ' đã ký. Hoa hồng của bạn: ' + C.tien(C.hhCan(cc, ME)));
+          toast(
+            'Chúc mừng! ' + customer.name + ' đã ký. Hoa hồng của bạn: ' + book.formatMoney(book.commissionOf(customer, CURRENT_AGENT)),
+          );
           return;
         }
-        if (C.diem(ME) > hhCu) {
-          toast('Đã lưu. Bạn vừa đạt thêm một dấu hiệu: ' + C.diem(ME) + '/5');
+        if (book.potentialScore(CURRENT_AGENT) > oldScore) {
+          toast('Đã lưu. Bạn vừa đạt thêm một dấu hiệu: ' + book.potentialScore(CURRENT_AGENT) + '/5');
           return;
         }
         toast(
           before !== after
-            ? 'Đã lưu, thêm một ô cửa sáng. ' + cc.name + ' chuyển sang "' + after + '".'
-            : 'Đã lưu, thêm một ô cửa sáng. Tiếp theo: ' + next(cc).t,
+            ? 'Đã lưu, thêm một ô cửa sáng. ' + customer.name + ' chuyển sang "' + after + '".'
+            : 'Đã lưu, thêm một ô cửa sáng. Tiếp theo: ' + nextTask(customer).text,
         );
         return;
     }

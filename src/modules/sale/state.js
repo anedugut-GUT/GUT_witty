@@ -1,71 +1,70 @@
-import { CTY } from '../../shared/frame.js';
+import { sharedBook } from '../../shared/frame.js';
 
-/* ======= Dữ liệu: lấy từ sổ chung (data.js), không giữ bản riêng ======= */
-var C = CTY,
-  TODAY = C.TODAY,
-  STAGES = C.STAGES,
-  PHASE = C.PHASE,
-  PCOL = C.PCOL,
-  SIG_STAGE = C.SIG_STAGE,
-  MOOD = C.MOOD,
-  KH = C.KH,
-  days = C.days,
-  has = C.has,
-  stageOf = C.stageOf,
-  lastTouch = C.lastTouch,
-  heat = C.heat,
-  vuong = C.vuong,
-  VCOL = C.VCOL,
-  next = C.next,
-  prio = C.prio;
+/* Short names for the shared book. There is no second copy of the data here. */
+var book = sharedBook,
+  TODAY = book.TODAY,
+  STAGES = book.STAGES,
+  phaseOf = book.phaseOf,
+  PHASE_COLORS = book.PHASE_COLORS,
+  SIGNAL_STAGE = book.SIGNAL_STAGE,
+  MOODS = book.MOODS,
+  CUSTOMERS = book.CUSTOMERS,
+  daysBetween = book.daysBetween,
+  hasSignal = book.hasSignal,
+  stageOf = book.stageOf,
+  lastContact = book.lastContact,
+  warmth = book.warmth,
+  blockerOf = book.blockerOf,
+  BLOCKER_COLORS = book.BLOCKER_COLORS,
+  nextTask = book.nextTask,
+  priority = book.priority;
 
-/* ======= Trạng thái giao diện ======= */
-var ME = 'Minh';
+/* What the sale screen is showing now */
+var CURRENT_AGENT = 'Minh';
 
-var S = { tab: 'list', cur: null, filter: 'ban', log: null, toast: '', welcome: true };
+var state = { tab: 'customers', current: null, filter: 'mine', log: null, toast: '', welcome: true };
 
-var scr = document.getElementById('scr'),
-  tab = document.getElementById('tab'),
-  layer = document.getElementById('layer');
+var screenEl = document.getElementById('scr'),
+  tabBar = document.getElementById('tab'),
+  sheetLayer = document.getElementById('layer');
 
-/* ======= Tấm: Nhắn khách ======= */
-/* Đã nối Sheet thì mã mới lấy số ngẫu nhiên, để hai máy thêm cùng lúc không trùng mã */
-function noiSheet() {
+/* When connected, new ids use random numbers so two phones adding at the same time never clash. */
+function isConnected() {
   try {
-    return !!parent.CAU_NOI;
+    return !!parent.BOOK_URL;
   } catch (_) {
     return false;
   }
 }
 
-function curC() {
-  return KH.filter(function (x) {
-    return x.id === S.cur;
+function currentCustomer() {
+  return CUSTOMERS.filter(function (x) {
+    return x.id === state.current;
   })[0];
 }
 export {
-  C,
-  KH,
-  ME,
-  MOOD,
-  PCOL,
-  PHASE,
-  S,
-  SIG_STAGE,
+  book,
+  CUSTOMERS,
+  CURRENT_AGENT,
+  MOODS,
+  PHASE_COLORS,
+  phaseOf,
+  state,
+  SIGNAL_STAGE,
   STAGES,
   TODAY,
-  VCOL,
-  curC,
-  days,
-  has,
-  heat,
-  lastTouch,
-  layer,
-  next,
-  noiSheet,
-  prio,
-  scr,
+  BLOCKER_COLORS,
+  currentCustomer,
+  daysBetween,
+  hasSignal,
+  warmth,
+  lastContact,
+  sheetLayer,
+  nextTask,
+  isConnected,
+  priority,
+  screenEl,
   stageOf,
-  tab,
-  vuong,
+  tabBar,
+  blockerOf,
 };

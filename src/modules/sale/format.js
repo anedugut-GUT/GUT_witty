@@ -1,21 +1,21 @@
-import { C, MOOD, PCOL, PHASE } from './state.js';
+import { book, MOODS, PHASE_COLORS, phaseOf } from './state.js';
 
-function esc(s) {
+function escapeHtml(s) {
   return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
     return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
   });
 }
 
-function fmtCb(v) {
+function formatCallback(v) {
   var m = /^(\d+)-(\d+)-(\d+)T(\d+):(\d+)/.exec(v || '');
   return m ? m[4] + ':' + m[5] + ' ngày ' + m[3] + '/' + m[2] : '';
 }
 
-function fmt(d) {
+function formatDay(d) {
   return ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2);
 }
 
-var I = {
+var ICONS = {
   home: '<path d="M4 11l8-7 8 7v9H4zM10 20v-6h4v6"/>',
   camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
   pin: '<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
@@ -34,7 +34,7 @@ var I = {
   arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
 };
 
-function kIc(k, s) {
+function channelIcon(k, s) {
   s = s || 16;
   var P = {
     Gọi: [
@@ -67,19 +67,19 @@ function kIc(k, s) {
   );
 }
 
-function ic(n, s) {
+function icon(n, s) {
   return (
     '<svg width="' +
     (s || 22) +
     '" height="' +
     (s || 22) +
     '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-    I[n] +
+    ICONS[n] +
     '</svg>'
   );
 }
 
-function faceSvg(m, s) {
+function moodFace(m, s) {
   s = s || 22;
   var mouth = m === 3 ? 'M8 14.5q4 3.5 8 0' : m === 1 ? 'M8 16q4-3 8 0' : 'M8.5 15h7';
   var col = m === 3 ? '#0f766e' : m === 1 ? '#B42318' : '#8A6D1F';
@@ -91,7 +91,7 @@ function faceSvg(m, s) {
     '" viewBox="0 0 24 24" fill="none" stroke="' +
     col +
     '" stroke-width="2" stroke-linecap="round" aria-label="' +
-    MOOD[m] +
+    MOODS[m] +
     '" role="img"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="10" r=".6" fill="' +
     col +
     '"/><circle cx="15" cy="10" r=".6" fill="' +
@@ -102,13 +102,13 @@ function faceSvg(m, s) {
   );
 }
 
-function bar(st, lbl, kh) {
+function stageBar(st, lbl, kh) {
   kh = kh || {};
-  var o = '<div aria-label="Chặng ' + C.tenB(kh, st) + '"><div style="display:flex;gap:6px">';
+  var o = '<div aria-label="Chặng ' + book.stageName(kh, st) + '"><div style="display:flex;gap:6px">';
   for (var p = 0; p < 3; p++) {
     o += '<div style="flex:1 1 0;display:flex;gap:2px">';
     for (var i = p * 3; i < Math.min(p * 3 + 3, 8); i++) {
-      var c = i < st ? PCOL[PHASE(i)] : i === st ? '#C9A54A' : '#DDE1E7';
+      var c = i < st ? PHASE_COLORS[phaseOf(i)] : i === st ? '#C9A54A' : '#DDE1E7';
       o += '<span style="flex:1 1 0;height:7px;border-radius:4px;background:' + c + '"></span>';
     }
     o += '</div>';
@@ -119,12 +119,12 @@ function bar(st, lbl, kh) {
     ['Trước', 'Trong', 'Sau'].forEach(function (t, p) {
       o +=
         '<span style="flex:1 1 0;font-size:13px;font-weight:' +
-        (PHASE(st) === p ? 800 : 600) +
+        (phaseOf(st) === p ? 800 : 600) +
         ';color:' +
-        (PHASE(st) === p ? '#1B2A4E' : '#5E6573') +
+        (phaseOf(st) === p ? '#1B2A4E' : '#5E6573') +
         '">' +
         t +
-        (PHASE(st) === p ? ' · ' + C.tenB(kh, st) : '') +
+        (phaseOf(st) === p ? ' · ' + book.stageName(kh, st) : '') +
         '</span>';
     });
     o += '</div>';
@@ -132,24 +132,24 @@ function bar(st, lbl, kh) {
   return o + '</div>';
 }
 
-function spark(m) {
+function moodChart(m) {
   var w = 96,
-    hgt = 26,
+    height = 26,
     n = m.length,
     p = '';
   m.forEach(function (x, i) {
     var X = n > 1 ? (i * (w - 8)) / (n - 1) + 4 : w / 2,
-      Y = hgt - 4 - ((x.mood - 1) * (hgt - 8)) / 2;
+      Y = height - 4 - ((x.mood - 1) * (height - 8)) / 2;
     p += (i ? 'L' : 'M') + X.toFixed(1) + ' ' + Y.toFixed(1);
   });
   return (
     '<span class="row" style="gap:6px"><span class="sub" style="font-size:13px">Cảm xúc</span><svg width="' +
     w +
     '" height="' +
-    hgt +
+    height +
     '" aria-label="Đường cảm xúc của khách" role="img"><path d="' +
     p +
     '" fill="none" stroke="#1B2A4E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>'
   );
 }
-export { bar, esc, faceSvg, fmt, fmtCb, ic, kIc, spark };
+export { stageBar, escapeHtml, moodFace, formatDay, formatCallback, icon, channelIcon, moodChart };

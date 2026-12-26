@@ -6,17 +6,40 @@ The people using this repo are mostly not programmers. Talk to them in plain Vie
 
 - Start every task from the latest main: `git fetch origin && git switch -c <type>/<short-english-name> origin/main`. Types: `feat`, `fix`, `ui`, `docs`, `chore`.
 - Never push to `main`. It goes live to the customer by itself. Open a PR; one PR does one thing.
-- Before opening a PR run `pnpm lint`, `pnpm test` and `pnpm build`, and look at the changed screen at 390 px wide in `pnpm dev`.
+- Before opening a PR run `pnpm lint`, `pnpm check:english`, `pnpm test` and `pnpm build`, and look at the changed screen at 390 px wide in `pnpm dev`.
 - PR text: `## Summary` (what and why) and `## Test Plan` (only what was really checked).
 - Do not bring back a single big HTML file. If someone hands over a new HTML prototype, compare it with these files and move over only what changed.
 - No keys, passwords or real customer data in the repo. Everything here ends up in the visitor's browser.
 
+## English code
+
+Everything in the code is English: names of variables, functions, fields, files, CSS classes and branches, and comments. Only words people read on screen are Vietnamese.
+
+- Use whole, everyday words that a newcomer understands without asking: `findCustomer`, `floorPrice`, `isOverdue`. No abbreviations (`cust`, `amt`), no Vietnamese without accents (`khach`, `giaSan`), no one-letter names except a loop index or a tiny one-line callback.
+- Yes/no names start with `is`, `has` or `needs`. Functions start with a verb.
+- Use the words in this table. One thing has one name in both repos.
+- If someone asks for a field in Vietnamese ("thêm ô ngày sinh"), name it in English (`birthDate`) and keep the label on screen Vietnamese.
+- `pnpm check:english` must pass. It also runs on every PR.
+
+| In the code | On screen |
+|---|---|
+| `customer`, `carer` | khách, sale đang chăm |
+| `agent`, `staff`, `owner` | sale, nhân sự, chủ công ty |
+| `home`, `ownerPrice`, `floorPrice` | căn nhà, giá chủ muốn, giá sàn |
+| `line`: `MB`, `CT`, `HS` | mảng: mua bán, cho thuê, homestay |
+| `care entry`, `hist`, `signal` | lần chăm, lịch sử chăm, dấu hiệu |
+| `stage` of a customer, `step` of a home | bước của khách, bước của căn |
+| `deposit`, `signed`, `mortgage` | cọc, ký, thế chấp |
+| `handOver`, `previousAgents` | giao khách, các sale trước |
+| `commission`, `commissionSplit` | hoa hồng, chia hoa hồng |
+| `ces` | khách thấy đi xem dễ hay khó, 1 đến 5 |
+
 ## How it fits together
 
 - Vite, plain JavaScript modules, no framework. Three pages: `index.html` (role choice, saving) holds `owner.html` and `sale.html` in frames, so their styles and ids do not clash.
-- There is one book. `src/shared/book/index.js` builds it in `index.html` and puts it on `window.CTY`. The frames read it through `src/shared/frame.js`. Never import `shared/book/` from `modules/owner` or `modules/sale`: that would create a second book.
+- There is one book. `src/shared/book/index.js` builds it in `index.html` and puts it on `window.book`. The frames read it through `src/shared/frame.js`. Never import `shared/book/` from `modules/owner` or `modules/sale`: that would create a second book.
 - Screens are functions that return an HTML string. Clicks are handled in each module's `events.js` through `data-*` attributes. After changing data, call `render`.
 - Anything a person typed must go through `esc()` before it is put in HTML.
-- `src/modules/shell/sync.js` compares the book with the last saved version every second and sends the rows that changed. It turns records into rows by position. Adding a field to a customer, home or care entry means changing `dongK`/`dongC`/`dongL`, `nap`, and `TABS` in the backend repo's `src/book-v8.js`. The backend goes live first.
-- Identifiers are mostly Vietnamese without accents, from the original prototype (`KH` customers, `CAN` homes, `NS` staff, `hist` care history, `chia` commission split). Write new names in English.
+- `src/modules/shell/sync.js` compares the book with the last saved version every second and sends the rows that changed. The `*_FIELDS` lists at the top say what each cell of a row means.
+- To add a field to a customer, home or care entry: first raise `cells` in the backend repo (its `CLAUDE.md` explains how) and merge that. Then add the name at the **end** of the matching `*_FIELDS` list, fill it in the `...Cells` function if it is not plain text, and read it back in the `show...` function. Never insert or reorder.
 - Local runs use sample data and save nothing (`src/shared/config.js`).

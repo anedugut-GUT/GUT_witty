@@ -31,6 +31,7 @@ pnpm dev
 | `pnpm dev` | Mở thử trên máy, sửa là thấy ngay |
 | `pnpm lint` | Soát lỗi mã |
 | `pnpm format` | Tự sắp lại mã cho gọn |
+| `pnpm check:english` | Soát tên trong mã đã là tiếng Anh chưa |
 | `pnpm test` | Kiểm luật: chia hoa hồng, giao khách, nhắc gọi lại |
 | `pnpm build` | Đóng gói vào `dist/` |
 

@@ -1,4 +1,4 @@
-/* Kiểu chung cho cả 3 vai: sửa ở đây là đổi cả ba màn */
+/* Shared by all screens: a change here changes every screen */
 .hero {
   background: #1b2a4e;
   color: #fff;
@@ -42,7 +42,7 @@
   line-height: 1.45;
   color: #c9d0de;
 }
-.hero svg.nha {
+.hero svg.house {
   flex: none;
   display: block;
 }
@@ -60,13 +60,13 @@
   align-items: center;
   justify-content: center;
 }
-.nha .on {
+.house .on {
   fill: #f4d27a;
 }
-.nha .off {
+.house .off {
   fill: #43527a;
 }
-.nha .new {
+.house .new {
   animation: sang 0.9s ease-out;
 }
 @keyframes sang {
@@ -80,7 +80,7 @@
     fill: #f4d27a;
   }
 }
-.xong {
+.done-note {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -95,7 +95,7 @@
   text-align: center;
   width: 100%;
 }
-.dan {
+.advice {
   background: #fff7e0;
   border: 1.5px solid #c9a54a;
   border-radius: 18px;
@@ -104,23 +104,23 @@
   flex-direction: column;
   gap: 8px;
 }
-.dan .t {
+.advice .t {
   font-size: 14px;
   font-weight: 700;
   color: #6b5110;
 }
-.dan .m {
+.advice .m {
   font-size: 17px;
   font-weight: 700;
   line-height: 1.4;
 }
 @media (prefers-reduced-motion: reduce) {
-  .nha .new {
+  .house .new {
     animation: none;
   }
 }
 
-.td {
+.score-card {
   background: #fff;
   border: 1px solid #e1e4ea;
   border-radius: 18px;
@@ -129,83 +129,83 @@
   line-height: 1.45;
   color: #1b2a4e;
 }
-.tdh {
+.score-head {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 10px;
   margin-bottom: 6px;
 }
-.tdh .so {
+.score-head .number {
   display: block;
   font-size: 30px;
   line-height: 1.1;
   font-weight: 800;
 }
-.tdh span {
+.score-head span {
   font-size: 14px;
   color: #5e6573;
 }
-.mz {
+.level {
   flex: none;
   font-weight: 700 !important;
   font-size: 14px;
   border-radius: 99px;
   padding: 5px 12px;
 }
-.mz.inf {
+.level.inf {
   background: #e6f4f1;
   color: #0f5f58 !important;
 }
-.mz.warn {
+.level.warn {
   background: #fcebc8;
   color: #5c3606 !important;
 }
-.mz.sos {
+.level.sos {
   background: #fde2e1;
   color: #7a1f1f !important;
 }
-.tdr {
+.score-row {
   display: flex;
   gap: 10px;
   align-items: flex-start;
   padding: 10px 0;
   border-top: 1px solid #e1e4ea;
 }
-.tdr svg {
+.score-row svg {
   flex: none;
   margin-top: 2px;
 }
-.tdr > div:nth-of-type(1) {
+.score-row > div:nth-of-type(1) {
   flex: 1;
   min-width: 0;
 }
-.tdr .x {
+.score-row .x {
   font-weight: 600;
 }
-.tdr small {
+.score-row small {
   display: block;
   font-size: 13px;
   color: #5e6573;
   margin-top: 2px;
 }
-.tdr .v {
+.score-row .v {
   flex: none;
   text-align: right;
 }
-.td p {
+.score-card p {
   margin: 8px 0 0;
   font-size: 13px;
   color: #5e6573;
 }
-.luat {
+.rules {
   margin: 0;
   padding-left: 20px;
 }
-.luat li {
+.rules li {
   padding: 6px 0;
 }
-.td input {
+.score-card input {
   width: 100%;
   min-height: 50px;
   border: 1px solid #e1e4ea;
@@ -218,11 +218,11 @@
   background: #fff;
   color: #1b2a4e;
 }
-.tinh2 {
+.calc-tabs {
   display: flex;
   gap: 8px;
 }
-.tinh2 button {
+.calc-tabs button {
   flex: 1;
   min-height: 46px;
   border-radius: 14px;
@@ -232,12 +232,12 @@
   font-weight: 700;
   color: #1b2a4e;
 }
-.tinh2 button.on {
+.calc-tabs button.on {
   background: #1b2a4e;
   color: #fff;
   border-color: #1b2a4e;
 }
-.kq {
+.calc-result {
   margin-top: 10px;
   background: #fff7e0;
   border-radius: 14px;
@@ -245,10 +245,10 @@
   font-size: 16px;
   line-height: 1.6;
 }
-.kq b {
+.calc-result b {
   font-size: 20px;
 }
-.kq small {
+.calc-result small {
   color: #5e6573;
   font-size: 14px;
 }

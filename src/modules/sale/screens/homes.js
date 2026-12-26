@@ -1,118 +1,118 @@
-import { esc, fmt, ic } from '../format.js';
-import { C, ME, S, stageOf } from '../state.js';
-import { boCan } from '../../../shared/widgets/home-grid.js';
+import { escapeHtml, formatDay, icon } from '../format.js';
+import { book, CURRENT_AGENT, state, stageOf } from '../state.js';
+import { homeGridWithFilters } from '../../../shared/widgets/home-grid.js';
 
-/* ======= Tấm: Ghi lần chăm ======= */
-var CZC = ['#F5ECD3', '#FDE2E1', '#e6f4f1', '#e6f4f1', '#E1E4EA'],
-  CZT = ['#5c4300', '#7A1F1F', '#0f5f58', '#0f5f58', '#1B2A4E'];
+/* Homes: list and detail */
+var STEP_BACKGROUNDS = ['#F5ECD3', '#FDE2E1', '#e6f4f1', '#e6f4f1', '#E1E4EA'],
+  STEP_TEXT_COLORS = ['#5c4300', '#7A1F1F', '#0f5f58', '#0f5f58', '#1B2A4E'];
 
-function cchip(x) {
+function homeStepChip(x) {
   return (
     '<span class="chip" style="background:' +
-    CZC[x.st] +
+    STEP_BACKGROUNDS[x.step] +
     ';color:' +
-    CZT[x.st] +
+    STEP_TEXT_COLORS[x.step] +
     '">' +
-    C.tenCST(x, x.st) +
+    book.homeStepName(x, x.step) +
     '</span>' +
-    (x.st < 4 && x.theChap === 'Đang thế chấp' ? ' <span class="chip" style="background:#B42318;color:#fff">Đang thế chấp</span>' : '')
+    (x.step < 4 && x.mortgage === 'Đang thế chấp' ? ' <span class="chip" style="background:#B42318;color:#fff">Đang thế chấp</span>' : '')
   );
 }
 
-function vCan() {
-  var mg = S.mg || '',
-    cua = S.canAll
-      ? C.CAN
-      : C.CAN.filter(function (x) {
-          return x.phu === ME;
+function homesScreen() {
+  var lineId = state.homeLine || '',
+    byCompany = state.showCompanyHomes
+      ? book.HOMES
+      : book.HOMES.filter(function (x) {
+          return x.agent === CURRENT_AGENT;
         }),
-    ds = cua
+    list = byCompany
       .filter(function (x) {
-        return !mg || x.da === mg;
+        return !lineId || x.line === lineId;
       })
       .sort(function (a, b) {
-        return a.st - b.st || b.ngay - a.ngay;
+        return a.step - b.step || b.recordedOn - a.recordedOn;
       });
   var o = '<div class="hero" style="padding-bottom:18px"><h1>Căn nhà</h1><p>Đi xem nhà, ghi ngay tại chỗ.</p></div>';
-  o += '<button id="ghican" class="btn y" data-act="ghican">' + ic('plus', 20) + 'Ghi căn khi đi xem</button>';
+  o += '<button id="add-home" class="btn y" data-act="addHome">' + icon('plus', 20) + 'Ghi căn khi đi xem</button>';
   o +=
     '<div class="seg" role="group" aria-label="Căn của ai"><button data-call="0" class="' +
-    (S.canAll ? '' : 'on') +
+    (state.showCompanyHomes ? '' : 'on') +
     '">Tôi phụ trách</button><button data-call="1" class="' +
-    (S.canAll ? 'on' : '') +
+    (state.showCompanyHomes ? 'on' : '') +
     '">Cả công ty</button></div>';
   o +=
-    '<div class="pills truot" role="group" aria-label="Lọc theo mảng"><button data-mg2="" class="' +
-    (mg ? '' : 'on') +
+    '<div class="pills scroll-x" role="group" aria-label="Lọc theo mảng"><button data-sale-home-line="" class="' +
+    (lineId ? '' : 'on') +
     '">Cả 3 mảng</button>' +
-    C.DA.map(function (m) {
-      return '<button data-mg2="' + m.id + '" class="' + (mg === m.id ? 'on' : '') + '">' + m.ten + '</button>';
+    book.BUSINESS_LINES.map(function (m) {
+      return '<button data-sale-home-line="' + m.id + '" class="' + (lineId === m.id ? 'on' : '') + '">' + m.name + '</button>';
     }).join('') +
     '</div>';
   o +=
     '<div>' +
-    boCan(ds, function (id) {
-      return 'data-can="' + id + '"';
+    homeGridWithFilters(list, function (id) {
+      return 'data-home="' + id + '"';
     }) +
     '</div>';
   return o;
 }
 
-function vCanD() {
-  var x = C.canNha(S.can),
-    ks = C.khCan(x.id);
+function homeDetailScreen() {
+  var x = book.findHome(state.homeId),
+    customers = book.customersOfHome(x.id);
   var o =
-    '<div class="row"><button data-act="canback" aria-label="Quay lại" style="width:48px;height:48px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center">' +
-    ic('back') +
+    '<div class="row"><button data-act="closeHome" aria-label="Quay lại" style="width:48px;height:48px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center">' +
+    icon('back') +
     '</button><span class="sub" style="flex:1">' +
     x.id +
     '</span>' +
-    cchip(x) +
+    homeStepChip(x) +
     '</div>';
   o +=
     '<div class="card" style="padding:16px;display:flex;flex-direction:column;gap:8px"><h1 class="h1">' +
-    esc(x.ten) +
+    escapeHtml(x.name) +
     '</h1><div class="sub">' +
-    C.duan(x.da).ten +
+    book.lineOf(x.line).name +
     ' · ' +
-    C.giaNha(x) +
+    book.homePrice(x) +
     ' · ' +
-    esc(x.phu) +
+    escapeHtml(x.agent) +
     ' phụ trách</div>' +
-    C.boAnh(x) +
+    book.photoGallery(x) +
     '<div style="display:flex;gap:4px">' +
-    C.CST.map(function (t, i) {
+    book.HOME_STEPS.map(function (t, i) {
       return (
         '<span style="flex:1;height:7px;border-radius:4px;background:' +
-        (i < x.st ? '#0f766e' : i === x.st ? '#C9A54A' : '#DDE1E7') +
+        (i < x.step ? '#0f766e' : i === x.step ? '#C9A54A' : '#DDE1E7') +
         '"></span>'
       );
     }).join('') +
     '</div><div class="sub" style="font-size:13px">' +
-    C.CST.map(function (t0, i) {
-      var t = C.tenCST(x, i);
-      return i === x.st ? '<b style="color:#1B2A4E">' + t + '</b>' : t;
+    book.HOME_STEPS.map(function (stepLabel, i) {
+      var t = book.homeStepName(x, i);
+      return i === x.step ? '<b style="color:#1B2A4E">' + t + '</b>' : t;
     }).join(' › ') +
     '</div></div>';
-  if (x.st < 4 && !C.tcOk(x))
+  if (x.step < 4 && !book.isMortgageClear(x))
     o +=
       '<div style="background:#FDECEA;color:#7A1F1F;border:2px solid #B42318;border-radius:14px;padding:12px 14px;font-size:15px;line-height:1.45"><b>' +
-      (x.theChap === 'Đang thế chấp' ? 'Căn đang thế chấp ngân hàng' : 'Chưa rõ căn có thế chấp không') +
+      (x.mortgage === 'Đang thế chấp' ? 'Căn đang thế chấp ngân hàng' : 'Chưa rõ căn có thế chấp không') +
       '</b><br>Dừng lại: chưa chào khách, không nhận cọc.</div>';
-  if (x.da === 'HS' && x.st >= 4)
+  if (x.line === 'HS' && x.step >= 4)
     o +=
       '<div style="background:#FCE9C4;color:#774400;border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.45"><b>Cần hỏi chủ công ty</b><br>' +
-      C.HOI_HS +
+      book.HOMESTAY_OPEN_QUESTION +
       '</div>';
-  if (x.st === 0 && x.phu === ME) o += '<button class="btn y" data-act="guikiem">Gửi chủ công ty kiểm giấy tờ</button>';
-  if (x.st === 1)
+  if (x.step === 0 && x.agent === CURRENT_AGENT) o += '<button class="btn y" data-act="sendForCheck">Gửi chủ công ty kiểm giấy tờ</button>';
+  if (x.step === 1)
     o +=
-      '<div class="dan"><span class="t">Đang chờ kiểm giấy tờ</span><span class="m">Chủ công ty xem sổ hồng bản gốc xong thì ' +
-      (x.da === 'HS' ? 'công ty mới nhận quản lý.' : 'căn mới được chào khách.') +
+      '<div class="advice"><span class="t">Đang chờ kiểm giấy tờ</span><span class="m">Chủ công ty xem sổ hồng bản gốc xong thì ' +
+      (x.line === 'HS' ? 'công ty mới nhận quản lý.' : 'căn mới được chào khách.') +
       '</span></div>';
-  C.oCan(x).forEach(function (g, i) {
+  book.homeFieldGroups(x).forEach(function (g, i) {
     o +=
-      '<div class="td"><b>' +
+      '<div class="score-card"><b>' +
       g[0] +
       '</b>' +
       (i ? '' : '<span class="sub"> · thiếu là không lưu được</span>') +
@@ -120,10 +120,10 @@ function vCanD() {
         .map(function (r) {
           var v = r[1] === '' || r[1] == null;
           return (
-            '<div class="tdr"><div>' +
+            '<div class="score-row"><div>' +
             r[0] +
             '</div><div class="v">' +
-            (v ? '<span class="sub">Chưa ghi</span>' : '<b>' + esc(r[1]) + '</b>') +
+            (v ? '<span class="sub">Chưa ghi</span>' : '<b>' + escapeHtml(r[1]) + '</b>') +
             '</div></div>'
           );
         })
@@ -132,46 +132,46 @@ function vCanD() {
   });
   o +=
     '<div class="card" style="padding:14px 16px"><b>' +
-    (x.da === 'HS' ? 'Chủ nhà' : 'Khách đã xem căn') +
+    (x.line === 'HS' ? 'Chủ nhà' : 'Khách đã xem căn') +
     ' · ' +
-    ks.length +
+    customers.length +
     '</b>' +
-    (ks
+    (customers
       .map(function (c) {
-        if (c.carer !== ME)
+        if (c.carer !== CURRENT_AGENT)
           return (
             '<div style="display:flex;justify-content:space-between;padding:12px 0;border-top:1px solid var(--line)"><span class="sub">Khách của ' +
-            esc(c.carer) +
+            escapeHtml(c.carer) +
             '</span><span class="sub">' +
-            C.tenB(c, stageOf(c)) +
+            book.stageName(c, stageOf(c)) +
             '</span></div>'
           );
         return (
           '<button data-open="' +
           c.id +
           '" style="display:flex;justify-content:space-between;width:100%;padding:10px 0;min-height:48px;text-align:left;border-top:1px solid var(--line)"><span>' +
-          esc(c.name) +
+          escapeHtml(c.name) +
           '</span><span class="sub">' +
-          C.tenB(c, stageOf(c)) +
+          book.stageName(c, stageOf(c)) +
           '</span></button>'
         );
       })
       .join('') ||
-      '<div class="sub" style="padding-top:6px">' + (x.da === 'HS' ? 'Chưa ghi chủ nhà.' : 'Chưa có khách xem căn này.') + '</div>') +
+      '<div class="sub" style="padding-top:6px">' + (x.line === 'HS' ? 'Chưa ghi chủ nhà.' : 'Chưa có khách xem căn này.') + '</div>') +
     '</div>';
   o +=
     '<div class="card" style="padding:14px 16px"><b>Lịch sử căn</b>' +
-    x.ls
+    x.history
       .slice()
       .reverse()
       .map(function (h) {
         return (
           '<div style="padding:6px 0;font-size:14px"><span class="sub">' +
-          fmt(h.d) +
+          formatDay(h.date) +
           ' · ' +
-          esc(h.who) +
+          escapeHtml(h.who) +
           '</span><br>' +
-          esc(h.t) +
+          escapeHtml(h.text) +
           '</div>'
         );
       })
@@ -179,4 +179,4 @@ function vCanD() {
     '</div>';
   return o;
 }
-export { cchip, vCan, vCanD };
+export { homeStepChip, homesScreen, homeDetailScreen };

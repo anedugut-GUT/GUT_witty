@@ -8,12 +8,15 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "format": "prettier --write src tests",
-    "lint": "eslint . && prettier --check src tests",
+    "check:english": "node scripts/check-english.mjs",
+    "format": "prettier --write src tests scripts",
+    "lint": "eslint . && prettier --check src tests scripts",
     "test": "vitest run"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "acorn": "^8.19.2",
+    "acorn-walk": "^8.3.5",
     "eslint": "^10.17.0",
     "globals": "^17.15.1",
     "husky": "^9.1.7",

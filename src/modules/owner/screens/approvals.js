@@ -1,29 +1,29 @@
-import { C, esc, topBar } from '../format.js';
-import { chon, duyet, hoanTac, nguoiNhan } from '../handover.js';
+import { book, escapeHtml, topBar } from '../format.js';
+import { agentChoices, approvalButtons, undoBar, suitableAgents } from '../handover.js';
 import { ui } from '../state.js';
 
-const scr_kiem = () => {
-  const ds = C.CAN.filter((x) => x.st === 1);
+const paperCheckScreen = () => {
+  const list = book.HOMES.filter((x) => x.step === 1);
   return (
     topBar('Kiểm giấy tờ') +
-    `<div class="body">${ds.map((x) => `<div class="cd"><b style="font-size:17px">${esc(x.ten)}</b><br><span class="lb">${x.id} · ${C.giaNha(x)} · ${x.phu} ghi</span>${x.da === 'MB' ? `<br><span class="lb">Sổ: ${esc(x.dungTen || 'chưa ghi')}</span>` : ''}${duyet(x)}<button class="go ghost" style="margin-top:8px;text-align:center" data-go="c:${x.id}">Xem căn nhà</button></div>`).join('') || '<div class="xong">Không còn căn nào chờ kiểm.</div>'}</div>`
+    `<div class="body">${list.map((x) => `<div class="cd"><b style="font-size:17px">${escapeHtml(x.name)}</b><br><span class="lb">${x.id} · ${book.homePrice(x)} · ${x.agent} ghi</span>${x.line === 'MB' ? `<br><span class="lb">Sổ: ${escapeHtml(x.titleHolder || 'chưa ghi')}</span>` : ''}${approvalButtons(x)}<button class="go ghost" style="margin-top:8px;text-align:center" data-go="home:${x.id}">Xem căn nhà</button></div>`).join('') || '<div class="done-note">Không còn căn nào chờ kiểm.</div>'}</div>`
   );
 };
 
-const scr_giao = () => {
-  const ds = C.KH.filter(C.choNhan);
+const handoverScreen = () => {
+  const list = book.CUSTOMERS.filter(book.needsNewAgent);
   return (
     topBar('Giao khách') +
-    `<div class="body">${hoanTac()}${
-      ds.length
-        ? `<div class="cd"><b style="font-size:18px">Giao hết ${ds.length} khách một lần</b><div class="mucs" style="margin-top:8px"><button data-gall="" class="on">Chia đều</button>${nguoiNhan()
+    `<div class="body">${undoBar()}${
+      list.length
+        ? `<div class="cd"><b style="font-size:18px">Giao hết ${list.length} khách một lần</b><div class="chips" style="margin-top:8px"><button data-assign-all="" class="on">Chia đều</button>${suitableAgents()
             .slice(0, 4)
-            .map((n) => `<button data-gall="${n}">Hết cho ${n}</button>`)
+            .map((n) => `<button data-assign-all="${n}">Hết cho ${n}</button>`)
             .join('')}</div></div><div class="sec">Hoặc giao từng khách</div>`
-        : '<div class="xong">Khách nào cũng có người chăm.</div>'
+        : '<div class="done-note">Khách nào cũng có người chăm.</div>'
     }
- ${ds.map((c) => `<div class="cd"><div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:17px">${esc(c.name)}</b><span class="pill sos">${c.carer} đã nghỉ</span></div><span class="lb">${C.tenB(c, C.stageOf(c))} · ${C.duan(c.da).ten}${c.gia ? ' · ' + C.giaCan(c) : ''}</span>${ui.gPick === c.id ? chon(c) : `<button class="go ghost" style="margin-top:8px;text-align:center" data-gp="${c.id}">Chọn người nhận</button>`}</div>`).join('')}
+ ${list.map((c) => `<div class="cd"><div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:17px">${escapeHtml(c.name)}</b><span class="pill sos">${c.carer} đã nghỉ</span></div><span class="lb">${book.stageName(c, book.stageOf(c))} · ${book.lineOf(c.line).name}${c.price ? ' · ' + book.formatPrice(c) : ''}</span>${ui.pickedCustomer === c.id ? agentChoices(c) : `<button class="go ghost" style="margin-top:8px;text-align:center" data-pick-agent="${c.id}">Chọn người nhận</button>`}</div>`).join('')}
  <div class="lb">Lịch sử chăm đi theo khách. Khách ký thì hai sale chia 50/50.</div></div>`
   );
 };
-export { scr_giao, scr_kiem };
+export { handoverScreen, paperCheckScreen };
