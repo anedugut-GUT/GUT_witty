@@ -1,58 +1,58 @@
 import { TODAY } from './clock.js';
-import { tien } from './commission.js';
-import { duan, stageOf } from './customers.js';
-import { GHIM, TANH, anhNha } from './home-pictures.js';
-import { CAN, KH } from './records.js';
-import { BAT, tenCST } from './steps.js';
+import { formatMoney } from './commission.js';
+import { lineOf, stageOf } from './customers.js';
+import { PIN_ICON, PICTURE_NAMES, homePicture } from './home-pictures.js';
+import { HOMES, CUSTOMERS } from './records.js';
+import { REQUIRED_HOME_FIELDS, homeStepName } from './steps.js';
 
-function giaCan(c) {
-  if (!c.gia) return '';
-  if (c.da === 'CT') return tien(c.gia) + '/tháng';
-  if (c.da === 'HS') return tien(c.gia) + '/kỳ ở';
-  return tien(c.gia);
+function formatPrice(c) {
+  if (!c.price) return '';
+  if (c.line === 'CT') return formatMoney(c.price) + '/tháng';
+  if (c.line === 'HS') return formatMoney(c.price) + '/kỳ ở';
+  return formatMoney(c.price);
 }
 
-function canThieu(x) {
-  return BAT.filter(function (b) {
+function missingFields(x) {
+  return REQUIRED_HOME_FIELDS.filter(function (b) {
     var v = x[b[0]];
-    return b[0] === 'hinh' ? !(v && v.length) : !v;
+    return b[0] === 'photos' ? !(v && v.length) : !v;
   }).map(function (b) {
     return b[1];
   });
 }
 
-function canNha(id) {
+function findHome(id) {
   return (
-    CAN.filter(function (x) {
+    HOMES.filter(function (x) {
       return x.id === id;
-    })[0] || { id: '', ten: 'Chưa chọn căn', da: '', st: -1 }
+    })[0] || { id: '', name: 'Chưa chọn căn', line: '', step: -1 }
   );
 }
 
-function giaNha(x) {
-  if (x.da === 'HS') return x.giaDem ? (x.giaDem * 1000).toLocaleString('vi-VN') + ' nghìn/đêm' : 'Chưa ghi giá';
-  return x.gia ? giaCan(x) : 'Chưa ghi giá';
+function homePrice(x) {
+  if (x.line === 'HS') return x.nightlyPrice ? (x.nightlyPrice * 1000).toLocaleString('vi-VN') + ' nghìn/đêm' : 'Chưa ghi giá';
+  return x.price ? formatPrice(x) : 'Chưa ghi giá';
 }
 
-function khuCan(x) {
-  return x.quan || (x.viTri ? 'Đã lưu vị trí' : 'Chưa ghi khu vực');
+function areaOf(x) {
+  return x.district || (x.location ? 'Đã lưu vị trí' : 'Chưa ghi khu vực');
 }
 
-function nhanKhu(x) {
+function areaBadge(x) {
   return (
     '<span style="position:absolute;left:0;top:0;display:inline-flex;align-items:center;gap:4px;background:#1F5FA8;color:#fff;font-size:12px;font-weight:700;padding:5px 9px;border-radius:0 0 10px 0">' +
-    GHIM +
-    String(khuCan(x)).replace(/</g, '&lt;') +
+    PIN_ICON +
+    String(areaOf(x)).replace(/</g, '&lt;') +
     '</span>'
   );
 }
 
-function tomCan(x) {
+function homeSummary(x) {
   return [
-    [x.phong, 'phòng'],
+    [x.rooms, 'phòng'],
     [x.toilet, 'toilet'],
-    [x.dt ? x.dt + ' m²' : '—', 'diện tích'],
-    [x.huong || '—', 'hướng'],
+    [x.area ? x.area + ' m²' : '—', 'diện tích'],
+    [x.direction || '—', 'hướng'],
   ]
     .map(function (a) {
       return (
@@ -66,123 +66,141 @@ function tomCan(x) {
     .join('');
 }
 
-function boAnh(x) {
-  var n = x.hinh.length;
+function photoGallery(x) {
+  var n = x.photos.length;
   if (!n) return '<div style="padding:12px">Chưa có ảnh.</div>';
   return (
-    '<div data-boanh="' +
+    '<div data-gallery="' +
     x.id +
-    '"><div style="position:relative;border-radius:14px;overflow:hidden"><div data-anhlon data-i="0" role="button" tabindex="0" aria-label="Xem ảnh tiếp theo" style="height:220px;cursor:pointer">' +
-    anhNha(x, 0) +
+    '"><div style="position:relative;border-radius:14px;overflow:hidden"><div data-main-photo data-index="0" role="button" tabindex="0" aria-label="Xem ảnh tiếp theo" style="height:220px;cursor:pointer">' +
+    homePicture(x, 0) +
     '</div>' +
-    nhanKhu(x) +
-    '<span data-dem style="position:absolute;right:8px;bottom:8px;background:rgba(27,42,78,.82);color:#fff;font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px">1/' +
+    areaBadge(x) +
+    '<span data-photo-count style="position:absolute;right:8px;bottom:8px;background:rgba(27,42,78,.82);color:#fff;font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px">1/' +
     Math.min(n, 4) +
     '</span></div><div style="display:flex;gap:6px;margin-top:6px">' +
-    x.hinh
+    x.photos
       .slice(0, 4)
       .map(function (h, i) {
         return (
-          '<button data-anh="' +
+          '<button data-photo="' +
           i +
           '" aria-label="Xem ảnh ' +
           (i + 1) +
           '" style="flex:1;min-width:0;border:0;background:none;padding:0;font:inherit;text-align:center"><span style="display:block;height:54px;border-radius:10px;overflow:hidden">' +
-          anhNha(x, i) +
+          homePicture(x, i) +
           '</span><span style="font-size:12px;color:#5E6573">' +
-          (h.url ? 'Ảnh ' + (i + 1) : TANH[i % 4]) +
+          (h.url ? 'Ảnh ' + (i + 1) : PICTURE_NAMES[i % 4]) +
           '</span></button>'
         );
       })
       .join('') +
     '</div>' +
-    (x.hinh.some(function (h) {
+    (x.photos.some(function (h) {
       return !h.url;
     })
       ? '<div style="font-size:12px;color:#5E6573;margin-top:4px">Ảnh minh họa, không phải nhà thật</div>'
       : '') +
     '<div style="display:flex;gap:4px;background:#fff;border:1px solid #E1E4EA;border-radius:14px;padding:10px 6px;margin-top:10px">' +
-    tomCan(x) +
+    homeSummary(x) +
     '</div></div>'
   );
 }
 
-/* Đủ các ô: bắt buộc, ghi thêm, riêng từng mảng */
-function oCan(x) {
-  var so = function (v, d) {
+/* All details of a home: required, extra, and those of its business line */
+function homeFieldGroups(x) {
+  var withUnit = function (v, d) {
       return v === '' || v == null || v === 0 ? '' : String(v).replace('.', ',') + d;
     },
-    ng = function (v) {
+    perNight = function (v) {
       return v ? Math.round(v).toLocaleString('vi-VN') + ' nghìn/đêm' : '';
     },
-    m = x.da;
+    m = x.line;
   return [
     [
       'Bắt buộc',
       [
-        ['Hình nhà', x.hinh.length ? x.hinh.length + ' ảnh' : ''],
-        ['Hướng', x.huong],
-        ['Số phòng', x.phong],
+        ['Hình nhà', x.photos.length ? x.photos.length + ' ảnh' : ''],
+        ['Hướng', x.direction],
+        ['Số phòng', x.rooms],
         ['Số toilet', x.toilet],
-        ['Vị trí', x.viTri],
+        ['Vị trí', x.location],
       ],
     ],
     [
       'Ghi thêm',
       [
-        ['Diện tích', so(x.dt, ' m²')],
-        ['Số tầng', x.tang],
-        ['Mặt tiền hay hẻm', x.mat],
-        ['Giá chủ muốn', m === 'MB' ? so(x.giaChu, ' tỷ') : m === 'CT' ? so(x.giaThue, ' triệu/tháng') : ng(x.giaDem * 1000)],
-        ['Giá sàn', m === 'MB' ? so(x.giaSan, ' tỷ') : m === 'CT' ? so(x.giaSan, ' triệu/tháng') : ng(x.giaSan)],
-        ['Nội thất', x.noiThat],
-        ['Sổ hồng: đã xem bản gốc?', x.soGoc],
-        ['Giờ vào xem được', x.gioXem],
+        ['Diện tích', withUnit(x.area, ' m²')],
+        ['Số tầng', x.floors],
+        ['Mặt tiền hay hẻm', x.frontage],
+        [
+          'Giá chủ muốn',
+          m === 'MB' ? withUnit(x.ownerPrice, ' tỷ') : m === 'CT' ? withUnit(x.rent, ' triệu/tháng') : perNight(x.nightlyPrice * 1000),
+        ],
+        [
+          'Giá sàn',
+          m === 'MB' ? withUnit(x.floorPrice, ' tỷ') : m === 'CT' ? withUnit(x.floorPrice, ' triệu/tháng') : perNight(x.floorPrice),
+        ],
+        ['Nội thất', x.furniture],
+        ['Sổ hồng: đã xem bản gốc?', x.papersSeen],
+        ['Giờ vào xem được', x.viewingHours],
       ],
     ],
     [
-      'Riêng mảng ' + duan(m).ten.toLowerCase(),
+      'Riêng mảng ' + lineOf(m).name.toLowerCase(),
       m === 'MB'
         ? [
-            ['Sổ đứng tên ai', x.dungTen],
-            ['Giá sàn', so(x.giaSan, ' tỷ')],
-            ['Có thế chấp không', x.theChap],
+            ['Sổ đứng tên ai', x.titleHolder],
+            ['Giá sàn', withUnit(x.floorPrice, ' tỷ')],
+            ['Có thế chấp không', x.mortgage],
           ]
         : m === 'CT'
           ? [
-              ['Giá thuê', so(x.giaThue, ' triệu/tháng')],
-              ['Thời hạn tối thiểu', x.han],
-              ['Tiền cọc', x.coc],
+              ['Giá thuê', withUnit(x.rent, ' triệu/tháng')],
+              ['Thời hạn tối thiểu', x.leaseTerm],
+              ['Tiền cọc', x.deposit],
             ]
           : [
-              ['Số giường', x.giuong],
-              ['Giá đêm chủ muốn', ng(x.giaDem * 1000)],
-              ['Tiện nghi', x.tienNghi],
+              ['Số giường', x.beds],
+              ['Giá đêm chủ muốn', perNight(x.nightlyPrice * 1000)],
+              ['Tiện nghi', x.amenities],
             ],
     ],
   ];
 }
 
-function doiCan(x, st, who, t) {
-  if (!x || !x.id || x.st >= st) return;
-  x.st = st;
-  x.ls.push({ d: TODAY, who: who, t: t });
+function advanceHome(x, st, who, t) {
+  if (!x || !x.id || x.step >= st) return;
+  x.step = st;
+  x.history.push({ date: TODAY, who: who, text: t });
 }
 
-function khCan(id) {
-  return KH.filter(function (c) {
-    return c.can === id;
+function customersOfHome(id) {
+  return CUSTOMERS.filter(function (c) {
+    return c.homeId === id;
   });
 }
 
-function ttCan(id) {
+function homeStatus(id) {
   var m = 0,
-    x = canNha(id);
-  khCan(id).forEach(function (c) {
+    x = findHome(id);
+  customersOfHome(id).forEach(function (c) {
     m = Math.max(m, stageOf(c));
   });
-  if (x.st < 4 && x.id && x.theChap === 'Đang thế chấp') return ['sos', 'Đang thế chấp'];
-  if (x.st < 4 && m === 4) return ['warn', x.da === 'HS' ? 'Đã đồng ý' : 'Đã cọc'];
-  return [x.st < 2 ? 'warn' : 'inf', tenCST(x, x.st) || ''];
+  if (x.step < 4 && x.id && x.mortgage === 'Đang thế chấp') return ['sos', 'Đang thế chấp'];
+  if (x.step < 4 && m === 4) return ['warn', x.line === 'HS' ? 'Đã đồng ý' : 'Đã cọc'];
+  return [x.step < 2 ? 'warn' : 'inf', homeStepName(x, x.step) || ''];
 }
-export { boAnh, canNha, canThieu, doiCan, giaCan, giaNha, khCan, khuCan, nhanKhu, oCan, ttCan };
+export {
+  photoGallery,
+  findHome,
+  missingFields,
+  advanceHome,
+  formatPrice,
+  homePrice,
+  customersOfHome,
+  areaOf,
+  areaBadge,
+  homeFieldGroups,
+  homeStatus,
+};

@@ -1,80 +1,85 @@
-import { BUOC, C, T1, esc, ngay, ten, vn } from './format.js';
-import { XONG } from './state.js';
+import { SALE_STAGES, book, THIS_MONTH, escapeHtml, formatDay, chevron, formatNumber } from './format.js';
+import { doneTasks } from './state.js';
 
-const viec = (id, label, done, feed, lead) =>
-  XONG[id]
-    ? `<div class="xong"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>${done}</div>`
-    : `<button class="go" data-do="${esc(id)}" data-done="${esc(done)}" data-feed="${esc(feed)}" data-lead="${esc(lead || '')}">${label}</button>`;
+const taskButton = (id, label, done, feed, lead) =>
+  doneTasks[id]
+    ? `<div class="done-note"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>${done}</div>`
+    : `<button class="go" data-task="${escapeHtml(id)}" data-done="${escapeHtml(done)}" data-feed="${escapeHtml(feed)}" data-lead="${escapeHtml(lead || '')}">${label}</button>`;
 
-const can = (n) => C.kyTrong(T1, C.cua(n)).length;
+const signedThisMonth = (n) => book.signedSince(THIS_MONTH, book.customersOf(n)).length;
 
-const srow = (n) => {
-  const p = C.MA[n],
-    m = C.muc(n);
-  if (p.nghi) {
-    const w = C.cua(n).filter(C.dangCham).length;
-    return `<button class="row rs" data-go="p:${n}"><span><b style="font-size:16px">${n}</b><br><span class="lb">Nghỉ từ ${ngay(p.nghi)}</span></span><span style="display:flex;align-items:center;gap:6px;flex:none"><span class="pill ${w ? 'sos' : 'inf'}">${w ? w + ' khách chờ giao' : 'Đã giao hết khách'}</span>${ten}</span></button>`;
+const staffRow = (n) => {
+  const p = book.STAFF_BY_NAME[n],
+    m = book.levelOf(n);
+  if (p.leftOn) {
+    const w = book.customersOf(n).filter(book.isActive).length;
+    return `<button class="row rs" data-go="agent:${n}"><span><b style="font-size:16px">${n}</b><br><span class="lb">Nghỉ từ ${formatDay(p.leftOn)}</span></span><span style="display:flex;align-items:center;gap:6px;flex:none"><span class="pill ${w ? 'sos' : 'inf'}">${w ? w + ' khách chờ giao' : 'Đã giao hết khách'}</span>${chevron}</span></button>`;
   }
-  return `<button class="row rs" data-go="p:${n}"><span><b style="font-size:16px">${n}</b><br><span class="lb">${C.duan(p.da).ten} · giữ ${C.CAN.filter((k) => k.phu === n && k.st < 4).length} căn · chốt ${can(n)} T${C.TODAY.getMonth() + 1}</span></span><span style="display:flex;align-items:center;gap:6px;flex:none"><span class="pill ${m.z}">${m.t} · ${C.diem(n)}/5</span>${ten}</span></button>`;
+  return `<button class="row rs" data-go="agent:${n}"><span><b style="font-size:16px">${n}</b><br><span class="lb">${book.lineOf(p.line).name} · giữ ${book.HOMES.filter((k) => k.agent === n && k.step < 4).length} căn · chốt ${signedThisMonth(n)} T${book.TODAY.getMonth() + 1}</span></span><span style="display:flex;align-items:center;gap:6px;flex:none"><span class="pill ${m.tone}">${m.text} · ${book.potentialScore(n)}/5</span>${chevron}</span></button>`;
 };
 
-const kst = (c) =>
-  C.choNhan(c)
+const customerStatus = (c) =>
+  book.needsNewAgent(c)
     ? ['sos', 'Chờ người nhận']
-    : C.vuaNhan(c)
+    : book.justReceived(c)
       ? ['warn', 'Vừa nhận']
-      : C.stageOf(c) >= 5
+      : book.stageOf(c) >= 5
         ? ['inf', 'Đã ký']
-        : !C.lastTouch(c)
-          ? C.quaHan(c)
+        : !book.lastContact(c)
+          ? book.isOverdue(c)
             ? ['sos', 'Chưa ai gọi']
             : ['warn', 'Khách mới']
-          : C.quaHan(c)
-            ? ['sos', C.im(c) + ' ngày chưa gọi']
+          : book.isOverdue(c)
+            ? ['sos', book.quietDays(c) + ' ngày chưa gọi']
             : ['inf', 'Đang chăm tốt'];
 
-const krow = (c) => {
-  const z = kst(c);
-  return `<button class="krow" data-go="k:${c.id}"><span style="min-width:0"><b>${esc(c.name)}</b><br><span class="lb">${C.tenB(c, C.stageOf(c))} · ${c.carer} chăm</span></span><span style="display:flex;align-items:center;gap:6px;flex:none"><span class="pill ${z[0]}">${z[1]}</span>${ten}</span></button>`;
+const customerRow = (c) => {
+  const z = customerStatus(c);
+  return `<button class="customer-row" data-go="customer:${c.id}"><span style="min-width:0"><b>${escapeHtml(c.name)}</b><br><span class="lb">${book.stageName(c, book.stageOf(c))} · ${c.carer} chăm</span></span><span style="display:flex;align-items:center;gap:6px;flex:none"><span class="pill ${z[0]}">${z[1]}</span>${chevron}</span></button>`;
 };
 
-const gap = (ds) => ds.filter((c) => C.quaHan(c) || C.choNhan(c)).sort((a, b) => C.stageOf(b) - C.stageOf(a) || C.im(b) - C.im(a));
+const needsAttention = (list) =>
+  list
+    .filter((c) => book.isOverdue(c) || book.needsNewAgent(c))
+    .sort((a, b) => book.stageOf(b) - book.stageOf(a) || book.quietDays(b) - book.quietDays(a));
 
-const nguoiO = (id) =>
-  C.dangLam()
-    .filter((p) => C.daChinh(p.ten).id === id)
-    .map((p) => p.ten);
+const staffOfLine = (id) =>
+  book
+    .activeStaff()
+    .filter((p) => book.mainLine(p.name).id === id)
+    .map((p) => p.name);
 
-const daSort = () =>
-  C.DA.map((d) => {
-    const ks = C.KH.filter((c) => c.da === d.id),
-      k = C.kyTrong(T1, ks);
-    return { d, ks, ky: k, n: nguoiO(d.id) };
-  }).sort((a, b) => b.n.length - a.n.length);
+const linesByStaff = () =>
+  book.BUSINESS_LINES.map((d) => {
+    const customers = book.CUSTOMERS.filter((c) => c.line === d.id),
+      k = book.signedSince(THIS_MONTH, customers);
+    return { line: d, customers, signed: k, staff: staffOfLine(d.id) };
+  }).sort((a, b) => b.staff.length - a.staff.length);
 
-const dak = (x, i) =>
-  `<button class="dak${i ? '' : ' ch'}" data-go="d:${x.d.id}"><span class="d1"><span><b style="font-size:17px">${x.d.ten}</b> <span class="lb">${x.d.loai}</span></span>${i ? ten : '<span class="pill inf">Đông người bán nhất</span>'}</span><span class="d3"><span><b>${x.n.length}</b>người bán</span><span><b>${x.ks.filter(C.dangCham).length}</b>đang chăm</span><span><b>${x.ky.length}</b>căn T${C.TODAY.getMonth() + 1}</span></span></button>`;
+const lineCard = (x, i) =>
+  `<button class="line-card${i ? '' : ' ch'}" data-go="line:${x.line.id}"><span class="d1"><span><b style="font-size:17px">${x.line.name}</b> <span class="lb">${x.line.description}</span></span>${i ? chevron : '<span class="pill inf">Đông người bán nhất</span>'}</span><span class="d3"><span><b>${x.staff.length}</b>người bán</span><span><b>${x.customers.filter(book.isActive).length}</b>đang chăm</span><span><b>${x.signed.length}</b>căn T${book.TODAY.getMonth() + 1}</span></span></button>`;
 
-const hoiHS = `<div style="background:#FCE9C4;color:#774400;border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.45"><b>Cần chủ công ty trả lời</b><br>${C.HOI_HS}</div>`;
+const homestayQuestion = `<div style="background:#FCE9C4;color:#774400;border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.45"><b>Cần chủ công ty trả lời</b><br>${book.HOMESTAY_OPEN_QUESTION}</div>`;
 
-const pheu = (ds, sel) => {
-  const ten6 = BUOC.map((s, i) => (ds.length && ds.every((c) => c.da === 'HS') ? C.tenB({ da: 'HS' }, i) : s));
-  const v = BUOC.map((_, i) => ds.filter((c) => C.stageOf(c) >= i).length);
+const funnel = (list, sel) => {
+  const stageNames = SALE_STAGES.map((s, i) => (list.length && list.every((c) => c.line === 'HS') ? book.stageName({ line: 'HS' }, i) : s));
+  const v = SALE_STAGES.map((_, i) => list.filter((c) => book.stageOf(c) >= i).length);
   let w = 1;
   v.forEach((x, i) => {
     if (i && v[i - 1] - x > v[w - 1] - v[w]) w = i;
   });
   return {
-    v,
-    w,
-    h: BUOC.map(
+    counts: v,
+    worst: w,
+    html: SALE_STAGES.map(
       (s, i) =>
-        `<button class="fb ${sel === i ? 'sel' : ''}" data-f="${i}"><span style="width:62px">${ten6[i]}</span><span class="track"><span class="fill" style="display:block;width:${Math.max((v[i] / (v[0] || 1)) * 100, 2)}%;background:${i === w ? '#b42318' : '#C9A54A'}"></span></span><span style="width:36px;text-align:right">${vn(v[i])}</span></button>`,
+        `<button class="fb ${sel === i ? 'sel' : ''}" data-funnel="${i}"><span style="width:62px">${stageNames[i]}</span><span class="track"><span class="fill" style="display:block;width:${Math.max((v[i] / (v[0] || 1)) * 100, 2)}%;background:${i === w ? '#b42318' : '#C9A54A'}"></span></span><span style="width:36px;text-align:right">${formatNumber(v[i])}</span></button>`,
     ).join(''),
   };
 };
 
-const theoMuc = (ns) => ns.slice().sort((a, b) => C.diem(b) - C.diem(a) || can(b) - can(a));
+const byPotential = (ns) =>
+  ns.slice().sort((a, b) => book.potentialScore(b) - book.potentialScore(a) || signedThisMonth(b) - signedThisMonth(a));
 
 function feedCard() {
   let f = [];
@@ -87,17 +92,31 @@ function feedCard() {
           .slice(0, 4)
           .map(
             (x) =>
-              `<div style="padding:6px 0;border-bottom:1px solid #E1E4EA">${String(x.t).replace(/[&<>]/g, '')} <span class="lb">· ${x.w}</span></div>`,
+              `<div style="padding:6px 0;border-bottom:1px solid #E1E4EA">${String(x.text).replace(/[&<>]/g, '')} <span class="lb">· ${x.who}</span></div>`,
           )
           .join('')
       : '<div class="lb">Sale làm gì, hiện ngay ở đây.</div>'
   }</div>`;
 }
 
-const canRow = (k) => {
-  const z = C.ttCan(k.id);
-  return `<button class="krow" data-go="c:${k.id}"><span style="flex:0 0 64px;height:56px;border-radius:10px;overflow:hidden">${C.anhNha(k, 0)}</span><span style="min-width:0;flex:1;padding:0 4px 0 10px;text-align:left"><b>${esc(k.ten)}</b><br><span class="lb">${k.id} · ${C.giaNha(k)} · ${k.phu} phụ trách</span></span><span style="display:flex;align-items:center;gap:6px;flex:none"><span class="pill ${z[0]}">${z[1]}</span>${ten}</span></button>`;
+const homeRow = (k) => {
+  const z = book.homeStatus(k.id);
+  return `<button class="customer-row" data-go="home:${k.id}"><span style="flex:0 0 64px;height:56px;border-radius:10px;overflow:hidden">${book.homePicture(k, 0)}</span><span style="min-width:0;flex:1;padding:0 4px 0 10px;text-align:left"><b>${escapeHtml(k.name)}</b><br><span class="lb">${k.id} · ${book.homePrice(k)} · ${k.agent} phụ trách</span></span><span style="display:flex;align-items:center;gap:6px;flex:none"><span class="pill ${z[0]}">${z[1]}</span>${chevron}</span></button>`;
 };
 
-const YC = ['Xem dữ liệu của mình', 'Sửa thông tin', 'Ngừng nhận tin', 'Xóa dữ liệu'];
-export { YC, canRow, daSort, dak, feedCard, gap, hoiHS, krow, kst, pheu, srow, theoMuc, viec };
+const CUSTOMER_REQUESTS = ['Xem dữ liệu của mình', 'Sửa thông tin', 'Ngừng nhận tin', 'Xóa dữ liệu'];
+export {
+  CUSTOMER_REQUESTS,
+  homeRow,
+  linesByStaff,
+  lineCard,
+  feedCard,
+  needsAttention,
+  homestayQuestion,
+  customerRow,
+  customerStatus,
+  funnel,
+  staffRow,
+  byPotential,
+  taskButton,
+};

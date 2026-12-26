@@ -1,144 +1,159 @@
-import { C, esc, ten } from './format.js';
+import { book, escapeHtml, chevron } from './format.js';
 import { ui } from './state.js';
 import { toast } from './view.js';
-import { KHO } from '../../shared/frame.js';
+import { inbox } from '../../shared/frame.js';
 
-const nguoiNhan = (c) =>
-  C.dangLam()
-    .map((p) => p.ten)
+const suitableAgents = (c) =>
+  book
+    .activeStaff()
+    .map((p) => p.name)
     .filter((n) => n !== (c && c.carer))
-    .filter((n) => ['cao', 'co'].includes(C.muc(n).k))
-    .sort((a, b) => (c ? (C.MA[b].da === c.da) - (C.MA[a].da === c.da) : 0) || C.diem(b) - C.diem(a))
+    .filter((n) => ['high', 'good'].includes(book.levelOf(n).kind))
+    .sort(
+      (a, b) =>
+        (c ? (book.STAFF_BY_NAME[b].line === c.line) - (book.STAFF_BY_NAME[a].line === c.line) : 0) ||
+        book.potentialScore(b) - book.potentialScore(a),
+    )
     .slice(0, 6);
 
-const nho = (c) => {
-  const x = C.canNha(c.can);
-  return { c, carer: c.carer, truoc: (c.truoc || []).slice(), chot: c.chot, h: c.hist.length, x, phu: x.phu, l: x.ls ? x.ls.length : 0 };
+const remember = (c) => {
+  const x = book.findHome(c.homeId);
+  return {
+    customer: c,
+    carer: c.carer,
+    previousAgents: (c.previousAgents || []).slice(),
+    finalSplit: c.finalSplit,
+    historyLength: c.hist.length,
+    home: x,
+    agent: x.agent,
+    homeHistoryLength: x.history ? x.history.length : 0,
+  };
 };
 
-function giaoCho(ds, ai, t) {
-  ui.gLast = { t, tin: KHO.sale.length, ds: ds.map(nho) };
-  ds.forEach((c, i) => {
-    const to = ai(c, i);
-    C.giao(c, to);
-    KHO.sale.push({ to, kind: 'nhac', t: 'Chủ công ty giao cho bạn: ' + c.name + '. Đọc lịch sử rồi gọi nhé.', seen: false });
+function assignCustomers(list, chooseAgent, t) {
+  ui.lastHandover = { text: t, messageCount: inbox.sale.length, list: list.map(remember) };
+  list.forEach((c, i) => {
+    const to = chooseAgent(c, i);
+    book.handOver(c, to);
+    inbox.sale.push({ to, kind: 'reminder', text: 'Chủ công ty giao cho bạn: ' + c.name + '. Đọc lịch sử rồi gọi nhé.', seen: false });
   });
-  ui.gPick = '';
+  ui.pickedCustomer = '';
   try {
-    parent.FEED.unshift({ t: 'Chủ công ty ' + t, w: 'Chủ công ty' });
+    parent.FEED.unshift({ text: 'Chủ công ty ' + t, who: 'Chủ công ty' });
   } catch (_) {}
   toast('Đã ' + t);
 }
 
-function xuLyGiao(b) {
+function handleHandover(b) {
   const d = b.dataset;
-  if ('gp' in d) {
-    ui.gPick = d.gp;
+  if ('pickAgent' in d) {
+    ui.pickedCustomer = d.pickAgent;
     return 1;
   }
-  if (d.gv) {
-    const [id, n] = d.gv.split('|'),
-      c = C.tim(id);
-    giaoCho([c], () => n, 'giao ' + c.name + ' cho ' + n);
+  if (d.assign) {
+    const [id, n] = d.assign.split('|'),
+      c = book.findCustomer(id);
+    assignCustomers([c], () => n, 'giao ' + c.name + ' cho ' + n);
     return 1;
   }
-  if ('gall' in d) {
-    const dem = {},
-      ds = C.KH.filter(C.choNhan);
-    giaoCho(
-      ds,
-      d.gall
-        ? () => d.gall
+  if ('assignAll' in d) {
+    const counts = {},
+      list = book.CUSTOMERS.filter(book.needsNewAgent);
+    assignCustomers(
+      list,
+      d.assignAll
+        ? () => d.assignAll
         : (c) => {
-            const r = nguoiNhan(c),
-              n = r.slice().sort((a, b) => (dem[a] || 0) - (dem[b] || 0))[0];
-            dem[n] = (dem[n] || 0) + 1;
+            const r = suitableAgents(c),
+              n = r.slice().sort((a, b) => (counts[a] || 0) - (counts[b] || 0))[0];
+            counts[n] = (counts[n] || 0) + 1;
             return n;
           },
-      'giao hết ' + ds.length + ' khách' + (d.gall ? ' cho ' + d.gall : ', chia đều'),
+      'giao hết ' + list.length + ' khách' + (d.assignAll ? ' cho ' + d.assignAll : ', chia đều'),
     );
     return 1;
   }
-  if ('gundo' in d && ui.gLast) {
-    ui.gLast.ds.forEach((o) => {
-      const c = o.c;
+  if ('undo' in d && ui.lastHandover) {
+    ui.lastHandover.list.forEach((o) => {
+      const c = o.customer;
       c.carer = o.carer;
-      c.truoc = o.truoc;
-      c.chot = o.chot;
-      c.hist.length = o.h;
-      if (o.x.id) {
-        o.x.phu = o.phu;
-        o.x.ls.length = o.l;
+      c.previousAgents = o.previousAgents;
+      c.finalSplit = o.finalSplit;
+      c.hist.length = o.historyLength;
+      if (o.home.id) {
+        o.home.agent = o.agent;
+        o.home.history.length = o.homeHistoryLength;
       }
     });
-    KHO.sale.length = ui.gLast.tin;
-    ui.gLast = null;
+    inbox.sale.length = ui.lastHandover.messageCount;
+    ui.lastHandover = null;
     toast('Đã hoàn tác');
     return 1;
   }
   if (d.ok || d.no) {
-    const x = KHO.lead[+(d.ok || d.no) - 1];
+    const x = inbox.lead[+(d.ok || d.no) - 1];
     if (!x) return 1;
     x.done = true;
-    const id = x.xin || x.chuyen;
+    const id = x.requested || x.transfer;
     if (d.ok && id) {
-      const c = C.tim(id);
-      giaoCho([c], () => (x.xin ? x.by : x.to), 'giao ' + c.name + ' cho ' + (x.xin ? x.by : x.to));
-      if (x.chuyen) KHO.sale.push({ to: x.by, kind: 'nhac', t: 'Chủ công ty đồng ý chuyển ' + c.name + ' cho ' + x.to + '.', seen: false });
+      const c = book.findCustomer(id);
+      assignCustomers([c], () => (x.requested ? x.by : x.to), 'giao ' + c.name + ' cho ' + (x.requested ? x.by : x.to));
+      if (x.transfer)
+        inbox.sale.push({ to: x.by, kind: 'reminder', text: 'Chủ công ty đồng ý chuyển ' + c.name + ' cho ' + x.to + '.', seen: false });
     } else if (d.no && id) {
-      const c = C.tim(id);
-      c.xin = false;
-      KHO.sale.push({ to: x.by, kind: 'nhac', t: 'Chủ công ty chưa đồng ý chuyển ' + c.name + '.', seen: false });
+      const c = book.findCustomer(id);
+      c.requested = false;
+      inbox.sale.push({ to: x.by, kind: 'reminder', text: 'Chủ công ty chưa đồng ý chuyển ' + c.name + '.', seen: false });
       toast('Đã giữ nguyên người chăm');
     }
     return 1;
   }
-  if (d.dan) {
-    const i = document.getElementById('dan'),
+  if (d.noteTo) {
+    const i = document.getElementById('note-input'),
       v = i ? i.value.trim() : '';
     if (!v) {
       toast('Ghi lời dặn trước nhé');
       return 1;
     }
-    KHO.sale.push({ to: d.dan, kind: 'dan', t: v, seen: false });
+    inbox.sale.push({ to: d.noteTo, kind: 'note', text: v, seen: false });
     try {
-      parent.FEED.unshift({ t: 'Chủ công ty dặn ' + d.dan + ': ' + v.replace(/[&<>]/g, ''), w: 'Chủ công ty' });
+      parent.FEED.unshift({ text: 'Chủ công ty dặn ' + d.noteTo + ': ' + v.replace(/[&<>]/g, ''), who: 'Chủ công ty' });
     } catch (_) {}
-    toast('Đã gửi lời dặn cho ' + d.dan);
+    toast('Đã gửi lời dặn cho ' + d.noteTo);
     return 1;
   }
   return 0;
 }
 
-function choCard() {
-  const n = C.KH.filter(C.choNhan).length,
-    k = C.CAN.filter((x) => x.st === 1).length,
-    ds = KHO.lead.map((x, i) => [x, i + 1]).filter((a) => !a[0].done && (a[0].xin || a[0].chuyen));
-  if (!n && !k && !ds.length) return '<div class="xong">Không còn việc nào chờ quyết định.</div>';
-  return `<div class="sec" style="margin-top:0">Chờ chủ công ty quyết định</div>${ds.map(([x, i]) => `<div class="cd"><b>${esc(x.t)}</b><div class="lb">Đồng ý thì hoa hồng chia 50/50.</div><button class="go" style="margin-top:8px;text-align:center" data-ok="${i}">Đồng ý</button><button class="go ghost" style="margin-top:8px;text-align:center" data-no="${i}">Giữ nguyên</button></div>`).join('')}
- ${n ? `<button class="row rs" data-go="giao"><span><b>${n} khách chưa có người chăm</b><br><span class="lb">Sale cũ đã nghỉ. Bấm để giao.</span></span>${ten}</button>` : ''}
- ${k ? `<button class="row rs" data-go="kiem"><span><b>${k} căn chờ kiểm giấy tờ</b><br><span class="lb">Xem sổ hồng bản gốc rồi mới cho chào</span></span>${ten}</button>` : ''}`;
+function decisionsCard() {
+  const n = book.CUSTOMERS.filter(book.needsNewAgent).length,
+    k = book.HOMES.filter((x) => x.step === 1).length,
+    list = inbox.lead.map((x, i) => [x, i + 1]).filter((a) => !a[0].done && (a[0].requested || a[0].transfer));
+  if (!n && !k && !list.length) return '<div class="done-note">Không còn việc nào chờ quyết định.</div>';
+  return `<div class="sec" style="margin-top:0">Chờ chủ công ty quyết định</div>${list.map(([x, i]) => `<div class="cd"><b>${escapeHtml(x.text)}</b><div class="lb">Đồng ý thì hoa hồng chia 50/50.</div><button class="go" style="margin-top:8px;text-align:center" data-ok="${i}">Đồng ý</button><button class="go ghost" style="margin-top:8px;text-align:center" data-no="${i}">Giữ nguyên</button></div>`).join('')}
+ ${n ? `<button class="row rs" data-go="handover"><span><b>${n} khách chưa có người chăm</b><br><span class="lb">Sale cũ đã nghỉ. Bấm để giao.</span></span>${chevron}</button>` : ''}
+ ${k ? `<button class="row rs" data-go="paperCheck"><span><b>${k} căn chờ kiểm giấy tờ</b><br><span class="lb">Xem sổ hồng bản gốc rồi mới cho chào</span></span>${chevron}</button>` : ''}`;
 }
 
-const hoanTac = () =>
-  ui.gLast
-    ? `<div class="xong" style="justify-content:space-between"><span>Đã ${esc(ui.gLast.t)}</span><button data-gundo style="font-weight:800;min-height:44px;padding:0 8px;text-decoration:underline">Hoàn tác</button></div>`
+const undoBar = () =>
+  ui.lastHandover
+    ? `<div class="done-note" style="justify-content:space-between"><span>Đã ${escapeHtml(ui.lastHandover.text)}</span><button data-undo style="font-weight:800;min-height:44px;padding:0 8px;text-decoration:underline">Hoàn tác</button></div>`
     : '';
 
-const chon = (c) =>
-  `<div class="mucs" style="margin-top:8px">${nguoiNhan(c)
-    .map((n) => `<button data-gv="${c.id}|${n}">${n} · ${C.duan(C.MA[n].da).ten}</button>`)
+const agentChoices = (c) =>
+  `<div class="chips" style="margin-top:8px">${suitableAgents(c)
+    .map((n) => `<button data-assign="${c.id}|${n}">${n} · ${book.lineOf(book.STAFF_BY_NAME[n].line).name}</button>`)
     .join('')}</div>`;
 
-const duyet = (x) => {
-  const ok = x.da === 'HS' ? 'Đã xem bản gốc, cho nhận quản lý' : 'Đã xem bản gốc, cho chào';
-  if (C.tcOk(x)) return `<button class="go" style="margin-top:8px;text-align:center" data-ck="${x.id}">${ok}</button>`;
-  const dang = x.theChap === 'Đang thế chấp';
+const approvalButtons = (x) => {
+  const ok = x.line === 'HS' ? 'Đã xem bản gốc, cho nhận quản lý' : 'Đã xem bản gốc, cho chào';
+  if (book.isMortgageClear(x)) return `<button class="go" style="margin-top:8px;text-align:center" data-approve="${x.id}">${ok}</button>`;
+  const isMortgaged = x.mortgage === 'Đang thế chấp';
   return (
-    `<div style="background:#FDECEA;color:#7A1F1F;border:2px solid #B42318;border-radius:14px;padding:12px 14px;font-size:15px;line-height:1.45;margin-top:8px"><b>${dang ? 'Căn đang thế chấp ngân hàng' : 'Chưa rõ căn có thế chấp không'}</b><br>${dang ? 'Dừng lại: chưa cho chào, không nhận cọc.' : 'Hỏi chủ nhà rồi bấm một nút dưới đây.'}</div>` +
-    (dang
-      ? `<button class="go ghost" style="margin-top:8px;text-align:center" data-tc="${x.id}|Đã giải chấp">Ngân hàng đã giải chấp, tôi đã xem giấy</button>`
-      : `<button class="go ghost" style="margin-top:8px;text-align:center" data-tc="${x.id}|Không">Không thế chấp</button><button class="go ghost" style="margin-top:8px;text-align:center" data-tc="${x.id}|Đang thế chấp">Đang thế chấp</button>`)
+    `<div style="background:#FDECEA;color:#7A1F1F;border:2px solid #B42318;border-radius:14px;padding:12px 14px;font-size:15px;line-height:1.45;margin-top:8px"><b>${isMortgaged ? 'Căn đang thế chấp ngân hàng' : 'Chưa rõ căn có thế chấp không'}</b><br>${isMortgaged ? 'Dừng lại: chưa cho chào, không nhận cọc.' : 'Hỏi chủ nhà rồi bấm một nút dưới đây.'}</div>` +
+    (isMortgaged
+      ? `<button class="go ghost" style="margin-top:8px;text-align:center" data-mortgage="${x.id}|Đã giải chấp">Ngân hàng đã giải chấp, tôi đã xem giấy</button>`
+      : `<button class="go ghost" style="margin-top:8px;text-align:center" data-mortgage="${x.id}|Không">Không thế chấp</button><button class="go ghost" style="margin-top:8px;text-align:center" data-mortgage="${x.id}|Đang thế chấp">Đang thế chấp</button>`)
   );
 };
-export { choCard, chon, duyet, hoanTac, nguoiNhan, xuLyGiao };
+export { decisionsCard, agentChoices, approvalButtons, undoBar, suitableAgents, handleHandover };

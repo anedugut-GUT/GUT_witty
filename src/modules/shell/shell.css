@@ -121,7 +121,7 @@ h1 {
   font-size: 19px;
   background: #c9a54a;
 }
-.toa {
+.skyline {
   height: 150px;
   margin: 0 -20px 6px;
   background: #1b2a4e;
@@ -150,10 +150,10 @@ h1 {
   line-height: 1.5;
   padding: 4px 6px;
 }
-#noi {
+#save-status {
   display: none;
 }
-.conoi #noi {
+.connected #save-status {
   display: block;
   position: absolute;
   left: 0;
@@ -166,30 +166,30 @@ h1 {
   font-weight: 700;
   z-index: 5;
 }
-.conoi iframe {
+.connected iframe {
   top: 24px;
   height: calc(100% - 24px);
 }
-#noi.xanh {
+#save-status.saved {
   background: #e6f0fa;
   color: #12406b;
 }
-#noi.cam {
+#save-status.busy {
   background: #fce9c4;
   color: #774400;
 }
-#noi.do {
+#save-status.stopped {
   background: #b42318;
   color: #fff;
 }
-.conoi #login {
+.connected #login {
   top: 24px;
 }
-#login.cho .role {
+#login.locked .role {
   opacity: 0.45;
   pointer-events: none;
 }
-#chanlai {
+#blocked {
   display: none;
   position: absolute;
   inset: 0;
@@ -199,7 +199,7 @@ h1 {
   justify-content: center;
   padding: 24px;
 }
-#chanlai > div {
+#blocked > div {
   background: #fff;
   border: 3px solid #b42318;
   border-radius: 20px;
@@ -207,14 +207,14 @@ h1 {
   font-size: 16px;
   line-height: 1.5;
 }
-#chanlai b {
+#blocked b {
   color: #b42318;
   font-size: 19px;
 }
-#chanlai p {
+#blocked p {
   margin: 8px 0 16px;
 }
-#chanlai button {
+#blocked button {
   width: 100%;
   min-height: 50px;
   border: 0;

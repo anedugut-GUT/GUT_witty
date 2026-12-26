@@ -4,8 +4,9 @@ import globals from 'globals';
 export default [
   { ignores: ['dist'] },
   js.configs.recommended,
+  { files: ['scripts/**'], languageOptions: { globals: globals.node } },
   {
-    languageOptions: { globals: { ...globals.browser, FEED: 'readonly', HOP: 'readonly', baoHH: 'readonly' } },
+    languageOptions: { globals: { ...globals.browser, FEED: 'readonly', inbox: 'readonly', onRateSaved: 'readonly' } },
     rules: { 'no-empty': ['error', { allowEmptyCatch: true }], 'no-unused-vars': ['error', { args: 'none', caughtErrors: 'none' }] },
   },
 ];

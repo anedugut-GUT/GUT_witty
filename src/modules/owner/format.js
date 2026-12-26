@@ -1,10 +1,11 @@
-import { CTY } from '../../shared/frame.js';
+import { sharedBook } from '../../shared/frame.js';
 
-const C = CTY,
-  BUOC = C.STAGES.slice(0, 6),
-  vn = (n) => n.toLocaleString('vi-VN');
+const book = sharedBook,
+  SALE_STAGES = book.STAGES.slice(0, 6),
+  formatNumber = (n) => n.toLocaleString('vi-VN');
 
-const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const escapeHtml = (s) =>
+  String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 const arrow =
   '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
@@ -12,12 +13,12 @@ const arrow =
 const topBar = (t) =>
   `<div class="bar"><div class="top"><button class="bk" data-back aria-label="Quay lại">${arrow}</button><span class="t">${t}</span></div></div>`;
 
-const ten = '<span aria-hidden="true" style="font-size:20px;color:var(--sub)">›</span>',
-  T1 = C.KYH.thang[1];
+const chevron = '<span aria-hidden="true" style="font-size:20px;color:var(--sub)">›</span>',
+  THIS_MONTH = book.PERIODS.month[1];
 
-const ngay = (d) => ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2);
+const formatDay = (d) => ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2);
 
-function kIc(k, s) {
+function channelIcon(k, s) {
   s = s || 16;
   var P = {
     Gọi: [
@@ -49,4 +50,4 @@ function kIc(k, s) {
     '</svg>'
   );
 }
-export { BUOC, C, T1, esc, kIc, ngay, ten, topBar, vn };
+export { SALE_STAGES, book, THIS_MONTH, escapeHtml, channelIcon, formatDay, chevron, topBar, formatNumber };

@@ -3,19 +3,19 @@ import { app, goBack } from './view.js';
 
 const stage = document.getElementById('stage');
 
-let sx = null,
-  sy = 0,
-  dx = 0;
+let startX = null,
+  startY = 0,
+  moveX = 0;
 
 stage.addEventListener(
   'touchstart',
   (e) => {
     const r = stage.getBoundingClientRect(),
       p = e.touches[0];
-    if (ui.st.hist.length && p.clientX - r.left < 32) {
-      sx = p.clientX;
-      sy = p.clientY;
-      dx = 0;
+    if (ui.view.hist.length && p.clientX - r.left < 32) {
+      startX = p.clientX;
+      startY = p.clientY;
+      moveX = 0;
       app.className = '';
     }
   },
@@ -25,26 +25,26 @@ stage.addEventListener(
 stage.addEventListener(
   'touchmove',
   (e) => {
-    if (sx === null) return;
+    if (startX === null) return;
     const p = e.touches[0];
-    dx = Math.max(0, p.clientX - sx);
-    if (Math.abs(p.clientY - sy) > dx + 20) {
-      sx = null;
+    moveX = Math.max(0, p.clientX - startX);
+    if (Math.abs(p.clientY - startY) > moveX + 20) {
+      startX = null;
       app.style.transform = '';
       return;
     }
-    app.style.transform = 'translateX(' + Math.min(dx, 160) + 'px) rotateY(' + Math.min(dx / 12, 12) + 'deg)';
+    app.style.transform = 'translateX(' + Math.min(moveX, 160) + 'px) rotateY(' + Math.min(moveX / 12, 12) + 'deg)';
   },
   { passive: true },
 );
 
-const end = () => {
-  if (sx === null) return;
+const endSwipe = () => {
+  if (startX === null) return;
   app.style.transform = '';
-  if (dx > 70) goBack();
-  sx = null;
+  if (moveX > 70) goBack();
+  startX = null;
 };
 
-stage.addEventListener('touchend', end);
+stage.addEventListener('touchend', endSwipe);
 
-stage.addEventListener('touchcancel', end);
+stage.addEventListener('touchcancel', endSwipe);

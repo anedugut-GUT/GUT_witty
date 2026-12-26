@@ -1,9 +1,9 @@
-import { CTY } from '../frame.js';
+import { sharedBook } from '../frame.js';
 
-/* ======= Lưới căn nhà: tìm, lọc, xếp (dùng chung chủ công ty và sale) ======= */
-var LC = { q: '', st: '', kv: '', sx: 'viec', het: false, ds: [], tt: null };
+/* Home grid: search, filter, sort. Used by the owner and by sales. */
+var homeGrid = { query: '', step: '', area: '', sort: 'todo', showAll: false, homes: [], openAttribute: null };
 
-function boDau(s) {
+function foldText(s) {
   return String(s)
     .toLowerCase()
     .normalize('NFD')
@@ -11,25 +11,25 @@ function boDau(s) {
     .replace(/đ/g, 'd');
 }
 
-function lcEsc(s) {
+function escapeHtml(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 }
 
-function boCan(ds, tt) {
-  var C = CTY;
-  LC.ds = ds;
-  LC.tt = tt;
-  var kv = [];
-  ds.forEach(function (x) {
-    if (x.quan && kv.indexOf(x.quan) < 0) kv.push(x.quan);
+function homeGridWithFilters(list, tt) {
+  var book = sharedBook;
+  homeGrid.homes = list;
+  homeGrid.openAttribute = tt;
+  var areas = [];
+  list.forEach(function (x) {
+    if (x.district && areas.indexOf(x.district) < 0) areas.push(x.district);
   });
-  kv.sort();
-  if (LC.kv && kv.indexOf(LC.kv) < 0) LC.kv = '';
+  areas.sort();
+  if (homeGrid.area && areas.indexOf(homeGrid.area) < 0) homeGrid.area = '';
   var sel = function (k, l, op) {
     return (
-      '<select class="lcs' +
-      (LC[k] && LC[k] !== 'viec' ? ' on' : '') +
-      '" data-lc="' +
+      '<select class="grid-select' +
+      (homeGrid[k] && homeGrid[k] !== 'todo' ? ' on' : '') +
+      '" data-grid-filter="' +
       k +
       '" aria-label="' +
       l +
@@ -37,7 +37,13 @@ function boCan(ds, tt) {
       op
         .map(function (a) {
           return (
-            '<option value="' + lcEsc(a[0]) + '"' + (String(LC[k]) === String(a[0]) ? ' selected' : '') + '>' + lcEsc(a[1]) + '</option>'
+            '<option value="' +
+            escapeHtml(a[0]) +
+            '"' +
+            (String(homeGrid[k]) === String(a[0]) ? ' selected' : '') +
+            '>' +
+            escapeHtml(a[1]) +
+            '</option>'
           );
         })
         .join('') +
@@ -45,20 +51,20 @@ function boCan(ds, tt) {
     );
   };
   return (
-    '<input id="lcq" class="lcq" type="search" aria-label="Tìm căn nhà" placeholder="Tìm tên căn, mã, khu vực" value="' +
-    lcEsc(LC.q) +
-    '"><div class="lcr">' +
+    '<input id="grid-search" class="grid-search" type="search" aria-label="Tìm căn nhà" placeholder="Tìm tên căn, mã, khu vực" value="' +
+    escapeHtml(homeGrid.query) +
+    '"><div class="grid-filters">' +
     sel(
-      'st',
+      'step',
       'Trạng thái',
       [['', 'Trạng thái']].concat(
-        C.CST.map(function (s, i) {
+        book.HOME_STEPS.map(function (s, i) {
           return [
             i,
             s +
               ' (' +
-              ds.filter(function (x) {
-                return x.st === i;
+              list.filter(function (x) {
+                return x.step === i;
               }).length +
               ')',
           ];
@@ -66,147 +72,150 @@ function boCan(ds, tt) {
       ),
     ) +
     sel(
-      'kv',
+      'area',
       'Khu vực',
       [['', 'Khu vực']].concat(
-        kv.map(function (k) {
+        areas.map(function (k) {
           return [k, k];
         }),
       ),
     ) +
-    sel('sx', 'Sắp xếp', [
-      ['viec', 'Sắp xếp'],
-      ['moi', 'Mới ghi nhất'],
-      ['khach', 'Nhiều khách xem'],
-      ['gia', 'Giá thấp trước'],
+    sel('sort', 'Sắp xếp', [
+      ['todo', 'Sắp xếp'],
+      ['newest', 'Mới ghi nhất'],
+      ['customers', 'Nhiều khách xem'],
+      ['price', 'Giá thấp trước'],
     ]) +
-    '</div><div id="luoi">' +
-    luoiCan() +
+    '</div><div id="home-grid">' +
+    homeGridCards() +
     '</div>'
   );
 }
 
-function luoiCan() {
-  var C = CTY,
-    q = boDau(LC.q.trim()),
-    nk = function (x) {
-      return C.khCan(x.id).length;
+function homeGridCards() {
+  var book = sharedBook,
+    q = foldText(homeGrid.query.trim()),
+    customerCount = function (x) {
+      return book.customersOfHome(x.id).length;
     },
-    gv = function (x) {
-      return { MB: 0, CT: 1e4, HS: 2e4 }[x.da] + (x.da === 'HS' ? +x.giaDem || 99 : x.gia || 999);
+    sortPrice = function (x) {
+      return { MB: 0, CT: 1e4, HS: 2e4 }[x.line] + (x.line === 'HS' ? +x.nightlyPrice || 99 : x.price || 999);
     };
-  var a = LC.ds.filter(function (x) {
+  var a = homeGrid.homes.filter(function (x) {
     return (
-      (LC.st === '' || String(x.st) === String(LC.st)) &&
-      (!LC.kv || x.quan === LC.kv) &&
-      (!q || boDau([x.ten, x.id, x.quan, x.phu].join(' ')).indexOf(q) >= 0)
+      (homeGrid.step === '' || String(x.step) === String(homeGrid.step)) &&
+      (!homeGrid.area || x.district === homeGrid.area) &&
+      (!q || foldText([x.name, x.id, x.district, x.agent].join(' ')).indexOf(q) >= 0)
     );
   });
   a.sort(
-    LC.sx === 'moi'
+    homeGrid.sort === 'newest'
       ? function (x, y) {
-          return y.ngay - x.ngay;
+          return y.recordedOn - x.recordedOn;
         }
-      : LC.sx === 'khach'
+      : homeGrid.sort === 'customers'
         ? function (x, y) {
-            return nk(y) - nk(x);
+            return customerCount(y) - customerCount(x);
           }
-        : LC.sx === 'gia'
+        : homeGrid.sort === 'price'
           ? function (x, y) {
-              return gv(x) - gv(y);
+              return sortPrice(x) - sortPrice(y);
             }
           : function (x, y) {
-              return (x.st >= 4) - (y.st >= 4) || x.st - y.st || y.ngay - x.ngay;
+              return (x.step >= 4) - (y.step >= 4) || x.step - y.step || y.recordedOn - x.recordedOn;
             },
   );
-  var loc = LC.q || LC.st !== '' || LC.kv,
-    o = '<div class="lch"><b>' + a.length + ' căn</b>' + (loc ? '<button data-lcx>Xóa lọc</button>' : '') + '</div>';
-  if (!a.length) return o + '<div class="lc0">Không có căn nào khớp.<br>Thử bỏ bớt bộ lọc.</div>';
-  var mx = 6;
+  var isFiltered = homeGrid.query || homeGrid.step !== '' || homeGrid.area,
+    o = '<div class="grid-head"><b>' + a.length + ' căn</b>' + (isFiltered ? '<button data-grid-clear>Xóa lọc</button>' : '') + '</div>';
+  if (!a.length) return o + '<div class="grid-empty">Không có căn nào khớp.<br>Thử bỏ bớt bộ lọc.</div>';
+  var limit = 6;
   o +=
-    '<div class="lcg">' +
+    '<div class="grid-cards">' +
     a
-      .slice(0, LC.het ? 999 : mx)
+      .slice(0, homeGrid.showAll ? 999 : limit)
       .map(function (x) {
-        var z = C.ttCan(x.id),
-          n = nk(x),
-          cu = (C.TODAY - x.ngay) / 864e5;
+        var z = book.homeStatus(x.id),
+          n = customerCount(x),
+          ageDays = (book.TODAY - x.recordedOn) / 864e5;
         return (
-          '<button class="lcc" ' +
-          LC.tt(x.id) +
-          '><span class="lca">' +
-          C.anhNha(x, 0) +
-          C.nhanKhu(x) +
-          '<span class="lct ' +
-          (z[0] === 'sos' ? 'do' : x.st < 2 ? 'cho' : z[0] === 'warn' ? 'cho' : x.st >= 4 ? 'xong4' : '') +
+          '<button class="grid-card" ' +
+          homeGrid.openAttribute(x.id) +
+          '><span class="grid-photo">' +
+          book.homePicture(x, 0) +
+          book.areaBadge(x) +
+          '<span class="grid-tag ' +
+          (z[0] === 'sos' ? 'stopped' : x.step < 2 ? 'waiting' : z[0] === 'warn' ? 'waiting' : x.step >= 4 ? 'closed' : '') +
           '">' +
           z[1] +
-          '</span></span><span class="lcb"><span class="lcn">' +
-          lcEsc(x.ten.replace(x.quan ? ' · ' + x.quan : '\u0000', '')) +
+          '</span></span><span class="grid-body"><span class="grid-name">' +
+          escapeHtml(x.name.replace(x.district ? ' · ' + x.district : '\u0000', '')) +
           ' <small>' +
           x.id +
-          '</small></span><b class="lcp">' +
-          C.giaNha(x) +
-          '</b><span class="lcm">' +
-          lcEsc(x.phong) +
+          '</small></span><b class="grid-price">' +
+          book.homePrice(x) +
+          '</b><span class="grid-meta">' +
+          escapeHtml(x.rooms) +
           '\u00a0phòng · ' +
-          lcEsc(x.toilet) +
+          escapeHtml(x.toilet) +
           '\u00a0toilet' +
-          (x.dt ? ' · ' + x.dt + '\u00a0m²' : '') +
-          '</span><span class="lcm">' +
+          (x.area ? ' · ' + x.area + '\u00a0m²' : '') +
+          '</span><span class="grid-meta">' +
           (n
-            ? '<b class="lck">' + (x.da === 'HS' ? 'Có chủ nhà' : n + ' khách xem') + '</b>'
-            : cu <= 7
-              ? '<b class="lck">Mới ghi</b>'
+            ? '<b class="grid-count">' + (x.line === 'HS' ? 'Có chủ nhà' : n + ' khách xem') + '</b>'
+            : ageDays <= 7
+              ? '<b class="grid-count">Mới ghi</b>'
               : 'Chưa có khách') +
           ' · ' +
-          lcEsc(x.phu) +
+          escapeHtml(x.agent) +
           '</span></span></button>'
         );
       })
       .join('') +
     '</div>';
-  if (a.length > mx)
-    o += '<button class="lcmore" data-lcmore>' + (LC.het ? 'Thu gọn' : 'Xem thêm ' + (a.length - mx) + ' căn') + '</button>';
+  if (a.length > limit)
+    o +=
+      '<button class="grid-more" data-grid-more>' +
+      (homeGrid.showAll ? 'Thu gọn' : 'Xem thêm ' + (a.length - limit) + ' căn') +
+      '</button>';
   return o;
 }
 
-function veLuoi() {
-  var l = document.getElementById('luoi');
-  if (l) l.innerHTML = luoiCan();
+function redrawGrid() {
+  var l = document.getElementById('home-grid');
+  if (l) l.innerHTML = homeGridCards();
 }
 
 document.addEventListener('input', function (e) {
-  if (e.target.id === 'lcq') {
-    LC.q = e.target.value;
-    LC.het = false;
-    veLuoi();
+  if (e.target.id === 'grid-search') {
+    homeGrid.query = e.target.value;
+    homeGrid.showAll = false;
+    redrawGrid();
   }
 });
 
 document.addEventListener('change', function (e) {
-  var k = e.target.dataset && e.target.dataset.lc;
+  var k = e.target.dataset && e.target.dataset.gridFilter;
   if (!k) return;
-  LC[k] = e.target.value;
-  LC.het = false;
-  e.target.classList.toggle('on', !!e.target.value && e.target.value !== 'viec');
-  veLuoi();
+  homeGrid[k] = e.target.value;
+  homeGrid.showAll = false;
+  e.target.classList.toggle('on', !!e.target.value && e.target.value !== 'todo');
+  redrawGrid();
 });
 
 document.addEventListener('click', function (e) {
-  var b = e.target.closest && e.target.closest('[data-lcx],[data-lcmore]');
+  var b = e.target.closest && e.target.closest('[data-grid-clear],[data-grid-more]');
   if (!b) return;
-  if ('lcmore' in b.dataset) LC.het = !LC.het;
+  if ('gridMore' in b.dataset) homeGrid.showAll = !homeGrid.showAll;
   else {
-    LC.q = '';
-    LC.st = '';
-    LC.kv = '';
-    document.getElementById('lcq').value = '';
-    document.querySelectorAll('[data-lc=st],[data-lc=kv]').forEach(function (s) {
+    homeGrid.query = '';
+    homeGrid.step = '';
+    homeGrid.area = '';
+    document.getElementById('grid-search').value = '';
+    document.querySelectorAll('[data-grid-filter=step],[data-grid-filter=area]').forEach(function (s) {
       s.value = '';
       s.classList.remove('on');
     });
   }
-  veLuoi();
+  redrawGrid();
 });
-export { LC, boCan };
+export { homeGrid, homeGridWithFilters };

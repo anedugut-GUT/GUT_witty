@@ -2,92 +2,92 @@ import { ui } from './state.js';
 import { render } from './view.js';
 
 const TOUR = [
-  ['#so', 'Số căn đã bán', 'Mỗi ô sáng = 1 căn.'],
-  ['#cho', 'Chờ quyết định', 'Giao khách, kiểm giấy tờ.'],
-  ['#duan', 'Mảng chính', 'Bấm để xem chi tiết.'],
-  ['.tile[data-tab="kh"]', 'Khách bị quên', 'Bấm để xem là ai.'],
-  ['.tile[data-giup]', 'Sale cần giúp', 'Bấm để xem là ai.'],
-  ['#luat', 'Cách chia hoa hồng', 'Sale cũng thấy trang này.'],
+  ['#signed-count', 'Số căn đã bán', 'Mỗi ô sáng = 1 căn.'],
+  ['#decisions', 'Chờ quyết định', 'Giao khách, kiểm giấy tờ.'],
+  ['#main-line', 'Mảng chính', 'Bấm để xem chi tiết.'],
+  ['.tile[data-tab="customers"]', 'Khách bị quên', 'Bấm để xem là ai.'],
+  ['.tile[data-need-help]', 'Sale cần giúp', 'Bấm để xem là ai.'],
+  ['#commission-rules', 'Cách chia hoa hồng', 'Sale cũng thấy trang này.'],
   ['#nav', 'Đổi trang', 'Bấm 4 nút ở dưới.'],
 ];
 
-const tip = document.getElementById('tip'),
-  tblock = document.getElementById('tblock');
+const tipBox = document.getElementById('tip'),
+  tourBlocker = document.getElementById('tblock');
 
 function startTour() {
-  if (ui.st.cur !== 'home') {
-    ui.st.tab = 'home';
-    ui.st.hist = [];
-    render('home');
+  if (ui.view.current !== 'overview') {
+    ui.view.tab = 'overview';
+    ui.view.hist = [];
+    render('overview');
   }
   window.scrollTo(0, 0);
-  ui.ti = -1;
-  tblock.style.display = 'block';
+  ui.tourStep = -1;
+  tourBlocker.style.display = 'block';
   nextTour();
 }
 
 function endTour() {
-  if (ui.tEl) ui.tEl.classList.remove('tour-t');
-  ui.tEl = null;
-  tip.style.display = 'none';
-  tblock.style.display = 'none';
+  if (ui.tourTarget) ui.tourTarget.classList.remove('tour-t');
+  ui.tourTarget = null;
+  tipBox.style.display = 'none';
+  tourBlocker.style.display = 'none';
   try {
     localStorage.setItem('tourSeen', '1');
   } catch (_) {}
 }
 
 function nextTour() {
-  if (ui.tEl) ui.tEl.classList.remove('tour-t');
-  ui.ti++;
-  if (ui.ti >= TOUR.length) {
+  if (ui.tourTarget) ui.tourTarget.classList.remove('tour-t');
+  ui.tourStep++;
+  if (ui.tourStep >= TOUR.length) {
     endTour();
     return;
   }
-  const [sel, tt, tx] = TOUR[ui.ti];
-  ui.tEl = document.querySelector(sel);
-  if (!ui.tEl) {
+  const [selector, heading, body] = TOUR[ui.tourStep];
+  ui.tourTarget = document.querySelector(selector);
+  if (!ui.tourTarget) {
     nextTour();
     return;
   }
-  ui.tEl.scrollIntoView({ block: 'center', behavior: 'instant' });
-  ui.tEl.classList.add('tour-t');
-  tip.querySelector('.tt').textContent = tt;
-  tip.querySelector('.tx').textContent = tx;
-  tip.querySelector('.n').textContent = ui.ti + 1 + ' / ' + TOUR.length;
-  tip.querySelector('.next').textContent = ui.ti === TOUR.length - 1 ? 'Bắt đầu dùng' : 'Tiếp';
+  ui.tourTarget.scrollIntoView({ block: 'center', behavior: 'instant' });
+  ui.tourTarget.classList.add('tour-t');
+  tipBox.querySelector('.tt').textContent = heading;
+  tipBox.querySelector('.tx').textContent = body;
+  tipBox.querySelector('.n').textContent = ui.tourStep + 1 + ' / ' + TOUR.length;
+  tipBox.querySelector('.next').textContent = ui.tourStep === TOUR.length - 1 ? 'Bắt đầu dùng' : 'Tiếp';
   setTimeout(() => {
-    if (!ui.tEl) return;
-    const r = ui.tEl.getBoundingClientRect(),
-      sh = document.getElementById('shell').getBoundingClientRect();
-    const L = sh.left + 12,
-      W = sh.width - 24;
-    tip.style.left = L + 'px';
-    tip.style.width = W + 'px';
-    tip.style.top = '';
-    tip.style.bottom = '';
-    const ax = Math.min(Math.max(r.left + r.width / 2 - L, 26), W - 26);
-    tip.style.setProperty('--ax', ax + 'px');
-    if (r.bottom + 190 < innerHeight) {
-      tip.style.top = r.bottom + 14 + 'px';
-      tip.className = 'below';
+    if (!ui.tourTarget) return;
+    const targetBox = ui.tourTarget.getBoundingClientRect(),
+      shellBox = document.getElementById('shell').getBoundingClientRect();
+    const draft = shellBox.left + 12,
+      width = shellBox.width - 24;
+    tipBox.style.left = draft + 'px';
+    tipBox.style.width = width + 'px';
+    tipBox.style.top = '';
+    tipBox.style.bottom = '';
+    const arrowX = Math.min(Math.max(targetBox.left + targetBox.width / 2 - draft, 26), width - 26);
+    tipBox.style.setProperty('--ax', arrowX + 'px');
+    if (targetBox.bottom + 190 < innerHeight) {
+      tipBox.style.top = targetBox.bottom + 14 + 'px';
+      tipBox.className = 'below';
     } else {
-      tip.style.bottom = innerHeight - r.top + 14 + 'px';
-      tip.className = 'above';
+      tipBox.style.bottom = innerHeight - targetBox.top + 14 + 'px';
+      tipBox.className = 'above';
     }
-    tip.style.display = 'block';
-    void tip.offsetWidth;
-    tip.classList.add('pop');
+    tipBox.style.display = 'block';
+    void tipBox.offsetWidth;
+    tipBox.classList.add('pop');
   }, 60);
 }
 
-tip.querySelector('.next').addEventListener('click', nextTour);
+tipBox.querySelector('.next').addEventListener('click', nextTour);
 
-tip.querySelector('.skip').addEventListener('click', endTour);
+tipBox.querySelector('.skip').addEventListener('click', endTour);
 
 addEventListener('resize', () => {
-  if (ui.ti >= 0 && ui.tEl && tip.style.display === 'block') {
-    ui.ti--;
+  if (ui.tourStep >= 0 && ui.tourTarget && tipBox.style.display === 'block') {
+    ui.tourStep--;
     nextTour();
   }
 });
-export { startTour, tblock };
+export { startTour, tourBlocker };

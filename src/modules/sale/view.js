@@ -1,137 +1,137 @@
-import { esc, ic } from './format.js';
-import { vAll } from './screens/all-customers.js';
-import { vHH } from './screens/commission.js';
-import { vCust, vList } from './screens/customers.js';
-import { vCan, vCanD } from './screens/homes.js';
-import { vTN } from './screens/potential.js';
-import { sAdd } from './sheets/add-customer.js';
-import { sLog } from './sheets/care-log.js';
-import { sChat } from './sheets/chat.js';
-import { sHand } from './sheets/hand-over.js';
-import { sHelp, sWelcome } from './sheets/help.js';
-import { sCan } from './sheets/home-form.js';
-import { S, curC, layer, scr, tab } from './state.js';
+import { escapeHtml, icon } from './format.js';
+import { overviewScreen } from './screens/all-customers.js';
+import { commissionScreen } from './screens/commission.js';
+import { customerScreen, customerListScreen } from './screens/customers.js';
+import { homesScreen, homeDetailScreen } from './screens/homes.js';
+import { potentialScreen } from './screens/potential.js';
+import { addCustomerSheet } from './sheets/add-customer.js';
+import { careLogSheet } from './sheets/care-log.js';
+import { chatSheet } from './sheets/chat.js';
+import { handoverSheet } from './sheets/hand-over.js';
+import { helpSheet, welcomeSheet } from './sheets/help.js';
+import { homeFormSheet } from './sheets/home-form.js';
+import { state, currentCustomer, sheetLayer, screenEl, tabBar } from './state.js';
 import { placeTour } from './tour.js';
-import { tinhKQ } from '../../shared/widgets/commission-rules.js';
+import { showCalculation } from '../../shared/widgets/commission-rules.js';
 
-/* ======= Vẽ ======= */
+/* Draws the screen again from the state */
 function render() {
-  if (!curC()) {
-    S.chat = false;
-    S.hand = false;
+  if (!currentCustomer()) {
+    state.chat = false;
+    state.hand = false;
   }
-  var sh = layer.querySelector('.sheet'),
-    shY = sh ? sh.scrollTop : 0,
-    shK = S.log ? 'log' : S.hand ? 'hand' : S.help ? 'help' : S.welcome ? 'w' : '',
-    scY = scr.scrollTop,
-    scK = S.tab + '|' + (S.cur || '');
-  scr.innerHTML =
-    S.tab === 'all'
-      ? vAll()
-      : S.tab === 'can'
-        ? S.can
-          ? vCanD()
-          : vCan()
-        : S.tab === 'tn'
-          ? vTN()
-          : S.tab === 'hh'
-            ? vHH()
-            : S.cur
-              ? vCust()
-              : vList();
-  tab.innerHTML =
-    '<button data-tab="list" class="' +
-    (S.tab === 'list' ? 'on' : '') +
+  var sheet = sheetLayer.querySelector('.sheet'),
+    sheetScroll = sheet ? sheet.scrollTop : 0,
+    sheetKey = state.log ? 'log' : state.hand ? 'hand' : state.help ? 'help' : state.welcome ? 'w' : '',
+    screenScroll = screenEl.scrollTop,
+    screenKey = state.tab + '|' + (state.current || '');
+  screenEl.innerHTML =
+    state.tab === 'overview'
+      ? overviewScreen()
+      : state.tab === 'homes'
+        ? state.homeId
+          ? homeDetailScreen()
+          : homesScreen()
+        : state.tab === 'potential'
+          ? potentialScreen()
+          : state.tab === 'commission'
+            ? commissionScreen()
+            : state.current
+              ? customerScreen()
+              : customerListScreen();
+  tabBar.innerHTML =
+    '<button data-tab="customers" class="' +
+    (state.tab === 'customers' ? 'on' : '') +
     '">' +
-    ic('people') +
+    icon('people') +
     '<span>Khách</span></button>' +
-    '<button data-tab="can" class="' +
-    (S.tab === 'can' ? 'on' : '') +
+    '<button data-tab="homes" class="' +
+    (state.tab === 'homes' ? 'on' : '') +
     '">' +
-    ic('home') +
+    icon('home') +
     '<span>Căn nhà</span></button>' +
     '<button data-act="log" class="plus" aria-label="Ghi lần chăm">' +
-    ic('plus', 28) +
+    icon('plus', 28) +
     '</button>' +
-    '<button data-tab="tn" class="' +
-    (S.tab === 'tn' ? 'on' : '') +
+    '<button data-tab="potential" class="' +
+    (state.tab === 'potential' ? 'on' : '') +
     '">' +
-    ic('star') +
+    icon('star') +
     '<span>Tiềm năng</span></button>' +
-    '<button data-tab="hh" class="' +
-    (S.tab === 'hh' ? 'on' : '') +
+    '<button data-tab="commission" class="' +
+    (state.tab === 'commission' ? 'on' : '') +
     '">' +
-    ic('coin') +
+    icon('coin') +
     '<span>Hoa hồng</span></button>';
-  tinhKQ();
-  layer.innerHTML = S.welcome
-    ? sWelcome()
-    : S.add
-      ? sAdd()
-      : S.cf
-        ? sCan()
-        : S.log
-          ? sLog()
-          : S.hand
-            ? sHand()
-            : S.help
-              ? sHelp()
-              : S.chat
-                ? sChat()
+  showCalculation();
+  sheetLayer.innerHTML = state.welcome
+    ? welcomeSheet()
+    : state.add
+      ? addCustomerSheet()
+      : state.homeForm
+        ? homeFormSheet()
+        : state.log
+          ? careLogSheet()
+          : state.hand
+            ? handoverSheet()
+            : state.help
+              ? helpSheet()
+              : state.chat
+                ? chatSheet()
                 : '';
-  var cb = document.getElementById('chatbox');
-  if (cb) cb.scrollTop = cb.scrollHeight;
-  var sh2 = layer.querySelector('.sheet');
-  if (sh2 && shK === render.shK) sh2.scrollTop = shY;
-  render.shK = shK;
-  if (scK === render.scK) scr.scrollTop = scY;
-  render.scK = scK;
+  var chatBox = document.getElementById('chatbox');
+  if (chatBox) chatBox.scrollTop = chatBox.scrollHeight;
+  var newSheet = sheetLayer.querySelector('.sheet');
+  if (newSheet && sheetKey === render.sheetKey) newSheet.scrollTop = sheetScroll;
+  render.sheetKey = sheetKey;
+  if (screenKey === render.screenKey) screenEl.scrollTop = screenScroll;
+  render.screenKey = screenKey;
   placeTour();
 }
 
 function toast(t) {
   render();
   var el = document.getElementById('toastL');
-  el.innerHTML = '<div class="toast" role="status">' + esc(t) + '</div>';
-  clearTimeout(toast.t);
-  toast.t = setTimeout(function () {
+  el.innerHTML = '<div class="toast" role="status">' + escapeHtml(t) + '</div>';
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(function () {
     el.innerHTML = '';
   }, 2800);
 }
 
-function feedPush(t, w) {
+function addToFeed(t, who) {
   try {
-    parent.FEED.unshift({ t: t, w: w });
+    parent.FEED.unshift({ text: t, who: who });
   } catch (_) {}
 }
 
 function keepText() {
-  if (S.cf)
-    [].forEach.call(layer.querySelectorAll('[data-cfi]'), function (el) {
-      S.cf[el.dataset.cfi] = el.value;
+  if (state.homeForm)
+    [].forEach.call(sheetLayer.querySelectorAll('[data-field]'), function (el) {
+      state.homeForm[el.dataset.field] = el.value;
     });
-  var ci = document.getElementById('chatin');
-  if (ci) S.chatText = ci.value;
-  var ap = document.getElementById('aphone'),
-    an = document.getElementById('aname');
-  if (ap) S.add.phone = ap.value;
-  if (an) S.add.name = an.value;
-  var ad = document.getElementById('ada');
-  if (ad) S.add.da = ad.value;
-  if (!S.log) return;
-  var cbi = document.getElementById('cb');
-  if (cbi) S.log.cb = cbi.value;
-  var g = document.getElementById('guess');
-  if (g) S.log.guess = g.value;
-  var a = document.getElementById('said'),
-    w = document.getElementById('when'),
-    l = document.getElementById('loan');
-  var gi = document.getElementById('gia');
-  if (gi) S.log.gia = gi.value;
-  if (a) S.log.said = a.value;
-  if (w) S.log.when = w.value;
-  if (l) S.log.loan = l.value;
-  var tr = document.getElementById('tra');
-  if (tr) S.log.tra = tr.value;
+  var chatInput = document.getElementById('chatin');
+  if (chatInput) state.chatText = chatInput.value;
+  var phoneInput = document.getElementById('add-phone'),
+    nameInput = document.getElementById('add-name');
+  if (phoneInput) state.add.phone = phoneInput.value;
+  if (nameInput) state.add.name = nameInput.value;
+  var lineInput = document.getElementById('add-line');
+  if (lineInput) state.add.line = lineInput.value;
+  if (!state.log) return;
+  var callbackInput = document.getElementById('callback-input');
+  if (callbackInput) state.log.callbackAt = callbackInput.value;
+  var guessInput = document.getElementById('guess');
+  if (guessInput) state.log.guess = guessInput.value;
+  var quoteInput = document.getElementById('said'),
+    whenInput = document.getElementById('when'),
+    loanInput = document.getElementById('loan');
+  var priceInput = document.getElementById('price-input');
+  if (priceInput) state.log.price = priceInput.value;
+  if (quoteInput) state.log.said = quoteInput.value;
+  if (whenInput) state.log.when = whenInput.value;
+  if (loanInput) state.log.loan = loanInput.value;
+  var offerBox = document.getElementById('offer-input');
+  if (offerBox) state.log.offer = offerBox.value;
 }
-export { feedPush, keepText, render, toast };
+export { addToFeed, keepText, render, toast };

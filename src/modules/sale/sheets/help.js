@@ -1,5 +1,5 @@
-/* ======= Tấm: Sổ xử lý dữ liệu thế nào ======= */
-function sHelp() {
+/* How the book works, and the welcome sheet */
+function helpSheet() {
   var st = [
     ['Khách vào sổ', 'Sổ tự thêm khách mới.'],
     ['Bạn gọi, rồi ghi', 'Bấm nút vàng.'],
@@ -23,7 +23,7 @@ function sHelp() {
   return o;
 }
 
-function sWelcome() {
+function welcomeSheet() {
   var b = [
     ['Hôm nay gọi ai?', 'Sổ xếp sẵn. Bạn chỉ cần gọi.'],
     ['Gọi xong, ghi lại', 'Bấm nút vàng. Sổ ghi tên bạn.'],
@@ -43,4 +43,4 @@ function sWelcome() {
     '<div class="sub" style="text-align:center">Nhớ 1 việc: <b>gọi xong, bấm nút vàng.</b></div><button class="btn y" data-act="tour">Chỉ tôi cách dùng (1 phút)</button><button class="btn w" data-act="go">Tôi tự xem</button></div></div>';
   return o;
 }
-export { sHelp, sWelcome };
+export { helpSheet, welcomeSheet };

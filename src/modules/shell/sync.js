@@ -1,618 +1,597 @@
-import { CTY } from '../../shared/book/index.js';
-import { CAU_NOI } from '../../shared/config.js';
+/* Keeps this phone and the shared book on the server the same.
+   Every second it compares the book on screen with the rows last saved, and sends the rows that changed.
+   A row is { cells, version }. The *_FIELDS lists below say what each cell means. New fields go at the end. */
+import { sharedBook as book } from '../../shared/book/index.js';
+import { BOOK_URL } from '../../shared/config.js';
 
-/* ======= NỐI GOOGLE SHEET ======= */
-var NOI = (function () {
-  var C = CTY,
-    GOC = {},
-    BAN = {},
-    DANG = false,
-    TAI = false,
-    VT = { K: [], L: [], C: [], V: [], D: [] };
-  var TAB6 = { MB: 'Mua bán', CT: 'Cho thuê', HS: 'Homestay' },
-    LOAI = { sale: 'Nhắn sale', lead: 'Chờ duyệt', feed: 'Vừa xảy ra', so: 'Xem số' };
-  function s(x) {
-    return typeof x === 'number' ? x : String(x == null ? '' : x).replace(/[<>]/g, '');
-  }
-  function iso(d) {
-    return d ? d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2) : '';
-  }
-  function ngay(t) {
-    var m = /^(\d+)-(\d+)-(\d+)/.exec(t || '');
-    if (!m) return null;
-    var d = new Date(+m[1], m[2] - 1, +m[3]);
-    return +d === +C.TODAY ? C.TODAY : d;
-  }
-  function ma(p) {
-    return p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-  }
-  function nguoc(o, v) {
-    return (
-      Object.keys(o).filter(function (k) {
-        return o[k] === v;
-      })[0] || ''
-    );
-  }
-  function mang(t) {
-    return nguoc(TAB6, t);
-  }
-  /* ---- trang -> dòng Sheet ---- */
-  function dongK(c) {
-    return [
-      c.id,
-      c.name,
-      c.sdt,
-      TAB6[c.da],
-      C.tenB(c, C.stageOf(c)),
-      c.carer,
-      (c.truoc || []).join(', '),
-      c.from,
-      c.story,
-      c.when,
-      c.loan,
-      c.gia || '',
-      c.can || '',
-      c.traGia || '',
-      c.cb || '',
-      c.dongY ? c.dongY.kenh : '',
-      iso(c.dongY && c.dongY.d),
-      c.xin ? 'x' : '',
-      c.chot
-        ? Object.keys(c.chot)
-            .map(function (n) {
-              return n + ':' + c.chot[n];
-            })
-            .join(', ')
-        : '',
-    ].map(s);
-  }
-  function dongL(h, c) {
-    return [
-      (h._id = h._id || ma('L')),
-      iso(h.d),
-      c.id,
-      c.name,
-      h.who,
-      h.k,
-      h.said,
-      C.MOOD[h.mood] || '',
-      (h.sig || [])
-        .map(function (x) {
-          return C.SIG[x];
-        })
-        .join(', '),
-      h.note,
-      h.sale,
-      h.guess,
-      h.ces || '',
-      h.miss ? 'x' : '',
-    ].map(s);
-  }
-  function dongC(x) {
-    return [
-      x.id,
-      x.ten,
-      TAB6[x.da],
-      C.tenCST(x, x.st),
-      x.quan,
-      x.phu,
-      x.ghi || x.tim || '',
-      iso(x.ngay),
-      x.gia || '',
-      x.giaChu,
-      x.giaSan,
-      x.giaThue,
-      x.giaDem,
-      x.huong,
-      x.phong,
-      x.toilet,
-      x.viTri,
-      x.dt,
-      x.tang,
-      x.mat,
-      x.noiThat,
-      x.soGoc,
-      x.gioXem,
-      x.dungTen,
-      x.theChap,
-      x.han,
-      x.coc,
-      x.giuong,
-      x.tienNghi,
-      x.hinh.length,
-      x.ls
-        .map(function (h) {
-          return iso(h.d) + ' | ' + h.who + ' | ' + String(h.t).replace(/\s*\n\s*/g, ' ');
-        })
-        .join('\n'),
-    ].map(s);
-  }
-  function dongV(o, l) {
-    o._id = o._id || ma('V');
-    o._d = o._d || iso(o.d || C.TODAY);
-    return [
-      o._id,
-      o._d,
-      LOAI[l],
-      l === 'feed' ? o.w : l === 'so' ? o.who : o.by || '',
-      o.to || '',
-      o.t,
-      l === 'so' ? o.c : o.xin || o.chuyen || '',
-      l === 'sale' ? o.kind : o.xin ? 'xin' : o.chuyen ? 'chuyen' : '',
-      o.seen || o.done ? 'xong' : '',
-    ].map(s);
-  }
-  function tatCa() {
-    var r = [];
-    C.CAN.forEach(function (x) {
-      r.push(['C', dongC(x)]);
-    });
-    C.KH.forEach(function (c) {
-      r.push(['K', dongK(c)]);
-      c.hist.forEach(function (h) {
-        r.push(['L', dongL(h, c)]);
+const EDITABLE_TABLES = ['customers', 'care', 'homes', 'tasks', 'commission'];
+const TABLES = [...EDITABLE_TABLES, 'staff'];
+const UNDONE = -1; // version of a row that a person has undone
+const YES = 'x';
+const DONE = 'done';
+
+const CUSTOMER_FIELDS = [
+  'id',
+  'name',
+  'phone',
+  'line',
+  'stage',
+  'carer',
+  'previousAgents',
+  'from',
+  'story',
+  'when',
+  'loan',
+  'price',
+  'homeId',
+  'agreedPrice',
+  'callbackAt',
+  'consentChannel',
+  'consentDate',
+  'requested',
+  'finalSplit',
+];
+const CARE_FIELDS = [
+  'id',
+  'date',
+  'customerId',
+  'customerName',
+  'who',
+  'channel',
+  'said',
+  'mood',
+  'signals',
+  'note',
+  'sale',
+  'guess',
+  'ces',
+  'miss',
+];
+/* These cells of a home hold the value as it is. */
+const PLAIN_HOME_FIELDS = [
+  'ownerPrice',
+  'floorPrice',
+  'rent',
+  'nightlyPrice',
+  'direction',
+  'rooms',
+  'toilet',
+  'location',
+  'area',
+  'floors',
+  'frontage',
+  'furniture',
+  'papersSeen',
+  'viewingHours',
+  'titleHolder',
+  'mortgage',
+  'leaseTerm',
+  'deposit',
+  'beds',
+  'amenities',
+];
+const HOME_FIELDS = [
+  'id',
+  'name',
+  'line',
+  'step',
+  'district',
+  'agent',
+  'recordedBy',
+  'recordedOn',
+  'price',
+  ...PLAIN_HOME_FIELDS,
+  'photoCount',
+  'history',
+];
+const TASK_FIELDS = ['id', 'date', 'type', 'who', 'to', 'text', 'customerId', 'kind', 'state'];
+const COMMISSION_FIELDS = ['line', 'rate', 'status'];
+const STAFF_FIELDS = ['id', 'name', 'team', 'joinedOn', 'leftOn', 'line', 'leftReason'];
+
+/* Words saved in the book, next to the codes used on screen. */
+const LINE_NAMES = { MB: 'Mua bán', CT: 'Cho thuê', HS: 'Homestay' };
+const TASK_TYPES = { sale: 'Nhắn sale', lead: 'Chờ duyệt', feed: 'Vừa xảy ra', phoneView: 'Xem số' };
+const CONFIRMED = 'Đã chốt';
+
+let savedRows = {}; // cells last saved, by "table|id"
+let versions = {};
+let lastAnswer = Object.fromEntries(TABLES.map((table) => [table, []]));
+let isBusy = false;
+let isLoaded = false;
+let failures = 0;
+let retryAt = 0;
+
+const rowKey = (table, id) => `${table}|${id}`;
+const sameCells = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const keyOf = (names, value) => Object.keys(names).find((key) => names[key] === value) || '';
+const newRowId = (prefix) => prefix + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+function toIsoDay(date) {
+  if (!date) return '';
+  const twoDigits = (n) => ('0' + n).slice(-2);
+  return `${date.getFullYear()}-${twoDigits(date.getMonth() + 1)}-${twoDigits(date.getDate())}`;
+}
+
+function parseDay(text) {
+  const match = /^(\d+)-(\d+)-(\d+)/.exec(text || '');
+  if (!match) return null;
+  const date = new Date(+match[1], match[2] - 1, +match[3]);
+  return +date === +book.TODAY ? book.TODAY : date; // screens compare with === TODAY
+}
+
+const cleanCell = (value) => (typeof value === 'number' ? value : String(value ?? '').replace(/[<>]/g, ''));
+const toCells = (fields, record) => fields.map((field) => cleanCell(record[field]));
+const toRecord = (fields, cells) => Object.fromEntries(fields.map((field, i) => [field, cells[i] ?? '']));
+
+/* ---- From the screen to rows ---- */
+
+const customerCells = (customer) =>
+  toCells(CUSTOMER_FIELDS, {
+    ...customer,
+    line: LINE_NAMES[customer.line],
+    stage: book.stageName(customer, book.stageOf(customer)),
+    previousAgents: (customer.previousAgents || []).join(', '),
+    price: customer.price || '',
+    homeId: customer.homeId || '',
+    agreedPrice: customer.agreedPrice || '',
+    callbackAt: customer.callbackAt || '',
+    consentChannel: customer.consent?.channel,
+    consentDate: toIsoDay(customer.consent?.date),
+    requested: customer.requested ? YES : '',
+    finalSplit: Object.entries(customer.finalSplit || {})
+      .map(([agent, share]) => `${agent}:${share}`)
+      .join(', '),
+  });
+
+function careCells(entry, customer) {
+  entry._id = entry._id || newRowId('L');
+  return toCells(CARE_FIELDS, {
+    ...entry,
+    id: entry._id,
+    date: toIsoDay(entry.date),
+    customerId: customer.id,
+    customerName: customer.name,
+    mood: book.MOODS[entry.mood] || '',
+    signals: (entry.signals || []).map((signal) => book.SIGNALS[signal]).join(', '),
+    ces: entry.ces || '',
+    miss: entry.miss ? YES : '',
+  });
+}
+
+const homeCells = (home) =>
+  toCells(HOME_FIELDS, {
+    ...home,
+    line: LINE_NAMES[home.line],
+    step: book.homeStepName(home, home.step),
+    recordedBy: home.recordedBy || home.foundBy || '',
+    recordedOn: toIsoDay(home.recordedOn),
+    price: home.price || '',
+    photoCount: home.photos.length,
+    history: home.history.map((line) => `${toIsoDay(line.date)} | ${line.who} | ${String(line.text).replace(/\s*\n\s*/g, ' ')}`).join('\n'),
+  });
+
+function taskCells(task, type) {
+  task._id = task._id || newRowId('V');
+  task._day = task._day || toIsoDay(task.date || book.TODAY);
+  return toCells(TASK_FIELDS, {
+    id: task._id,
+    date: task._day,
+    type: TASK_TYPES[type],
+    who: type === 'feed' || type === 'phoneView' ? task.who : task.by || '',
+    to: task.to || '',
+    text: task.text,
+    customerId: type === 'phoneView' ? task.customerId : task.requested || task.transfer || '',
+    kind: type === 'sale' ? task.kind : task.requested ? 'requested' : task.transfer ? 'transfer' : '',
+    state: task.seen || task.done ? DONE : '',
+  });
+}
+
+const commissionCells = ({ id }) =>
+  toCells(COMMISSION_FIELDS, { line: id, rate: book.COMMISSION_RATES[id], status: book.COMMISSION_CONFIRMED[id] ? CONFIRMED : 'Mức thử' });
+
+function rowsOnScreen() {
+  const oldestFirst = (list) => list.slice().reverse();
+  const row = (table, cells) => ({ table, cells });
+  return [
+    ...book.HOMES.map((home) => row('homes', homeCells(home))),
+    ...book.CUSTOMERS.flatMap((customer) => [
+      row('customers', customerCells(customer)),
+      ...customer.hist.map((entry) => row('care', careCells(entry, customer))),
+    ]),
+    ...inbox.sale.map((task) => row('tasks', taskCells(task, 'sale'))),
+    ...inbox.lead.map((task) => row('tasks', taskCells(task, 'lead'))),
+    ...oldestFirst(FEED).map((task) => row('tasks', taskCells(task, 'feed'))),
+    ...oldestFirst(book.PHONE_VIEWS).map((view) => row('tasks', taskCells(view, 'phoneView'))),
+    ...book.BUSINESS_LINES.map((line) => row('commission', commissionCells(line))),
+  ];
+}
+
+/* ---- From rows to the screen. Objects already on screen are kept and refilled. ---- */
+
+function replaceAll(list, items) {
+  list.length = 0;
+  items.forEach((item) => list.push(item));
+}
+
+function showStaff(rows) {
+  replaceAll(
+    book.STAFF,
+    rows.map(({ cells }) => {
+      const saved = toRecord(STAFF_FIELDS, cells);
+      const person = book.STAFF_BY_NAME[saved.name] || {};
+      Object.assign(person, {
+        name: saved.name,
+        team: +saved.team || 1,
+        line: keyOf(LINE_NAMES, saved.line) || person.line || 'MB',
+        joinedOn: parseDay(saved.joinedOn) || book.TODAY,
+        leftOn: parseDay(saved.leftOn),
+        leftReason: saved.leftReason,
       });
-    });
-    HOP.sale.forEach(function (o) {
-      r.push(['V', dongV(o, 'sale')]);
-    });
-    HOP.lead.forEach(function (o) {
-      r.push(['V', dongV(o, 'lead')]);
-    });
-    FEED.slice()
-      .reverse()
-      .forEach(function (o) {
-        r.push(['V', dongV(o, 'feed')]);
-      });
-    C.AUDIT.slice()
-      .reverse()
-      .forEach(function (o) {
-        r.push(['V', dongV(o, 'so')]);
-      });
-    C.DA.forEach(function (m) {
-      r.push(['D', [m.id, C.HH[m.id], C.HHOK[m.id] ? 'Đã chốt' : 'Mức thử']]);
-    });
-    return r;
-  }
-  /* ---- dòng Sheet -> trang (giữ nguyên vật cũ, chỉ thay ruột) ---- */
-  function thay(a, ds) {
-    a.length = 0;
-    ds.forEach(function (x) {
-      a.push(x);
-    });
-  }
-  function nap(d) {
-    var cu = {},
-      hc = {},
-      n = function (v) {
-        return v === '' ? '' : v;
-      };
-    C.KH.forEach(function (c) {
-      cu[c.id] = c;
-      c.hist.forEach(function (h) {
-        if (h._id) hc[h._id] = h;
-      });
-    });
-    C.CAN.forEach(function (x) {
-      cu[x.id] = x;
-    });
-    thay(
-      C.NS,
-      d.N.map(function (r) {
-        var p = C.MA[r[1]] || {};
-        p.ten = r[1];
-        p.nhom = +r[2] || 1;
-        p.da = mang(r[5]) || p.da || 'MB';
-        p.vao = ngay(r[3]) || C.TODAY;
-        p.nghi = ngay(r[4]);
-        p.lydo = r[6];
-        C.MA[r[1]] = p;
-        return p;
-      }),
-    );
-    var L = {};
-    d.L.forEach(function (r) {
-      if (+r[14] === -1) return;
-      var h = hc[r[0]] || {};
-      h._id = r[0];
-      h.d = ngay(r[1]) || C.TODAY;
-      h.who = r[4];
-      h.k = r[5];
-      h.said = String(r[6]);
-      h.mood = Math.max(0, C.MOOD.indexOf(r[7]));
-      h.sig = String(r[8])
+      book.STAFF_BY_NAME[person.name] = person;
+      return person;
+    }),
+  );
+}
+
+function careByCustomer(rows) {
+  const known = Object.fromEntries(book.CUSTOMERS.flatMap((customer) => customer.hist.map((entry) => [entry._id, entry])));
+  const result = {};
+  for (const { cells, version } of rows) {
+    if (version === UNDONE) continue;
+    const saved = toRecord(CARE_FIELDS, cells);
+    const entry = Object.assign(known[saved.id] || {}, {
+      _id: saved.id,
+      date: parseDay(saved.date) || book.TODAY,
+      who: saved.who,
+      channel: saved.channel,
+      said: String(saved.said),
+      mood: Math.max(0, book.MOODS.indexOf(saved.mood)),
+      signals: String(saved.signals)
         .split(', ')
-        .map(function (t) {
-          return nguoc(C.SIG, t);
-        })
-        .filter(Boolean);
-      h.note = String(r[9]);
-      h.sale = String(r[10]);
-      h.guess = String(r[11]);
-      h.ces = +r[12] || 0;
-      h.miss = r[13] === 'x';
-      (L[r[2]] = L[r[2]] || []).push(h);
+        .map((name) => keyOf(book.SIGNALS, name))
+        .filter(Boolean),
+      note: String(saved.note),
+      sale: String(saved.sale),
+      guess: String(saved.guess),
+      ces: +saved.ces || 0,
+      miss: saved.miss === YES,
     });
-    thay(
-      C.KH,
-      d.K.map(function (r) {
-        var c = cu[r[0]] || {};
-        c.id = r[0];
-        c.name = String(r[1]);
-        c.sdt = String(r[2]);
-        c.da = mang(r[3]) || 'MB';
-        c.carer = r[5];
-        c.truoc = r[6] ? String(r[6]).split(', ') : [];
-        c.from = r[7];
-        c.story = String(r[8]);
-        c.when = String(r[9]);
-        c.loan = String(r[10]);
-        c.gia = +r[11] || 0;
-        c.can = r[12];
-        c.traGia = +r[13] || 0;
-        c.cb = r[14];
-        c.dongY = { kenh: r[15], d: ngay(r[16]) || C.TODAY };
-        c.xin = r[17] === 'x';
-        c.chot = null;
-        if (r[18]) {
-          c.chot = {};
-          String(r[18])
-            .split(', ')
-            .forEach(function (t) {
-              t = t.split(':');
-              c.chot[t[0]] = +t[1];
-            });
-        }
-        c.hist = L[c.id] || [{ d: c.dongY.d, who: 'Hệ thống', k: 'Tự động', said: '', mood: 0, sig: [], note: 'Khách có trong Sheet' }];
-        return c;
-      }),
-    );
-    thay(
-      C.CAN,
-      d.C.map(function (r) {
-        var x = cu[r[0]] || {};
-        x.id = r[0];
-        x.ten = String(r[1]);
-        x.da = mang(r[2]) || 'MB';
-        x.st = 0;
-        for (var i = 0; i < 5; i++) if (C.tenCST(x, i) === r[3]) x.st = i;
-        x.quan = r[4];
-        x.phu = r[5];
-        x.ghi = r[6];
-        x.ngay = ngay(r[7]) || C.TODAY;
-        x.gia = +r[8] || 0;
-        [
-          'giaChu',
-          'giaSan',
-          'giaThue',
-          'giaDem',
-          'huong',
-          'phong',
-          'toilet',
-          'viTri',
-          'dt',
-          'tang',
-          'mat',
-          'noiThat',
-          'soGoc',
-          'gioXem',
-          'dungTen',
-          'theChap',
-          'han',
-          'coc',
-          'giuong',
-          'tienNghi',
-        ].forEach(function (k, i) {
-          x[k] = n(r[9 + i]);
-        });
-        var so = +r[29] || 0;
-        if (!x.hinh || x.hinh.length !== so) {
-          x.hinh = [];
-          for (i = 0; i < so; i++) x.hinh.push({ url: '' });
-        }
-        x.ls = String(r[30])
-          .split('\n')
-          .filter(Boolean)
-          .map(function (t) {
-            var p = t.split(' | ');
-            return { d: ngay(p[0]) || C.TODAY, who: p[1] || '', t: p.slice(2).join(' | ') };
-          });
-        return x;
-      }),
-    );
-    var V = { sale: [], lead: [], feed: [], so: [] };
-    d.V.forEach(function (r) {
-      if (+r[9] === -1) return;
-      var l = nguoc(LOAI, r[2]),
-        o = { _id: r[0], _d: r[1], t: String(r[5]) };
-      if (!l) return;
-      if (l === 'feed') o.w = r[3];
-      else if (l === 'so') {
-        o.who = r[3];
-        o.c = r[6];
-        o.d = ngay(r[1]) || C.TODAY;
-      } else {
-        if (r[3]) o.by = r[3];
-        if (r[4]) o.to = r[4];
-        if (l === 'sale') {
-          o.kind = r[7];
-          o.seen = r[8] === 'xong';
-        } else {
-          if (r[7]) o[r[7]] = r[6];
-          o.done = r[8] === 'xong';
-        }
+    (result[saved.customerId] ??= []).push(entry);
+  }
+  return result;
+}
+
+function parseSplit(text) {
+  if (!text) return null;
+  return Object.fromEntries(
+    String(text)
+      .split(', ')
+      .map((part) => part.split(':'))
+      .map(([agent, share]) => [agent, +share]),
+  );
+}
+
+function showCustomers(rows, careEntries) {
+  const known = Object.fromEntries(book.CUSTOMERS.map((customer) => [customer.id, customer]));
+  replaceAll(
+    book.CUSTOMERS,
+    rows.map(({ cells }) => {
+      const saved = toRecord(CUSTOMER_FIELDS, cells);
+      const consent = { channel: saved.consentChannel, date: parseDay(saved.consentDate) || book.TODAY };
+      const firstEntry = {
+        date: consent.date,
+        who: 'Hệ thống',
+        channel: 'Tự động',
+        said: '',
+        mood: 0,
+        signals: [],
+        note: 'Khách có trong sổ',
+      };
+      return Object.assign(known[saved.id] || {}, {
+        id: saved.id,
+        name: String(saved.name),
+        phone: String(saved.phone),
+        line: keyOf(LINE_NAMES, saved.line) || 'MB',
+        carer: saved.carer,
+        previousAgents: saved.previousAgents ? String(saved.previousAgents).split(', ') : [],
+        from: saved.from,
+        story: String(saved.story),
+        when: String(saved.when),
+        loan: String(saved.loan),
+        price: +saved.price || 0,
+        homeId: saved.homeId,
+        agreedPrice: +saved.agreedPrice || 0,
+        callbackAt: saved.callbackAt,
+        consent,
+        requested: saved.requested === YES,
+        finalSplit: parseSplit(saved.finalSplit),
+        hist: careEntries[saved.id] || [firstEntry],
+      });
+    }),
+  );
+}
+
+function homeStepNumber(line, name) {
+  for (let step = 4; step > 0; step--) if (book.homeStepName({ line }, step) === name) return step;
+  return 0;
+}
+
+function parseHistoryLine(text) {
+  const [date, who, ...rest] = text.split(' | ');
+  return { date: parseDay(date) || book.TODAY, who: who || '', text: rest.join(' | ') };
+}
+
+function showHomes(rows) {
+  const known = Object.fromEntries(book.HOMES.map((home) => [home.id, home]));
+  replaceAll(
+    book.HOMES,
+    rows.map(({ cells }) => {
+      const saved = toRecord(HOME_FIELDS, cells);
+      const home = known[saved.id] || {};
+      const line = keyOf(LINE_NAMES, saved.line) || 'MB';
+      const photoCount = +saved.photoCount || 0;
+      if (home.photos?.length !== photoCount) home.photos = Array.from({ length: photoCount }, () => ({ url: '' }));
+      return Object.assign(home, {
+        id: saved.id,
+        name: String(saved.name),
+        line,
+        step: homeStepNumber(line, saved.step),
+        district: saved.district,
+        agent: saved.agent,
+        recordedBy: saved.recordedBy,
+        recordedOn: parseDay(saved.recordedOn) || book.TODAY,
+        price: +saved.price || 0,
+        ...Object.fromEntries(PLAIN_HOME_FIELDS.map((field) => [field, saved[field]])),
+        history: String(saved.history).split('\n').filter(Boolean).map(parseHistoryLine),
+      });
+    }),
+  );
+}
+
+function showTasks(rows) {
+  const lists = { sale: [], lead: [], feed: [], phoneView: [] };
+  for (const { cells, version } of rows) {
+    if (version === UNDONE) continue;
+    const saved = toRecord(TASK_FIELDS, cells);
+    const type = keyOf(TASK_TYPES, saved.type);
+    if (!type) continue;
+    const task = { _id: saved.id, _day: saved.date, text: String(saved.text) };
+    if (type === 'feed') task.who = saved.who;
+    else if (type === 'phoneView')
+      Object.assign(task, { who: saved.who, customerId: saved.customerId, date: parseDay(saved.date) || book.TODAY });
+    else {
+      if (saved.who) task.by = saved.who;
+      if (saved.to) task.to = saved.to;
+      if (type === 'sale') Object.assign(task, { kind: saved.kind, seen: saved.state === DONE });
+      else {
+        if (saved.kind === 'requested') task.requested = saved.customerId;
+        if (saved.kind === 'transfer') task.transfer = saved.customerId;
+        task.done = saved.state === DONE;
       }
-      V[l].push(o);
-    });
-    thay(HOP.sale, V.sale);
-    thay(HOP.lead, V.lead);
-    thay(FEED, V.feed.slice(-50).reverse());
-    thay(C.AUDIT, V.so.slice(-300).reverse());
-    d.D.forEach(function (r) {
-      if (C.HH[r[0]] != null) {
-        C.HH[r[0]] = +r[1];
-        C.HHOK[r[0]] = r[2] === 'Đã chốt';
-      }
-    });
-    GOC = {};
-    BAN = {};
-    ['K', 'L', 'C', 'V', 'D'].forEach(function (b) {
-      d[b].forEach(function (r) {
-        var k = b + '|' + r[0];
-        BAN[k] = +r[r.length - 1] || 0;
-      });
-    });
-    tatCa().forEach(function (a) {
-      GOC[a[0] + '|' + a[1][0]] = a[1];
-    });
-    VT = d;
+    }
+    lists[type].push(task);
   }
-  /* ---- những dòng đã đổi so với Sheet ---- */
-  function doi() {
-    var co = {},
-      r = [];
-    tatCa().forEach(function (a) {
-      var k = a[0] + '|' + a[1][0];
-      co[k] = 1;
-      if (JSON.stringify(GOC[k]) !== JSON.stringify(a[1])) r.push({ b: a[0], v: a[1], ban: BAN[k] || 0 });
-    });
-    Object.keys(GOC).forEach(function (k) {
-      if (!co[k] && /^[LV]/.test(k)) r.push({ b: k[0], v: GOC[k], huy: true });
-    });
-    return r;
+  replaceAll(inbox.sale, lists.sale);
+  replaceAll(inbox.lead, lists.lead);
+  replaceAll(FEED, lists.feed.slice(-50).reverse());
+  replaceAll(book.PHONE_VIEWS, lists.phoneView.slice(-300).reverse());
+}
+
+function showCommission(rows) {
+  for (const { cells } of rows) {
+    const saved = toRecord(COMMISSION_FIELDS, cells);
+    if (book.COMMISSION_RATES[saved.line] == null) continue;
+    book.COMMISSION_RATES[saved.line] = +saved.rate;
+    book.COMMISSION_CONFIRMED[saved.line] = saved.status === CONFIRMED;
   }
-  /* Hai người cùng sửa một dòng: lấy dòng mới nhất trong Sheet rồi đặt các ô mình vừa đổi lên trên */
-  function gop(ds, d) {
-    ds.forEach(function (x) {
-      if (x.huy || x.b === 'L') return;
-      var i = d[x.b].findIndex(function (r) {
-          return r[0] === x.v[0];
-        }),
-        g = GOC[x.b + '|' + x.v[0]];
-      if (i < 0) {
-        d[x.b].push(x.v.concat(0));
-        return;
-      }
-      if (!g) return;
-      var t = d[x.b][i];
-      x.v.forEach(function (v, j) {
-        if (JSON.stringify(v) === JSON.stringify(g[j])) return;
-        if (x.b === 'C' && j === 30) {
-          t[30] = [String(t[30])].concat(String(v).split('\n').slice(String(g[30]).split('\n').length)).join('\n');
-          return;
-        }
-        if (x.b === 'C' && j === 3) {
-          var o = { da: mang(x.v[2]) },
-            b = function (q) {
-              for (var z = 4; z > 0; z--) if (C.tenCST(o, z) === q) return z;
-              return 0;
-            };
-          if (b(v) < b(t[3])) return;
-        }
-        t[j] = v;
-      });
-    });
-    ds.forEach(function (x) {
-      if (x.b === 'L' && !x.huy) d.L.push(x.v.concat(0));
-      if (x.huy)
-        d[x.b].forEach(function (r) {
-          if (r[0] === x.v[0]) r[r.length - 1] = -1;
-        });
-    });
-    return d;
+}
+
+function showBook(answer) {
+  showStaff(answer.staff);
+  showCustomers(answer.customers, careByCustomer(answer.care));
+  showHomes(answer.homes);
+  showTasks(answer.tasks);
+  showCommission(answer.commission);
+  versions = {};
+  for (const table of EDITABLE_TABLES) for (const { cells, version } of answer[table]) versions[rowKey(table, cells[0])] = version;
+  savedRows = Object.fromEntries(rowsOnScreen().map(({ table, cells }) => [rowKey(table, cells[0]), cells]));
+  lastAnswer = answer;
+}
+
+/* ---- What changed, and what to do when someone else changed it too ---- */
+
+function changedRows() {
+  const onScreen = new Set();
+  const changed = [];
+  for (const { table, cells } of rowsOnScreen()) {
+    const key = rowKey(table, cells[0]);
+    onScreen.add(key);
+    if (!sameCells(savedRows[key], cells)) changed.push({ table, cells, version: versions[key] || 0 });
   }
-  function bao(t, m) {
-    var e = document.getElementById('noi');
-    e.textContent = t;
-    e.className = m;
+  // Care entries and tasks that left the screen were undone.
+  for (const [key, cells] of Object.entries(savedRows)) {
+    const [table] = key.split('|');
+    if (!onScreen.has(key) && (table === 'care' || table === 'tasks')) changed.push({ table, cells, undo: true });
   }
-  function gio() {
-    var n = new Date();
-    return ('0' + n.getHours()).slice(-2) + ':' + ('0' + n.getMinutes()).slice(-2);
-  }
-  function ve() {
-    ['f-owner', 'f-sale'].forEach(function (id) {
-      try {
-        document.getElementById(id).contentWindow.veLai();
-      } catch (_) {}
-    });
-  }
-  function goi(body) {
-    var ct = new AbortController(),
-      h = setTimeout(function () {
-        ct.abort();
-      }, 30000);
-    return fetch(CAU_NOI, body ? { method: 'POST', body: JSON.stringify(body), signal: ct.signal } : { signal: ct.signal })
-      .then(function (r) {
-        return r.json();
-      })
-      .finally(function () {
-        clearTimeout(h);
-      });
-  }
-  var hong = 0,
-    cho = 0; /* số lần rớt mạng, mốc được thử lại */
-  function luu() {
-    if (!TAI || DANG || Date.now() < cho) return;
-    var ds = doi();
-    if (!ds.length) return;
-    DANG = true;
-    bao('Đang lưu…', 'cam');
-    goi({ rows: ds.slice(0, 300) })
-      .then(function (j) {
-        hong = 0;
-        if (j.ok) {
-          var gui = {};
-          ds.slice(0, 300).forEach(function (x) {
-            var k = x.b + '|' + x.v[0];
-            if (x.huy) delete GOC[k];
-            else GOC[k] = x.v;
-            gui[k] = 1;
-          });
-          ['K', 'L', 'C', 'V', 'D'].forEach(function (b) {
-            j.data[b].forEach(function (r) {
-              var k = b + '|' + r[0];
-              if (gui[k]) BAN[k] = +r[r.length - 1];
-            });
-          });
-          if (!doi().length) {
-            if (cuaMinh(j.data, ds)) VT = j.data;
-            else moi(j.data);
-          }
-          bao('Đã lưu · ' + gio(), 'xanh');
-        } else if (j.lech) {
-          /* người khác vừa đổi trước: trộn rồi tự gửi lại */ var nay = doi();
-          lai(gop(nay, j.data), nay);
-        } else if (j.chan && j.data) {
-          nap(j.data);
-          ve();
-          bao('Lần vừa rồi chưa lưu', 'do');
-          canhBao(j.error);
-        } else {
-          bao(j.error || 'Chưa lưu được, máy sẽ thử lại', 'do');
-          cho = Date.now() + 5000;
-        }
-      })
-      .catch(function () {
-        hong++;
-        cho = Date.now() + Math.min(30000, 3000 * hong);
-        bao('Mất mạng, chưa lưu. Đừng đóng trang', 'do');
-      })
-      .finally(function () {
-        DANG = false;
-      });
-  }
-  function lai(g, ds) {
-    /* g: dữ liệu Sheet đã trộn phần mình đổi */
-    var banMoi = {};
-    ['K', 'L', 'C', 'V', 'D'].forEach(function (b) {
-      g[b].forEach(function (r) {
-        banMoi[b + '|' + r[0]] = +r[r.length - 1];
-      });
-    });
-    nap(g);
-    ds.forEach(function (x) {
-      GOC[x.b + '|' + x.v[0]] = x.huy ? x.v : null;
-    });
-    BAN = banMoi;
-    ve();
-  }
-  /* Sheet chỉ khác lần trước đúng những dòng mình vừa gửi: không vẽ lại, để nút Hoàn tác còn dùng được */
-  function cuaMinh(d, ds) {
-    var co = {};
-    ['K', 'L', 'C', 'V', 'D', 'N'].forEach(function (b) {
-      VT[b] &&
-        VT[b].forEach(function (r) {
-          co[b + JSON.stringify(r)] = 1;
-        });
-    });
-    ds.forEach(function (x) {
-      co[x.b + x.v[0]] = 1;
-    });
-    return ['K', 'L', 'C', 'V', 'D', 'N'].every(function (b) {
-      return d[b].every(function (r) {
-        return co[b + JSON.stringify(r)] || co[b + r[0]];
-      });
-    });
-  }
-  function moi(d) {
-    if (
-      JSON.stringify(
-        ['K', 'L', 'C', 'V', 'D', 'N'].map(function (b) {
-          return d[b];
-        }),
-      ) ===
-      JSON.stringify(
-        ['K', 'L', 'C', 'V', 'D', 'N'].map(function (b) {
-          return VT[b];
-        }),
-      )
-    )
+  return changed;
+}
+
+/** Puts my changed cells on top of the newest saved row. History lines from both people are kept, a home never steps back. */
+function mergeRow(mine, saved) {
+  const before = savedRows[rowKey(mine.table, mine.cells[0])];
+  if (!before) return;
+  mine.cells.forEach((cell, i) => {
+    if (cell === before[i]) return;
+    const field = mine.table === 'homes' ? HOME_FIELDS[i] : '';
+    if (field === 'history') {
+      const myNewLines = String(cell).split('\n').slice(String(before[i]).split('\n').length);
+      saved.cells[i] = [String(saved.cells[i]), ...myNewLines].join('\n');
       return;
-    nap(d);
-    ve();
+    }
+    if (field === 'step') {
+      const line = keyOf(LINE_NAMES, mine.cells[HOME_FIELDS.indexOf('line')]);
+      if (homeStepNumber(line, cell) < homeStepNumber(line, saved.cells[i])) return;
+    }
+    saved.cells[i] = cell;
+  });
+}
+
+function mergeRows(mine, answer) {
+  for (const change of mine) {
+    const saved = answer[change.table].find((row) => row.cells[0] === change.cells[0]);
+    if (change.undo) {
+      if (saved) saved.version = UNDONE;
+    } else if (change.table === 'care' || !saved) answer[change.table].push({ cells: change.cells, version: 0 });
+    else mergeRow(change, saved);
   }
-  function tai() {
-    if (DANG) return;
-    if (TAI && doi().length) return;
-    DANG = true;
-    goi()
-      .then(function (j) {
-        if (!j.ok) throw new Error(j.error);
-        if (TAI && doi().length) return;
-        if (TAI && j.data.homNay !== iso(C.TODAY) && iso(new Date()) !== iso(C.TODAY)) {
-          location.reload();
-          return;
-        }
-        if (TAI) moi(j.data);
-        else {
-          nap(j.data);
-          TAI = true;
-          document.getElementById('login').classList.remove('cho');
-          ve();
-        }
-        hong = 0;
-        bao('Sổ chung · ' + gio(), 'xanh');
-      })
-      .catch(function (e) {
-        hong++;
-        bao(TAI ? 'Mất mạng, đang thử lại' : 'Chưa mở được sổ, đang thử lại', 'do');
-        if (!TAI) setTimeout(tai, 5000);
-      })
-      .finally(function () {
-        DANG = false;
-      });
+  return answer;
+}
+
+/** Shows the merged book but leaves my rows marked as unsaved, so the next round sends them again. */
+function applyMerged(answer, mine) {
+  const mergedVersions = Object.fromEntries(
+    EDITABLE_TABLES.flatMap((table) => answer[table].map(({ cells, version }) => [rowKey(table, cells[0]), version])),
+  );
+  showBook(answer);
+  for (const change of mine) savedRows[rowKey(change.table, change.cells[0])] = change.undo ? change.cells : null;
+  versions = mergedVersions;
+  redrawFrames();
+}
+
+/** True when nobody else changed anything. The screen is then left alone, so the undo button still works. */
+function onlyMyChanges(answer, mine) {
+  const mineOrKnown = new Set(mine.map((change) => rowKey(change.table, change.cells[0])));
+  const known = new Set(TABLES.flatMap((table) => lastAnswer[table].map((row) => table + JSON.stringify(row))));
+  return TABLES.every((table) =>
+    answer[table].every((row) => known.has(table + JSON.stringify(row)) || mineOrKnown.has(rowKey(table, row.cells[0]))),
+  );
+}
+
+function showIfNew(answer) {
+  const content = (a) => JSON.stringify(TABLES.map((table) => a[table]));
+  if (content(answer) === content(lastAnswer)) return;
+  showBook(answer);
+  redrawFrames();
+}
+
+/* ---- Talking to the server and to the person ---- */
+
+function showStatus(text, look) {
+  const bar = document.getElementById('save-status');
+  bar.textContent = text;
+  bar.className = look;
+}
+
+function showBlocked(reason) {
+  const saleScreen = document.getElementById('f-sale').contentDocument;
+  saleScreen.getElementById('toastL').innerHTML = '';
+  const box = document.getElementById('blocked');
+  box.querySelector('p').textContent = reason;
+  box.style.display = 'flex';
+}
+
+const clockText = () => new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+
+function redrawFrames() {
+  for (const id of ['f-owner', 'f-sale']) document.getElementById(id).contentWindow.redraw();
+}
+
+async function callServer(body) {
+  const options = { signal: AbortSignal.timeout(30_000) };
+  const response = await fetch(BOOK_URL, body ? { ...options, method: 'POST', body: JSON.stringify(body) } : options);
+  return response.json();
+}
+
+function markSaved(sent, answer) {
+  const sentKeys = new Set();
+  for (const change of sent) {
+    const key = rowKey(change.table, change.cells[0]);
+    sentKeys.add(key);
+    if (change.undo) delete savedRows[key];
+    else savedRows[key] = change.cells;
   }
-  function canhBao(t) {
-    try {
-      document.getElementById('f-sale').contentDocument.getElementById('toastL').innerHTML = '';
-    } catch (_) {}
-    var e = document.getElementById('chanlai');
-    e.querySelector('p').textContent = t;
-    e.style.display = 'flex';
+  for (const table of EDITABLE_TABLES) {
+    for (const { cells, version } of answer[table]) if (sentKeys.has(rowKey(table, cells[0]))) versions[rowKey(table, cells[0])] = version;
   }
-  function batDau() {
-    document.body.classList.add('conoi');
-    document.getElementById('login').classList.add('cho');
-    bao('Đang mở sổ…', 'cam');
-    tai();
-    setInterval(luu, 1000);
-    setInterval(function () {
-      if (!document.hidden) tai();
-    }, 30000);
-    document.addEventListener('visibilitychange', function () {
-      if (!document.hidden) tai();
-    });
-    document.getElementById('chanlai').querySelector('button').onclick = function () {
-      document.getElementById('chanlai').style.display = 'none';
-    };
-    addEventListener('beforeunload', function (e) {
-      if (TAI && doi().length) {
-        e.preventDefault();
-        e.returnValue = '';
+}
+
+async function save() {
+  if (!isLoaded || isBusy || Date.now() < retryAt) return;
+  const sent = changedRows().slice(0, 300);
+  if (!sent.length) return;
+  isBusy = true;
+  showStatus('Đang lưu…', 'busy');
+  try {
+    const answer = await callServer({ rows: sent });
+    failures = 0;
+    if (answer.ok) {
+      markSaved(sent, answer.data);
+      if (!changedRows().length) {
+        if (onlyMyChanges(answer.data, sent)) lastAnswer = answer.data;
+        else showIfNew(answer.data);
       }
-    });
+      showStatus('Đã lưu · ' + clockText(), 'saved');
+    } else if (answer.outdated) {
+      const mine = changedRows();
+      applyMerged(mergeRows(mine, answer.data), mine);
+    } else if (answer.blocked && answer.data) {
+      showBook(answer.data);
+      redrawFrames();
+      showStatus('Lần vừa rồi chưa lưu', 'failed');
+      showBlocked(answer.error);
+    } else {
+      showStatus(answer.error || 'Chưa lưu được, máy sẽ thử lại', 'failed');
+      retryAt = Date.now() + 5000;
+    }
+  } catch (error) {
+    console.warn(error);
+    failures++;
+    retryAt = Date.now() + Math.min(30_000, 3000 * failures);
+    showStatus('Mất mạng, chưa lưu. Đừng đóng trang', 'failed');
+  } finally {
+    isBusy = false;
   }
-  return { batDau: batDau, luu: luu, tai: tai, doi: doi, tatCa: tatCa };
-})();
-export { NOI };
+}
+
+async function load() {
+  if (isBusy || (isLoaded && changedRows().length)) return;
+  isBusy = true;
+  try {
+    const answer = await callServer();
+    if (!answer.ok) throw new Error(answer.error);
+    if (isLoaded && changedRows().length) return;
+    const newDay = answer.data.today !== toIsoDay(book.TODAY) && toIsoDay(new Date()) !== toIsoDay(book.TODAY);
+    if (isLoaded && newDay) {
+      location.reload();
+      return;
+    }
+    if (isLoaded) showIfNew(answer.data);
+    else {
+      showBook(answer.data);
+      isLoaded = true;
+      document.getElementById('login').classList.remove('locked');
+      redrawFrames();
+    }
+    showStatus('Sổ chung · ' + clockText(), 'saved');
+  } catch (error) {
+    console.warn(error);
+    showStatus(isLoaded ? 'Mất mạng, đang thử lại' : 'Chưa mở được sổ, đang thử lại', 'failed');
+    if (!isLoaded) setTimeout(load, 5000);
+  } finally {
+    isBusy = false;
+  }
+}
+
+export function startSync() {
+  document.body.classList.add('connected');
+  showStatus('Đang mở sổ…', 'busy');
+  load();
+  setInterval(save, 1000);
+  setInterval(() => !document.hidden && load(), 30_000);
+  document.addEventListener('visibilitychange', () => !document.hidden && load());
+  const box = document.getElementById('blocked');
+  box.querySelector('button').onclick = () => (box.style.display = 'none');
+  addEventListener('beforeunload', (event) => {
+    if (isLoaded && changedRows().length) event.preventDefault();
+  });
+}

@@ -1,23 +1,22 @@
-/* ======= Dữ liệu mẫu (giả định) ======= */
-/* Bản 8: hôm nay = ngày thật trên máy. Ngày mẫu gõ theo mốc 21/12/2026, sổ tự dời cả bộ để luôn khớp với hôm nay */
+/* Sample dates are written as if today were 21/12/2026. They all move so that they match the real today. */
 var TODAY = (function () {
     var n = new Date();
     return new Date(n.getFullYear(), n.getMonth(), n.getDate());
   })(),
-  DOI = Math.round((TODAY - new Date(2026, 11, 21)) / 864e5);
+  SAMPLE_SHIFT = Math.round((TODAY - new Date(2026, 11, 21)) / 864e5);
 
-function D(d, m) {
-  return new Date(2026, m - 1, d + DOI);
+function sampleDate(d, m) {
+  return new Date(2026, m - 1, d + SAMPLE_SHIFT);
 }
 
-/* Ngày 1 của tháng này (lui = 0), tháng trước (lui = 1)... */
-function dauThang(lui) {
-  return new Date(TODAY.getFullYear(), TODAY.getMonth() - (lui || 0), 1);
+/* First day of this month (0), of last month (1), and so on */
+function monthStart(monthsBack) {
+  return new Date(TODAY.getFullYear(), TODAY.getMonth() - (monthsBack || 0), 1);
 }
 
-var KYH = {
-  ngay: ['Hôm nay', TODAY, 1],
-  tuan: ['7 ngày qua', new Date(TODAY.getFullYear(), TODAY.getMonth(), TODAY.getDate() - 6), 1],
-  thang: ['Tháng này', dauThang(0), 4],
+var PERIODS = {
+  day: ['Hôm nay', TODAY, 1],
+  week: ['7 ngày qua', new Date(TODAY.getFullYear(), TODAY.getMonth(), TODAY.getDate() - 6), 1],
+  month: ['Tháng này', monthStart(0), 4],
 };
-export { D, KYH, TODAY, dauThang };
+export { sampleDate, PERIODS, TODAY, monthStart };

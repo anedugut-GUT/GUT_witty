@@ -1,107 +1,111 @@
-import { CTY } from '../frame.js';
+import { sharedBook } from '../frame.js';
 
-function luatHH(sua) {
-  var C = CTY;
+function commissionRules(editable) {
+  var book = sharedBook;
   return (
-    '<div class="td"><b>Mức riêng từng mảng</b>' +
-    C.DA.map(function (m) {
+    '<div class="score-card"><b>Mức riêng từng mảng</b>' +
+    book.BUSINESS_LINES.map(function (m) {
       return (
-        '<div class="tdr"><div><span class="x">' +
-        m.ten +
+        '<div class="score-row"><div><span class="x">' +
+        m.name +
         '</span><small>' +
-        (C.HHOK[m.id] ? 'Chủ công ty đã điền' : 'Mức thử, chưa chốt') +
+        (book.COMMISSION_CONFIRMED[m.id] ? 'Chủ công ty đã điền' : 'Mức thử, chưa chốt') +
         '</small></div><div class="v">' +
-        (sua ? hhIn(m.id) : '<b>' + C.hhTxt(m.id) + '</b>') +
+        (editable ? rateInput(m.id) : '<b>' + book.commissionText(m.id) + '</b>') +
         '</div></div>'
       );
     }).join('') +
     '<p>Khách chuyển người thì chia 50/50.</p></div>' +
-    '<div class="td"><b>Tính thử</b><div class="tinh2" style="margin-top:8px">' +
-    C.DA.map(function (m, i) {
-      return '<button data-tm="' + m.id + '" class="' + (i ? '' : 'on') + '">' + m.ten + '</button>';
+    '<div class="score-card"><b>Tính thử</b><div class="calc-tabs" style="margin-top:8px">' +
+    book.BUSINESS_LINES.map(function (m, i) {
+      return '<button data-line="' + m.id + '" class="' + (i ? '' : 'on') + '">' + m.name + '</button>';
     }).join('') +
-    '</div><label for="tinhgia" id="tinhlb" style="display:block;margin-top:8px">' +
-    TLB.MB[0] +
-    '</label><input id="tinhgia" inputmode="decimal" value="3,5"><div class="tinh2"><button data-tinh="1" class="on">Một người chăm</button><button data-tinh="2">Có chuyển người</button></div><div id="tinhkq"></div></div>'
+    '</div><label for="calc-price" id="calc-label" style="display:block;margin-top:8px">' +
+    CALCULATOR_LABELS.MB[0] +
+    '</label><input id="calc-price" inputmode="decimal" value="3,5"><div class="calc-tabs"><button data-agent-count="1" class="on">Một người chăm</button><button data-agent-count="2">Có chuyển người</button></div><div id="calc-result"></div></div>'
   );
 }
 
-var TLB = { MB: ['Nhà bán được bao nhiêu tỷ?', '3,5'], CT: ['Tiền thuê một tháng (triệu)?', '10'], HS: ['Tiền khách ở (triệu)?', '5'] };
+var CALCULATOR_LABELS = {
+  MB: ['Nhà bán được bao nhiêu tỷ?', '3,5'],
+  CT: ['Tiền thuê một tháng (triệu)?', '10'],
+  HS: ['Tiền khách ở (triệu)?', '5'],
+};
 
-function hhIn(m) {
+function rateInput(m) {
   return (
-    '<span style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap"><input class="hhin" data-hh="' +
+    '<span style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap"><input class="rate-input" data-rate="' +
     m +
     '" inputmode="decimal" aria-label="Mức hoa hồng" value="' +
-    String(CTY.HH[m]).replace('.', ',') +
+    String(sharedBook.COMMISSION_RATES[m]).replace('.', ',') +
     '" style="width:64px;min-height:44px;margin:0;text-align:center;border:1.5px solid #1F7A3D;border-radius:10px;font:inherit;font-weight:800;background:#fff"><small>' +
-    CTY.HHD[m].trim() +
+    sharedBook.COMMISSION_UNITS[m].trim() +
     '</small></span>'
   );
 }
 
-function tinhKQ() {
-  var g = document.getElementById('tinhgia'),
-    k = document.getElementById('tinhkq');
+function showCalculation() {
+  var g = document.getElementById('calc-price'),
+    k = document.getElementById('calc-result');
   if (!g || !k) return;
-  var m = document.querySelector('[data-tm].on').dataset.tm,
+  var m = document.querySelector('[data-line].on').dataset.line,
     v = parseFloat(g.value.replace(/\s/g, '').replace(',', '.')),
-    b = document.querySelector('[data-tinh].on').dataset.tinh === '2';
+    b = document.querySelector('[data-agent-count].on').dataset.agentCount === '2';
   if (!(v > 0)) {
-    k.innerHTML = '<div class="kq">Ghi một con số, ví dụ ' + TLB[m][1] + '</div>';
+    k.innerHTML = '<div class="calc-result">Ghi một con số, ví dụ ' + CALCULATOR_LABELS[m][1] + '</div>';
     return;
   }
-  var h = CTY.hhGoc({ da: m, gia: m === 'MB' ? v : v / 1000 });
+  var h = sharedBook.baseCommission({ line: m, price: m === 'MB' ? v : v / 1000 });
   k.innerHTML =
-    '<div class="kq">' +
+    '<div class="calc-result">' +
     (b
-      ? 'Người trước: <b>' + CTY.tien(h / 2) + '</b><br>Người đang chăm: <b>' + CTY.tien(h / 2) + '</b>'
-      : 'Hoa hồng: <b>' + CTY.tien(h) + '</b>') +
+      ? 'Người trước: <b>' + sharedBook.formatMoney(h / 2) + '</b><br>Người đang chăm: <b>' + sharedBook.formatMoney(h / 2) + '</b>'
+      : 'Hoa hồng: <b>' + sharedBook.formatMoney(h) + '</b>') +
     '<br><small>' +
-    CTY.hhTxt(m) +
-    (CTY.HHOK[m] ? '' : ' (mức thử)') +
+    sharedBook.commissionText(m) +
+    (sharedBook.COMMISSION_CONFIRMED[m] ? '' : ' (mức thử)') +
     '</small></div>';
 }
 
 document.addEventListener('input', function (e) {
-  if (e.target.id === 'tinhgia') tinhKQ();
+  if (e.target.id === 'calc-price') showCalculation();
 });
 
 document.addEventListener('change', function (e) {
-  var m = e.target.dataset && e.target.dataset.hh;
+  var m = e.target.dataset && e.target.dataset.rate;
   if (!m) return;
   var v = parseFloat(e.target.value.replace(',', '.')),
-    mx = m === 'CT' ? 12 : 100;
-  if (!(v >= 0 && v <= mx)) {
-    e.target.value = String(CTY.HH[m]).replace('.', ',');
-    if (window.baoHH) baoHH('Ghi số từ 0 đến ' + mx);
+    limit = m === 'CT' ? 12 : 100;
+  if (!(v >= 0 && v <= limit)) {
+    e.target.value = String(sharedBook.COMMISSION_RATES[m]).replace('.', ',');
+    if (window.onRateSaved) onRateSaved('Ghi số từ 0 đến ' + limit);
     return;
   }
-  CTY.HH[m] = v;
-  CTY.HHOK[m] = true;
+  sharedBook.COMMISSION_RATES[m] = v;
+  sharedBook.COMMISSION_CONFIRMED[m] = true;
   try {
-    parent.FEED.unshift({ t: 'Đổi hoa hồng ' + CTY.duan(m).ten + ': ' + CTY.hhTxt(m), w: 'Chủ công ty' });
+    parent.FEED.unshift({ text: 'Đổi hoa hồng ' + sharedBook.lineOf(m).name + ': ' + sharedBook.commissionText(m), who: 'Chủ công ty' });
   } catch (_) {}
-  if (window.baoHH) baoHH('Đã lưu: ' + CTY.duan(m).ten + ' ' + CTY.hhTxt(m), 1);
+  if (window.onRateSaved) onRateSaved('Đã lưu: ' + sharedBook.lineOf(m).name + ' ' + sharedBook.commissionText(m), 1);
 });
 
 document.addEventListener('click', function (e) {
-  var q = e.target.closest && e.target.closest('[data-tm]');
+  var q = e.target.closest && e.target.closest('[data-line]');
   if (!q) return;
-  document.querySelectorAll('[data-tm]').forEach(function (x) {
+  document.querySelectorAll('[data-line]').forEach(function (x) {
     x.classList.toggle('on', x === q);
   });
-  document.getElementById('tinhlb').textContent = TLB[q.dataset.tm][0];
-  document.getElementById('tinhgia').value = TLB[q.dataset.tm][1];
-  tinhKQ();
+  document.getElementById('calc-label').textContent = CALCULATOR_LABELS[q.dataset.line][0];
+  document.getElementById('calc-price').value = CALCULATOR_LABELS[q.dataset.line][1];
+  showCalculation();
 });
 
 document.addEventListener('click', function (e) {
-  var b = e.target.closest && e.target.closest('[data-tinh]');
+  var b = e.target.closest && e.target.closest('[data-agent-count]');
   if (!b) return;
-  document.querySelectorAll('[data-tinh]').forEach(function (x) {
+  document.querySelectorAll('[data-agent-count]').forEach(function (x) {
     x.classList.toggle('on', x === b);
   });
-  tinhKQ();
+  showCalculation();
 });
-export { hhIn, luatHH, tinhKQ };
+export { rateInput, commissionRules, showCalculation };

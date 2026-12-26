@@ -1,10 +1,10 @@
-import { esc } from '../format.js';
-import { KH, S } from '../state.js';
+import { escapeHtml } from '../format.js';
+import { CUSTOMERS, state } from '../state.js';
 
-/* ======= Tấm: Bàn giao ======= */
-function sHand() {
-  var c = KH.filter(function (x) {
-    return x.id === S.cur;
+/* Ask to hand a customer to another agent */
+function handoverSheet() {
+  var c = CUSTOMERS.filter(function (x) {
+    return x.id === state.current;
   })[0];
   var said = c.hist
     .filter(function (e) {
@@ -13,7 +13,7 @@ function sHand() {
     .slice(-3);
   var o =
     '<div class="sheet-bg" data-act="closebg"><div class="sheet" role="dialog" aria-label="Bàn giao khách"><div class="grab"></div><b style="font-size:18px">Xin chuyển ' +
-    esc(c.name) +
+    escapeHtml(c.name) +
     '</b>';
   o +=
     '<div class="sub">' +
@@ -21,7 +21,7 @@ function sHand() {
     (said.length
       ? said
           .map(function (e) {
-            return '<li>“' + esc(e.said) + '”</li>';
+            return '<li>“' + escapeHtml(e.said) + '”</li>';
           })
           .join('')
       : '<li>Chưa ai ghi lời khách. Người nhận gọi hỏi lại từ đầu.</li>') +
@@ -33,12 +33,12 @@ function sHand() {
         return n !== c.carer;
       })
       .map(function (n, i) {
-        return '<button data-to="' + n + '" class="' + (S.to === n || (!S.to && i === 0) ? 'on' : '') + '">' + n + '</button>';
+        return '<button data-to="' + n + '" class="' + (state.to === n || (!state.to && i === 0) ? 'on' : '') + '">' + n + '</button>';
       })
       .join('') +
     '</div>';
   o +=
-    '<div class="sub">Khi khách ký: bạn một nửa, người nhận một nửa hoa hồng.</div><button class="btn y" data-act="dohand">Gửi chủ công ty duyệt</button></div></div>';
+    '<div class="sub">Khi khách ký: bạn một nửa, người nhận một nửa hoa hồng.</div><button class="btn y" data-act="confirmHandover">Gửi chủ công ty duyệt</button></div></div>';
   return o;
 }
-export { sHand };
+export { handoverSheet };

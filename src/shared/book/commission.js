@@ -1,24 +1,24 @@
-import { ngayCo } from './customers.js';
-import { HH, HHD, HHOK, KH } from './records.js';
+import { signalDate } from './customers.js';
+import { COMMISSION_RATES, COMMISSION_UNITS, COMMISSION_CONFIRMED, CUSTOMERS } from './records.js';
 
-function hhGoc(c) {
-  var g = c.gia || 0,
-    m = c.da;
-  return m === 'CT' ? g * HH.CT : (g * (HH[m] != null ? HH[m] : HH.MB)) / 100;
+function baseCommission(c) {
+  var g = c.price || 0,
+    m = c.line;
+  return m === 'CT' ? g * COMMISSION_RATES.CT : (g * (COMMISSION_RATES[m] != null ? COMMISSION_RATES[m] : COMMISSION_RATES.MB)) / 100;
 }
 
-function hhTxt(m) {
-  return String(HH[m]).replace('.', ',') + HHD[m];
+function commissionText(m) {
+  return String(COMMISSION_RATES[m]).replace('.', ',') + COMMISSION_UNITS[m];
 }
 
-function hhNhan() {
-  return HHOK.MB && HHOK.CT && HHOK.HS ? 'mức chủ công ty điền' : 'có mức thử, chưa chốt';
+function commissionNote() {
+  return COMMISSION_CONFIRMED.MB && COMMISSION_CONFIRMED.CT && COMMISSION_CONFIRMED.HS ? 'mức chủ công ty điền' : 'có mức thử, chưa chốt';
 }
 
-function chia(c) {
-  if (c.chot) return c.chot;
+function commissionSplit(c) {
+  if (c.finalSplit) return c.finalSplit;
   var o = {},
-    t = (c.truoc || []).filter(function (x, i, a) {
+    t = (c.previousAgents || []).filter(function (x, i, a) {
       return x !== c.carer && a.indexOf(x) === i;
     });
   if (!t.length) {
@@ -32,27 +32,27 @@ function chia(c) {
   return o;
 }
 
-function hhCan(c, ten) {
-  return hhGoc(c) * (chia(c)[ten] || 0);
+function commissionOf(c, name) {
+  return baseCommission(c) * (commissionSplit(c)[name] || 0);
 }
 
-function hoaHong(ten, tu, den) {
-  return KH.filter(function (c) {
-    var d = ngayCo(c, 'ky');
-    return d && d >= tu && (!den || d < den) && chia(c)[ten];
+function commissionList(name, since, until) {
+  return CUSTOMERS.filter(function (c) {
+    var d = signalDate(c, 'signed');
+    return d && d >= since && (!until || d < until) && commissionSplit(c)[name];
   })
     .map(function (c) {
-      return { c: c, phan: chia(c)[ten], tien: hhCan(c, ten), d: ngayCo(c, 'ky') };
+      return { customer: c, share: commissionSplit(c)[name], amount: commissionOf(c, name), date: signalDate(c, 'signed') };
     })
     .sort(function (a, b) {
-      return b.d - a.d;
+      return b.date - a.date;
     });
 }
 
-function tien(ty) {
-  if (!ty) return '0 đồng';
-  return ty >= 1
-    ? ty.toLocaleString('vi-VN', { maximumFractionDigits: 3 }) + ' tỷ'
-    : (ty * 1000).toLocaleString('vi-VN', { maximumFractionDigits: 1 }) + ' triệu';
+function formatMoney(billions) {
+  if (!billions) return '0 đồng';
+  return billions >= 1
+    ? billions.toLocaleString('vi-VN', { maximumFractionDigits: 3 }) + ' tỷ'
+    : (billions * 1000).toLocaleString('vi-VN', { maximumFractionDigits: 1 }) + ' triệu';
 }
-export { chia, hhCan, hhGoc, hhNhan, hhTxt, hoaHong, tien };
+export { commissionSplit, commissionOf, baseCommission, commissionNote, commissionText, commissionList, formatMoney };
