@@ -1,85 +1,63 @@
-# Sổ khách chung · Nhóm 2
+# Bất động sản · Trang web
 
-Demo cho công ty môi giới bất động sản. Cả nhóm mở một link, cùng thấy một cuốn sổ.
+Trang web "Sổ khách chung" cho công ty môi giới. Hai màn: **Chủ công ty** và **Sale**.
 
-🟠 **Toàn bộ 50 khách là số liệu GIẢ ĐỊNH của khóa học.** Đừng nhập khách thật: ai có link đều xem và ghi được.
+- Link khách xem: https://bat-dong-san.hoangkim02-nlt.workers.dev
+- Máy chủ: [bat-dong-san-backend](https://github.com/tkz-11/bat-dong-san-backend)
 
+50 khách và mọi số tiền là giả định. **Đừng nhập khách thật**: ai có link đều xem và ghi được.
+
+## Sửa trang web cùng Claude
+
+1. Lần đầu, mở Claude Code và nhắn: *"Kéo repo `anedugut-GUT/GUT_witty` về máy và chạy thử giúp tôi"*.
+2. Mỗi lần làm việc mới, nhắn: *"Lấy bản mới nhất rồi tạo nhánh mới"*.
+3. Nói điều muốn sửa. Xem thử trên máy, thấy ổn thì nhắn: *"Mở PR giúp tôi"*.
+4. PR có dấu xanh thì bấm **Merge**. Vài phút sau link khách xem tự đổi.
+
+Chạy trên máy thì trang dùng số liệu mẫu và **không lưu**. Cứ thử thoải mái, không đụng sổ khách đang xem.
+
+## Chạy trên máy
+
+Cần Node.js 22 trở lên.
+
+```bash
+corepack enable
+pnpm install
+pnpm dev
 ```
-Điện thoại  ──►  Trang web (GitHub Pages)  ──►  Cầu nối (Apps Script)  ──►  Google Sheet
-   xem ◄──────────── tự tải lại mỗi 30 giây ◄────────────────────────────────────┘
-```
 
-| File | Để làm gì |
+| Lệnh | Để làm gì |
 |---|---|
-| `index.html` | Trang web, 3 vai: Chủ công ty, Trưởng nhóm, Nhân viên sale |
-| `config.js` | Chỗ dán link cầu nối |
-| `apps-script/Code.gs` | Cầu nối, dán vào Google Sheet |
+| `pnpm dev` | Mở thử trên máy, sửa là thấy ngay |
+| `pnpm lint` | Soát lỗi mã |
+| `pnpm format` | Tự sắp lại mã cho gọn |
+| `pnpm test` | Kiểm luật: chia hoa hồng, giao khách, nhắc gọi lại |
+| `pnpm build` | Đóng gói vào `dist/` |
 
+Muốn thử cả phần lưu: chạy backend trên máy, rồi `VITE_API_URL=http://localhost:8787 pnpm dev`.
 
-## Bản 8 (trang riêng)
+## Muốn sửa gì thì mở đâu
 
-| Trang | Link | Dữ liệu |
-|---|---|---|
-| Trang chính (V02) | https://anedugut-gut.github.io/GUT_witty/ | Sheet nhóm |
-| Bản 8 | https://anedugut-gut.github.io/GUT_witty/ban-8/ | Chưa nối Sheet: tải lại trang là mất chữ vừa ghi |
+| Muốn sửa | Mở |
+|---|---|
+| Màn đầu, chọn vai | `index.html`, `src/modules/shell/` |
+| Màn của chủ công ty | `src/modules/owner/screens/` |
+| Màn của sale | `src/modules/sale/screens/` |
+| Tấm trượt lên của sale (ghi lần chăm, nhắn khách, ghi căn) | `src/modules/sale/sheets/` |
+| Bấm nút thì làm gì | `events.js` trong `owner/` hoặc `sale/` |
+| Luật của sổ: bước, việc tiếp theo, hoa hồng, điểm sale | `src/shared/book/` |
+| Màu, cỡ chữ | tệp `.css` cạnh mỗi phần, phần chung ở `src/shared/shared.css` |
+| Số liệu mẫu trên máy | `src/shared/book/records.js`, `sample.js` |
+| Lưu và đồng bộ các máy | `src/modules/shell/sync.js` |
 
-Muốn nối bản 8: dán `apps-script/Code-ban-8.gs` vào Sheet riêng của bản 8, triển khai, rồi điền link `/exec` vào dòng `var CAU_NOI=''` ở đầu `ban-8/index.html`. Mọi khách, căn nhà và số tiền là **số liệu giả định**.
+## Lên web
 
-## 🟢 Việc 1. Gắn cầu nối vào Sheet (chủ Sheet làm, một lần)
+PR gộp vào `main` thì GitHub tự kiểm thử, đóng gói rồi đưa lên Cloudflare (`.github/workflows/web.yml`). Kiểm thử đỏ thì không đưa lên, link khách vẫn là bản cũ.
 
-1. Mở Google Sheet **Sổ khách chung · Nhóm 2** trên máy tính.
-2. Bấm **Tiện ích mở rộng → Apps Script**.
-3. Xoá hết chữ có sẵn. Dán toàn bộ nội dung file [`Code.gs`](apps-script/Code.gs). Bấm 💾 **Lưu**.
-4. Bấm **Triển khai** (Deploy) → **Tùy chọn triển khai mới** (New deployment).
-5. Bấm bánh răng ⚙️ → chọn **Ứng dụng web** (Web app).
-6. Chọn đúng 2 ô:
-   - **Thực thi với tư cách** (Execute as): **Tôi**
-   - **Quyền truy cập** (Who has access): **Bất kỳ ai** (Anyone)
-7. Bấm **Triển khai** → **Cấp quyền truy cập** → chọn tài khoản của bạn.
-   - 🟠 Google có thể báo "chưa xác minh ứng dụng này" vì đây là mã tự viết. Bấm **Nâng cao → Đi tới … → Cho phép**.
-   - Mã chỉ xin quyền trên đúng Sheet này, không đụng file khác.
-8. Sao chép link **Ứng dụng web**, đuôi là `/exec`.
+Cần một mã Cloudflare trong **Settings → Secrets and variables → Actions**, tên `CLOUDFLARE_API_TOKEN`, quyền **Edit Cloudflare Workers**. Mã này do người giữ tài khoản Cloudflare tạo, không dán vào tệp hay tin nhắn.
 
-✅ Thử nhanh: mở link `/exec` trong trình duyệt. Thấy một trang chữ bắt đầu bằng `{"ok":true` là được.
+Bản hỏng thì vào Cloudflare → Workers → `bat-dong-san` → **Deployments** → chọn bản trước → **Rollback**.
 
-## 🟢 Việc 2. Dán link vào trang web
+## Bản cũ
 
-1. Mở file [`config.js`](config.js) trên GitHub, bấm ✏️.
-2. Dán link vào giữa hai dấu nháy: `window.CAU_NOI = 'https://script.google.com/macros/s/…/exec';`
-3. Bấm **Commit changes**. Đợi vài phút rồi mở lại trang.
-
-## 🟢 Việc 3. Bật link điện thoại (GitHub Pages, một lần)
-
-**Settings → Pages → Branch:** chọn `main`, thư mục `/ (root)` → **Save**. Đợi vài phút là link chạy.
-
-## 🟠 Khi sửa Code.gs về sau
-
-Sửa xong phải vào **Triển khai → Quản lý các tùy chọn triển khai → ✏️ → Phiên bản mới → Triển khai**. Làm vậy thì link `/exec` giữ nguyên. Nếu tạo triển khai mới, link sẽ đổi và phải dán lại vào `config.js`.
-
-## Kiểm tra là xong
-
-- [ ] Vai Chủ công ty, tab Khách hàng: 5 mắt xích 50 / 32 / 16 / 8 / 2 khách (giả định), khớp tab Tổng quan.
-- [ ] Vai Sale ghi 1 lần chăm: trong 5 giây tab Lần chăm có dòng mới, cột Tên khách tự hiện.
-- [ ] Vai Trưởng nhóm giao 1 khách: cột E tab Khách đổi mã, tab Sale đổi số.
-- [ ] Mở trên máy thứ hai: thấy đúng thay đổi vừa làm.
-- [ ] Không ô nào bị `#REF!` hay `#ERROR!`.
-
-## Đã đổi gì so với Demo V02
-
-**Mới có**
-- Đọc và ghi Google Sheet thay cho lưu riêng trên từng máy.
-- Thanh trên cùng: "Đang tải…", "Đang lưu…", "Đã lưu", báo lỗi, và nút **Làm mới**. Tự tải lại mỗi 30 giây.
-- Rớt mạng khi lưu: chữ đã nhập vẫn còn, bấm "Thử lưu lại". Gửi lại không tạo dòng trùng.
-- Ngày hôm nay lấy theo giờ Việt Nam, không còn cố định 21/12.
-
-**Bỏ**
-- Nút "Làm lại bản thử từ đầu".
-- 50 khách viết cứng trong file HTML.
-
-**Chạy khác trước**
-- "Số ngày im" lấy từ Sheet, nên chỉ về 0 khi khách **lên bước**. Gọi mà khách chưa lên bước thì số này vẫn tăng, nhưng khách được xếp xuống dưới trong ngày hôm đó.
-- Khách "Không còn nhu cầu" được ghi bước **Mất**, lý do nằm ở cột Ghi chú của tab Lần chăm.
-- Câu "Cần nhà khi nào" và "Vay được" ghi vào cột O và P của tab Khách.
-- Nút **Nhắc** chép sẵn lời nhắc để dán vào Zalo (bản cũ chỉ hiện thông báo, không gửi thật).
-- Lời dặn ở phần **Gặp riêng** chỉ lưu trên máy của trưởng nhóm, vì Sheet chưa có chỗ chứa.
-- Việc giao khách không hiện trong lịch sử, vì Sheet chỉ đổi mã sale.
+V02, bản 8 dạng một tệp HTML và cầu nối Google Sheet nằm trong lịch sử repo, ở commit `d842c9d`. Giao diện hiện tại tách ra từ bản 8, giữ nguyên.

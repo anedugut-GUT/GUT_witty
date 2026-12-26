@@ -1,0 +1,141 @@
+import { esc, ic } from '../format.js';
+import { C, S } from '../state.js';
+
+function sCan() {
+  var F = S.cf,
+    t = F.tried ? C.canThieu(F) : [],
+    bad = function (n) {
+      return t.indexOf(n) >= 0 ? 'thieu' : '';
+    },
+    inp = function (k, ph, mode) {
+      return (
+        '<input class="inp" data-cfi="' +
+        k +
+        '" ' +
+        (mode ? 'inputmode="' + mode + '" ' : '') +
+        'aria-label="' +
+        ph +
+        '" placeholder="' +
+        ph +
+        '" value="' +
+        esc(F[k] || '') +
+        '">'
+      );
+    },
+    seg = function (k, arr) {
+      return (
+        '<div class="pills">' +
+        arr
+          .map(function (v) {
+            return '<button data-cfk="' + k + '|' + v + '" class="' + (String(F[k]) === String(v) ? 'on' : '') + '">' + v + '</button>';
+          })
+          .join('') +
+        '</div>'
+      );
+    };
+  var o =
+    '<div class="sheet-bg" data-act="closebg"><div class="sheet" role="dialog" aria-label="Ghi căn khi đi xem" style="height:92%"><div class="grab"></div><div class="row" style="justify-content:space-between"><b style="font-size:20px">Ghi căn khi đi xem</b><button data-act="close" style="min-height:48px;padding:0 6px;font-weight:600;color:#5E6573">Huỷ</button></div>';
+  o +=
+    '<div class="lbl">Căn thuộc mảng nào?</div><div class="seg">' +
+    C.DA.map(function (m) {
+      return '<button data-cfk="mang|' + m.id + '" class="' + (F.mang === m.id ? 'on' : '') + '">' + m.ten + '</button>';
+    }).join('') +
+    '</div>';
+  o += '<div class="card" style="padding:12px 14px;display:flex;flex-direction:column;gap:12px"><b>5 mục phải ghi</b>';
+  o +=
+    '<div id="cf-hinh" class="' +
+    bad('Hình nhà') +
+    '"><div class="lbl">Hình nhà</div><div class="row" style="gap:8px;flex-wrap:wrap">' +
+    F.hinh
+      .map(function (h, i) {
+        return (
+          '<span style="width:56px;height:56px;border-radius:10px;overflow:hidden">' +
+          C.anhNha({ id: 'moi', tang: F.tang, hinh: F.hinh }, i) +
+          '</span>'
+        );
+      })
+      .join('') +
+    '<label class="btn w" style="width:auto;padding:0 14px;min-height:48px;display:flex;align-items:center;gap:6px;cursor:pointer;position:relative">' +
+    ic('camera', 18) +
+    'Chụp ảnh<input id="cimg" type="file" accept="image/*" capture="environment" multiple style="position:absolute;inset:0;opacity:0"></label><button data-act="anhmau" style="min-height:48px;font-size:14px;font-weight:600;color:#6B5110;text-decoration:underline">Thêm ảnh mẫu</button></div></div>';
+  o += '<div class="' + bad('Hướng') + '"><div class="lbl">Hướng nhà</div>' + seg('huong', C.HUONG) + '</div>';
+  o +=
+    '<div class="row" style="gap:10px;align-items:flex-start"><div style="flex:1" class="' +
+    bad('Số phòng') +
+    '"><div class="lbl">Số phòng</div>' +
+    inp('phong', 'Ví dụ: 3', 'numeric') +
+    '</div><div style="flex:1" class="' +
+    bad('Số toilet') +
+    '"><div class="lbl">Số toilet</div>' +
+    inp('toilet', 'Ví dụ: 2', 'numeric') +
+    '</div></div>';
+  o += '<div class="lbl">Khu vực (không bắt buộc)</div>' + inp('quan', 'Ví dụ: Gò Vấp');
+  o +=
+    '<div class="' +
+    bad('Vị trí') +
+    '"><div class="lbl">Vị trí (tự lấy từ điện thoại)</div>' +
+    (F.viTri ? '<div class="xong" style="margin-bottom:8px">' + ic('pin', 18) + esc(F.viTri) + '</div>' : '') +
+    (F.geoMsg ? '<div class="sub" style="margin-bottom:8px">' + esc(F.geoMsg) + '</div>' : '') +
+    '<div class="row" style="gap:8px"><button class="btn w" data-act="geo">' +
+    ic('pin', 18) +
+    (F.viTri ? 'Lấy lại vị trí' : 'Lấy vị trí bây giờ') +
+    '</button>' +
+    (F.geoMsg && !F.viTri ? '<button class="btn w" data-act="geomau">Dùng vị trí mẫu</button>' : '') +
+    '</div></div></div>';
+  o +=
+    '<div class="card" style="padding:12px 14px;display:flex;flex-direction:column;gap:8px"><b>Riêng mảng ' +
+    C.duan(F.mang).ten.toLowerCase() +
+    '</b>';
+  if (F.mang === 'MB')
+    o +=
+      '<div class="lbl">Sổ đứng tên ai</div>' +
+      inp('dungTen', 'Ví dụ: chủ nhà đứng tên') +
+      '<div class="lbl">Giá sàn (tỷ)</div>' +
+      inp('giaSan', 'Giá thấp nhất chủ chịu bán', 'decimal') +
+      '<div class="lbl">Có thế chấp không</div>' +
+      seg('theChap', ['Không', 'Đang thế chấp', 'Chưa rõ']);
+  else if (F.mang === 'CT')
+    o +=
+      '<div class="lbl">Giá thuê (triệu một tháng)</div>' +
+      inp('giaThue', 'Ví dụ: 9', 'decimal') +
+      '<div class="lbl">Thời hạn thuê tối thiểu</div>' +
+      seg('han', ['3 tháng', '6 tháng', '12 tháng']) +
+      '<div class="lbl">Tiền cọc</div>' +
+      seg('coc', ['1 tháng', '2 tháng', '3 tháng']);
+  else
+    o +=
+      '<div class="lbl">Số giường</div>' +
+      inp('giuong', 'Ví dụ: 6', 'numeric') +
+      '<div class="lbl">Giá một đêm chủ muốn (nghìn)</div>' +
+      inp('giaDemN', 'Ví dụ: 900', 'numeric') +
+      '<div class="lbl">Tiện nghi</div>' +
+      inp('tienNghi', 'Ví dụ: wifi, máy lạnh, bếp');
+  o += '</div><button class="btn w" data-act="cfmore">' + (F.more ? 'Ẩn bớt' : 'Ghi thêm (không bắt buộc)') + '</button>';
+  if (F.more)
+    o +=
+      '<div class="card" style="padding:12px 14px;display:flex;flex-direction:column;gap:8px"><div class="row" style="gap:10px"><div style="flex:1"><div class="lbl">Diện tích (m²)</div>' +
+      inp('dt', 'Ví dụ: 45', 'decimal') +
+      '</div><div style="flex:1"><div class="lbl">Số tầng</div>' +
+      inp('tang', 'Ví dụ: 3', 'numeric') +
+      '</div></div><div class="lbl">Mặt tiền hay hẻm</div>' +
+      seg('mat', ['Mặt tiền', 'Hẻm xe hơi', 'Hẻm xe máy']) +
+      (F.mang === 'MB'
+        ? '<div class="lbl">Giá chủ muốn (tỷ)</div>' + inp('giaChu', 'Ví dụ: 4,2', 'decimal')
+        : '<div class="lbl">Giá sàn</div>' + inp('giaSan', 'Giá thấp nhất chủ chịu')) +
+      '<div class="lbl">Nội thất</div>' +
+      seg('noiThat', ['Không có', 'Cơ bản', 'Đầy đủ']) +
+      '<div class="lbl">Sổ hồng đã xem bản gốc?</div>' +
+      seg('soGoc', ['Có', 'Chưa']) +
+      '<div class="lbl">Giờ vào xem được</div>' +
+      inp('gioXem', 'Ví dụ: sau 17 giờ') +
+      '</div>';
+  o += '<div class="lbl">Tên gọi căn (không bắt buộc)</div>' + inp('ten', 'Ví dụ: Nhà hẻm 4m · Gò Vấp');
+  if (t.length)
+    o +=
+      '<div class="card" style="padding:12px 14px;border:2px solid #B42318"><b>Chưa lưu được</b><div style="font-size:14px">Còn thiếu: ' +
+      t.join(', ') +
+      '</div></div>';
+  o += '<button class="btn y" data-act="luucan">Lưu căn vào sổ</button></div></div>';
+  return o;
+}
+export { sCan };
