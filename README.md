@@ -15,6 +15,16 @@ Demo cho công ty môi giới bất động sản. Cả nhóm mở một link, c
 | `config.js` | Chỗ dán link cầu nối |
 | `apps-script/Code.gs` | Cầu nối, dán vào Google Sheet |
 
+
+## Bản 8 (trang riêng)
+
+| Trang | Link | Dữ liệu |
+|---|---|---|
+| Trang chính (V02) | https://anedugut-gut.github.io/GUT_witty/ | Sheet nhóm |
+| Bản 8 | https://anedugut-gut.github.io/GUT_witty/ban-8/ | Chưa nối Sheet: tải lại trang là mất chữ vừa ghi |
+
+Muốn nối bản 8: dán `apps-script/Code-ban-8.gs` vào Sheet riêng của bản 8, triển khai, rồi điền link `/exec` vào dòng `var CAU_NOI=''` ở đầu `ban-8/index.html`. Mọi khách, căn nhà và số tiền là **số liệu giả định**.
+
 ## 🟢 Việc 1. Gắn cầu nối vào Sheet (chủ Sheet làm, một lần)
 
 1. Mở Google Sheet **Sổ khách chung · Nhóm 2** trên máy tính.
