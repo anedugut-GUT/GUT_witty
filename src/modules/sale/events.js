@@ -572,7 +572,7 @@ document.getElementById('phone').addEventListener('click', function (e) {
         // The customer moved to another home on their own screen while this sheet was open. The agent did not touch the home, so theirs stands.
         if (draft.homeId === draft.homeSeen && draft.homeSeen !== (customer.homeId || '')) {
           draft.homeId = draft.homeSeen = customer.homeId || '';
-          if (draft.offer || draft.signals.indexOf('deposit') >= 0 || draft.signals.indexOf('signed') >= 0) {
+          if (draft.offer || draft.signals.length) {
             render();
             toast(customer.name + ' vừa đổi sang ' + book.findHome(draft.homeId).name + '. Xem lại rồi lưu.');
             return;
