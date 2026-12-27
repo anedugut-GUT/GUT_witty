@@ -99,6 +99,7 @@ document.getElementById('shell').addEventListener('click', (e) => {
     const [id, v] = b.dataset.mortgage.split('|'),
       x = book.findHome(id);
     x.mortgage = v;
+    ui.askedMortgage = '';
     x.mortgageCheckedOn = book.visits.dayText(book.TODAY);
     x.history.push({
       date: book.TODAY,

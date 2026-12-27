@@ -72,6 +72,12 @@ export function openDraft(id) {
 function showNewer(draft) {
   const newest = answers.items?.find((item) => item.id === draft.id);
   if (!newest || newest.changedAt === draft.changedAt) return;
+  if (newest.question === draft.question.trim() && newest.answer === draft.answer.trim()) {
+    // My own save arrived, only the answer to it got lost. The next press is based on it.
+    draft.changedAt = newest.changedAt;
+    answers.error = 'Lần lưu trước đã vào sổ. Bấm lại một lần nữa để chắc trạng thái duyệt.';
+    return;
+  }
   Object.assign(draft, { newer: { question: newest.question, answer: newest.answer }, changedAt: newest.changedAt });
   answers.error = '';
   showAgain();
