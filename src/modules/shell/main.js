@@ -14,7 +14,8 @@ const login = el('login');
 let ownerSeen = false;
 
 function show(id) {
-  document.querySelector('.phone').classList.toggle('wide', id === 'login');
+  // The customer pages use the whole width of a computer. The agent and the owner stay a phone.
+  document.querySelector('.phone').classList.toggle('wide', ['login', 'f-customer'].includes(id));
   el('customer-bar').hidden = id !== 'f-customer' || !el('customer-bar').textContent.trim();
   if (id !== 'f-sale') el('f-sale').contentWindow?.dropListening?.();
   for (const x of ['login', 'f-owner', 'f-sale', 'f-customer']) el(x).style.display = x !== id ? 'none' : x === 'login' ? 'flex' : 'block';
@@ -100,7 +101,7 @@ async function openPerson(id) {
   bar.querySelector('span').textContent = address ? person.text : 'Bản mẫu';
   // A new code in the same address does not load the page again, so every person gets a frame of their own.
   const frame = el('f-customer').cloneNode();
-  frame.src = address || '/customer.html';
+  frame.src = address || '/start.html';
   el('f-customer').replaceWith(frame);
   choosePerson(false);
   show('f-customer');

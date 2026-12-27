@@ -3,7 +3,7 @@
   position: sticky;
   top: 0;
   z-index: 2;
-  margin: -26px 16px 0;
+  margin-top: -26px;
   padding: 12px 18px 14px;
   border-radius: 16px;
   background: #fff;
@@ -44,7 +44,7 @@ details {
 }
 .slider + details {
   margin-top: 14px;
-  border-top: 1px solid #e4ddcc;
+  border-top: 1px solid var(--line);
 }
 summary {
   min-height: 44px;
@@ -65,7 +65,7 @@ dl div {
   justify-content: space-between;
   gap: 12px;
   padding: 8px 0;
-  border-bottom: 1px solid #e4ddcc;
+  border-bottom: 1px solid var(--line);
 }
 dd {
   margin: 0;
@@ -81,7 +81,8 @@ dd {
   font-size: 16px;
 }
 .private {
-  margin: 18px;
+  margin-top: 18px;
+  margin-bottom: 18px;
   font-size: 16px;
   text-align: center;
 }

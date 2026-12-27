@@ -1,32 +1,20 @@
-/* Runs the screens for a real link: loads the view, sends each press, shows the new view that comes back. */
+/* Runs the page of a real link: loads the view, sends each press, shows the new view that comes back. */
+import { HOME_BOOK_REPLIES, newHomeBook, typeHomeBook, typedDetails } from './after-deposit.js';
 import { downloadCalendar, shareVisit } from './calendar.js';
-import { createFrame, element, focusOn } from './app-frame.js';
-import { formatDate, formatMoment, formatTime } from './moments.js';
+import { CHECKS, customerPage, offerStep } from './customer-page.js';
+import { listDecisions } from './decisions.js';
+import { drawHello, isNewStage, rememberStage, stageOf } from './hello.js';
 import { openLink, readLinkCode, sendAction } from './link.js';
-import { stageOf } from './guide-words.js';
-import { HOME_BOOK_REPLIES, loadChecks, newHomeBook, pressHomeBook, typeHomeBook, typedDetails } from './after-deposit.js';
-import { newQuestion } from './questions.js';
-import { isExtra, moveSun, newExtras, pressExtra } from './extras.js';
-import { loadPhotos, photoAddress } from './link-photos.js';
-import { maxOwn, moveLoanSlider, toggle } from './parts.js';
-import {
-  BROKEN_SCREEN,
-  MESSAGE_SCREENS,
-  TOP_PHOTOS,
-  describeCard,
-  describeTabs,
-  drawScreen,
-  greet,
-  guidesOf,
-  listDecisions,
-  offerStep,
-} from './linked-screens.js';
+import { loadPhotos } from './link-photos.js';
+import { MESSAGES } from './messages.js';
+import { formatDate, formatMoment, formatTime } from './moments.js';
+import { ownerPage } from './owner-page.js';
+import { paymentText } from './pieces.js';
+import { exactMoney } from './rules.js';
 
 const REFRESH_MILLISECONDS = 60_000;
 const SHORTEST_REFRESH_GAP = 10_000;
-const TEXT_SIZES = [18, 21, 24];
-const TEXT_SIZE_NAMES = { 18: 'vừa', 21: 'lớn', 24: 'rất lớn' };
-const TEXT_SIZE_KEY = 'customer-text-size';
+const REPLY_MILLISECONDS = 3500;
 const REPLIES = {
   bookViewing: 'Đã đặt giờ xem nhà.',
   cancelViewing: 'Đã hủy lịch xem.',
@@ -43,97 +31,103 @@ const REPLIES = {
 };
 
 const code = readLinkCode();
+const element = (id) => document.getElementById(id);
 const app = element('app');
-const savedTextSize = () => {
-  try {
-    return +localStorage.getItem(TEXT_SIZE_KEY);
-  } catch {
-    return 0; // the browser keeps nothing in a private window
-  }
-};
+const newAnswers = () => ({ asking: '', offerPrice: null });
 const state = {
-  tab: 'visit',
-  open: new Set(), // lines that are unfolded
-  asking: '', // the one question that waits for a second press, such as 'cancel'
-  loan: null,
-  guideStep: -1, // -1 closed, 0 the hello, then the steps
-  guideSteps: [],
-  guideStage: '',
-  isJourneyOpen: false,
-  reply: '',
-  textSize: TEXT_SIZES.includes(savedTextSize()) ? savedTextSize() : TEXT_SIZES[0],
-  offerPrice: null,
-  ...newExtras(),
+  open: new Set(), // lines that are open
+  own: null, // own money tried out in the loan
+  pay: '', // how to pay: all at once or with a loan
+  compareWith: 0,
+  checks: new Set(),
+  ...newAnswers(), // asking: the one question that waits for a second press, such as 'cancel'
   ...newHomeBook(),
-  ...newQuestion(),
 };
 let view = null;
 let isSending = false;
 let isClosed = false;
 let lastRequest = 0; // an older answer that comes in late is dropped
 let refreshedAt = 0;
+let replyTimer;
 
-/** For the calendar and the family. The place is read back from the screen, where it is plain text again. */
-const chosenVisit = () => ({
-  title: 'Lịch xem nhà',
-  time: formatMoment(view.viewing.at),
-  date: formatDate(view.viewing.at),
-  startsAt: view.viewing.at,
-  place: view.viewing.place ? element('visit-place').textContent : '',
-});
+/* ---- What was looked at during a viewing stays on this phone ---- */
 
-const frame = createFrame(
-  app,
-  state,
-  () => ({
-    greeting: greet(view),
-    topPhoto: TOP_PHOTOS[view.role],
-    tabs: describeTabs(view),
-    isFirstTab: state.tab === 'visit',
-    screen: drawSafely(),
-    guides: guidesOf(view),
-    tools: `<button id="text-size" data-text-size aria-label="Cỡ chữ đang ${TEXT_SIZE_NAMES[state.textSize]}. Bấm để đổi"><span aria-hidden="true">Aa</span></button>`,
-  }),
-  () => loadPhotos(app, code),
-);
-
-/** One cell nobody expected must not take the other tabs down with it. */
-function drawSafely() {
+const checksName = (homeId) => `viewing-checks-${homeId}`;
+function loadChecks(homeId) {
   try {
-    return drawScreen(state, view);
+    return new Set(JSON.parse(localStorage.getItem(checksName(homeId)) ?? '[]').filter((id) => Object.hasOwn(CHECKS, id)));
   } catch {
-    return BROKEN_SCREEN;
+    return new Set();
+  }
+}
+function saveCheck(id, isChecked) {
+  state.checks[isChecked ? 'add' : 'delete'](id);
+  element('viewing-checks').querySelector('.value').textContent = `${state.checks.size}/${Object.keys(CHECKS).length}`;
+  try {
+    localStorage.setItem(checksName(view.home.id), JSON.stringify([...state.checks]));
+  } catch {
+    // Not kept for later. The marks still show now.
   }
 }
 
-function showMessage(name) {
-  app.style.setProperty('--text-size', `${state.textSize}px`);
-  app.innerHTML = MESSAGE_SCREENS[name];
+/* ---- Drawing ---- */
+
+/** Draws everything again and keeps the place, the pressed button and the pictures where they were. */
+function draw(focusId = document.activeElement?.id) {
+  const [top, left] = [scrollY, element('gallery')?.scrollLeft ?? 0];
+  app.innerHTML = view.role === 'homeOwner' ? ownerPage(state, view) : customerPage(state, view);
+  loadPhotos(app, code);
+  if (element('gallery')) element('gallery').scrollLeft = left;
+  scrollTo(0, top);
+  if (focusId) element(focusId)?.focus({ preventScroll: true });
 }
+const showMessage = (name) => (app.innerHTML = MESSAGES[name]);
+
+function showReply(text, { isProblem = false, isLasting = isProblem } = {}) {
+  clearTimeout(replyTimer);
+  const box = element('reply');
+  box.textContent = text;
+  box.className = `reply ${isProblem ? 'problem-reply' : ''}`;
+  box.setAttribute('role', isProblem ? 'alert' : 'status');
+  box.hidden = !text;
+  if (text && !isLasting) replyTimer = setTimeout(() => (box.hidden = true), REPLY_MILLISECONDS);
+}
+
+function help(isOpen) {
+  element('hello').innerHTML = isOpen ? drawHello(stageOf(view)) : '';
+  app.inert = isOpen; // the keyboard and screen readers stay in the hello
+  if (isOpen) return element('sheet').focus();
+  rememberStage(stageOf(view));
+  element('help')?.focus({ preventScroll: true });
+}
+
+/* ---- The view ---- */
 
 /** Returns true when something the person was about to answer is no longer the same. */
 function takeView(next) {
   const isChanged = Boolean(view) && listDecisions(view) !== listDecisions(next);
-  const isOtherHome = view && view.home?.id !== next.home?.id;
-  view = next;
-  if (!state.checks.size && view.home?.id) state.checks = loadChecks(view.home.id);
+  const isOtherHome = !view || view.home?.id !== next.home?.id;
   const wasAnswering = Boolean(state.asking) || state.offerPrice !== null;
+  view = next;
   // A question that was open belongs to the old offer or the old time. It must never be answered for a new one.
-  if (isChanged) Object.assign(state, { asking: '', offerPrice: null });
-  if (isOtherHome)
-    Object.assign(state, { open: new Set(), loan: null, compareWith: 0, ...newHomeBook(), checks: loadChecks(next.home?.id) });
-  const price = view.costs?.price ?? 0;
-  state.loan ??= { own: Math.min(maxOwn(price), Math.max(500, Math.round(price / 300) * 100)), years: 20, rate: 9 }; // about a third
+  if (isChanged) Object.assign(state, newAnswers());
+  if (isOtherHome) {
+    Object.assign(state, { open: new Set(), own: null, compareWith: 0, checks: loadChecks(next.home?.id), ...newHomeBook() });
+  }
   return isChanged && wasAnswering;
 }
 
 function closeLink() {
   view = null;
   isClosed = true;
+  element('hello').innerHTML = '';
+  app.inert = false;
   showMessage('closed');
 }
 
-/** Returns true when the newest view is on the screen. */
+const isSameView = (one, other) => JSON.stringify({ ...one, now: '' }) === JSON.stringify({ ...other, now: '' });
+
+/** Returns true when the newest view is on the page. */
 async function load() {
   const request = ++lastRequest;
   refreshedAt = Date.now();
@@ -142,65 +136,60 @@ async function load() {
   if (answer.isClosed) closeLink();
   else if (!answer.view) {
     if (!view) showMessage(answer.isOffline ? 'offline' : 'failed');
-  } else if (state.guideStep < 0) {
+  } else {
     const isFirst = !view;
-    const isNew = isFirst || JSON.stringify({ ...answer.view, now: '' }) !== JSON.stringify({ ...view, now: '' });
+    if (!isFirst && isSameView(answer.view, view)) {
+      if (element('read-at')) element('read-at').textContent = formatTime(answer.view.now);
+      return true;
+    }
     const isInterrupted = takeView(answer.view);
-    if (isNew) frame.showApp({ keepScroll: !isFirst });
-    if (isNew) frame.welcome(stageOf(view));
-    else if (element('read-at')) element('read-at').textContent = formatTime(view.now);
-    if (isInterrupted) frame.showReply('Vừa có thay đổi, bạn xem lại rồi bấm nhé.', { isProblem: true });
+    draw();
+    if (isFirst && isNewStage(stageOf(view))) help(true);
+    if (isInterrupted) showReply('Vừa có thay đổi, bạn xem lại rồi bấm nhé.', { isProblem: true });
     return true;
   }
   return false;
 }
 
-const isBusy = () => isSending || state.guideStep >= 0;
-/** Someone else may have answered in the meantime. Never while a press is on its way or the guide is open. */
-const refresh = () => view && !document.hidden && !isBusy() && Date.now() - refreshedAt >= SHORTEST_REFRESH_GAP && load();
+/** Someone is typing or choosing a day: drawing now would take the field away from under their hands. */
+const isTyping = () => document.activeElement?.matches('textarea, input[type="date"], input[type="range"]');
+const isResting = () => view && !document.hidden && !isSending && !isTyping() && !element('help-done');
+const refresh = () => isResting() && Date.now() - refreshedAt >= SHORTEST_REFRESH_GAP && load();
 
-async function send(action, details) {
+async function send(action, details, focusId) {
   isSending = true;
   lastRequest++; // a refresh that started before this press knows nothing about it
-  frame.showReply('Đang gửi…', { isLasting: true });
+  showReply('Đang gửi…', { isLasting: true });
   const answer = await sendAction(code, action, details);
   isSending = false;
   if (answer.view) {
     takeView(answer.view);
-    Object.assign(state, { asking: '', offerPrice: null });
-    if (action === 'reportRepair' || action === 'closeDays') Object.assign(state, { ...newHomeBook(), checks: state.checks });
-    frame.showReply(REPLIES[action]);
-  } else if (answer.isClosed) closeLink();
-  else if (answer.isOffline) {
+    Object.assign(state, newAnswers());
+    if (action === 'reportRepair' || action === 'closeDays') Object.assign(state, newHomeBook());
+    draw(focusId);
+    showReply(REPLIES[action]);
+  } else if (answer.isClosed) {
+    closeLink();
+    showReply('');
+  } else if (answer.isOffline) {
     // The server may have saved the press before the network broke, so look before saying anything.
     const isLoaded = await load();
     if (!view) return;
     const text = isLoaded
-      ? 'Mạng vừa bị ngắt. Màn này đã cập nhật, chưa thấy đổi thì bấm lại.'
+      ? 'Mạng vừa bị ngắt. Trang này đã cập nhật, chưa thấy đổi thì bấm lại.'
       : 'Mất mạng, chưa chắc đã gửi được. Có mạng thì xem lại.';
-    frame.showReply(text, { isProblem: true });
+    showReply(text, { isProblem: true });
   } else {
     if (answer.isChanged) await load();
-    if (view) frame.showReply(answer.error, { isProblem: true });
+    if (view) showReply(answer.error, { isProblem: true });
   }
-}
-
-function changeTextSize() {
-  state.textSize = TEXT_SIZES[(TEXT_SIZES.indexOf(state.textSize) + 1) % TEXT_SIZES.length];
-  try {
-    localStorage.setItem(TEXT_SIZE_KEY, state.textSize);
-  } catch {
-    // Not kept for next time. The size still changes now.
-  }
-  frame.showReply(`Cỡ chữ ${TEXT_SIZE_NAMES[state.textSize]}`);
 }
 
 function stepPrice(direction) {
   const asked = view.home.price;
-  const step = offerStep(asked);
-  const next = (state.offerPrice ?? asked) + direction * step;
+  const next = (state.offerPrice ?? asked) + direction * offerStep(asked);
   state.offerPrice = Math.round(Math.min(asked * 1.5, Math.max(asked * 0.5, next)) * 100) / 100;
-  frame.showApp({ keepScroll: true });
+  draw();
 }
 
 /** The details an action needs, read from the button that was pressed. */
@@ -224,65 +213,79 @@ function readDetails({ action, at, opinion, price, offer, answer, nextHome, sure
   return details;
 }
 
-const findPhoto = () =>
-  (view.home.photos?.length ? photoAddress(view.home.photos[0], 'full') : app.querySelector('#gallery img')?.src) || '';
+/** For the calendar and the family. The place is read back from the page, where it is plain text again. */
+const chosenVisit = () => ({
+  title: 'Lịch xem nhà',
+  time: formatMoment(view.viewing.at),
+  date: formatDate(view.viewing.at),
+  startsAt: view.viewing.at,
+  place: element('visit-place')?.textContent ?? '',
+});
 
-app.addEventListener('click', async (event) => {
-  const button = event.target.closest('button');
-  if (!button) return;
-  // While a press is on its way the tabs still work. Everything else waits.
-  if (isSending) {
-    if (button.dataset.tab) frame.handleFramePress({ tab: button.dataset.tab });
-    return;
-  }
-  const { retry, action, ask, expand, open, step } = button.dataset;
-  const { id } = button;
-  if (retry) {
+function openLine(id) {
+  state.open.add(id);
+  draw(null);
+  element(id).scrollIntoView({ block: 'start' });
+  element(id).querySelector('summary').focus({ preventScroll: true });
+}
+
+function askAgain(ask) {
+  Object.assign(state, { asking: state.asking === ask ? '' : ask, offerPrice: null });
+  draw(ask);
+  app.querySelector('.sure')?.scrollIntoView({ block: 'nearest' }); // it may stand further up than the pressed button
+}
+
+/* ---- Presses ---- */
+
+document.addEventListener('click', async ({ target }) => {
+  const isInsideSheet = target.closest('.sheet') && !target.closest('button');
+  const helpWord = isInsideSheet ? '' : target.closest('[data-help]')?.dataset.help;
+  if (helpWord) return help(helpWord === 'open');
+  const button = target.closest('#app button');
+  if (!button || isSending) return; // while a press is on its way everything else waits
+  if ('retry' in button.dataset) {
     showMessage('loading');
-    await load();
-    return;
+    return load();
   }
-  frame.clearReply();
-  if (open) state.open.add(open);
-  if (frame.handleFramePress(button.dataset)) {
-    if (open) element(open)?.scrollIntoView({ block: 'start' });
-    return;
-  }
-  if (isExtra(button)) {
-    await pressExtra(button, { state, frame, focusOn, getCard: () => describeCard(view), findPhoto });
-    return;
-  }
-  if (pressHomeBook(button, state, view.home?.id)) frame.showApp({ keepScroll: true });
-  else if (action) await send(action, readDetails(button.dataset));
-  else if (step) stepPrice(+step);
-  else if (expand) {
-    toggle(state.open, expand);
-    frame.showApp({ keepScroll: true });
-    if (state.open.has(expand)) frame.bringIntoView(expand);
-  } else if (ask) {
-    Object.assign(state, { asking: state.asking === ask ? '' : ask, offerPrice: null });
-    frame.showApp({ keepScroll: true });
-    if (state.asking && element(`${ask}-yes`)) frame.bringIntoView(ask);
-  } else if ('calendar' in button.dataset) frame.showReply(downloadCalendar(chosenVisit()));
-  else if ('family' in button.dataset) {
-    const reply = await shareVisit(chosenVisit());
-    if (reply) frame.showReply(reply);
-  } else if ('textSize' in button.dataset) changeTextSize();
-  else if ('journey' in button.dataset) {
-    state.isJourneyOpen = !state.isJourneyOpen;
-    frame.showApp({ keepScroll: true });
-  } else frame.showApp({ keepScroll: true });
-  focusOn(id);
+  showReply('');
+  const { action, ask, open, step, repairPlace, compare, pay } = button.dataset;
+  if (action) return send(action, readDetails(button.dataset), button.id);
+  if (open) return openLine(open);
+  if (step) return stepPrice(+step);
+  if (ask) return askAgain(ask);
+  if ('calendar' in button.dataset) return showReply(downloadCalendar(chosenVisit()));
+  if ('family' in button.dataset) return showReply((await shareVisit(chosenVisit())) ?? '');
+  if (repairPlace) state.repair.place = repairPlace;
+  if (compare) state.compareWith = +compare;
+  if (pay) state.pay = pay;
+  draw();
 });
 
-app.addEventListener('input', (event) => typeHomeBook(event, state) || moveSun(event, state) || moveLoanSlider(event, state.loan));
+/* A line that opens or closes tells nobody but itself, so this listens on the way down. */
+app.addEventListener(
+  'toggle',
+  ({ target }) => {
+    if (target.isConnected) state.open[target.open ? 'add' : 'delete'](target.id);
+  },
+  true,
+);
 
-/* Holding Enter on a button repeats the press many times a second. Only the first one counts. */
-app.addEventListener('keydown', (event) => {
-  if (event.repeat && event.key === 'Enter') event.preventDefault();
+app.addEventListener('input', (event) => {
+  const { target } = event;
+  if (typeHomeBook(event, state)) return;
+  if (target.id === 'own') {
+    state.own = +target.value;
+    element('own-text').textContent = exactMoney(state.own);
+    element('payment').textContent = paymentText(view.costs.price, state.own);
+  } else if (target.dataset.check) saveCheck(target.dataset.check, target.checked);
 });
 
-document.title = 'Nhà của bạn: lịch xem, giá, giấy tờ';
+addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && element('help-done')) help(false);
+  // Holding Enter on a button repeats the press many times a second. Only the first one counts.
+  if (event.repeat && event.key === 'Enter' && event.target.closest?.('button')) event.preventDefault();
+});
+
 showMessage('loading');
 load();
 setInterval(refresh, REFRESH_MILLISECONDS);

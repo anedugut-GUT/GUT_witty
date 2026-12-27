@@ -55,11 +55,15 @@ export const recentPresses = (customers) =>
     .filter(({ entry }) => entry && (TODAY - entry.date) / 864e5 < RECENT_DAYS)
     .sort((a, b) => b.entry.date - a.entry.date);
 
-/** What customers did themselves in the last days, for the owner: { text, who }. Someone new comes first: nobody knows them yet. */
+/** What customers did themselves in the last days, for the owner: { text, who }. Someone new comes first: nobody knows them yet.
+    Then by turns, so a day with many new numbers does not hide who is coming to see a home or what somebody offers. */
 export function customerNews(customers) {
   const isNew = ({ entry }) => ownPress(entry).startsWith('để lại số');
-  return recentPresses(customers)
-    .sort((a, b) => isNew(b) - isNew(a))
+  const presses = recentPresses(customers);
+  const [added, known] = [presses.filter(isNew), presses.filter((press) => !isNew(press))];
+  return presses
+    .flatMap((_, index) => [added[index], known[index]])
+    .filter(Boolean)
     .map(({ customer, entry }) => ({ text: `${customer.name} ${pressText(entry)}`, who: `${customer.carer} chăm` }));
 }
 
