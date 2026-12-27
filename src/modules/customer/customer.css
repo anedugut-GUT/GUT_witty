@@ -227,7 +227,7 @@ h1 {
   white-space: nowrap;
 }
 .amount small {
-  font-size: 0.82em;
+  font-size: max(16px, 0.82em);
   font-weight: 400;
 }
 .app h2 .amount {
@@ -658,6 +658,22 @@ h1 {
   overflow: hidden;
   scroll-snap-align: center;
 }
+/* A photo on its way, or one that did not come: a calm surface instead of a broken picture. */
+.gallery figure:has([data-photo]),
+.other-home figure {
+  background: #e4ddd0;
+}
+.gallery .no-photo::before {
+  content: 'Ảnh chưa tải được';
+  position: absolute;
+  inset: 40% 0 auto;
+  text-align: center;
+}
+.other-home figure {
+  height: 150px;
+  margin: -14px -16px 12px;
+  overflow: hidden;
+}
 .gallery figcaption {
   position: absolute;
   inset: auto 0 0;
@@ -784,6 +800,12 @@ h1 {
   color: #fff;
   font-weight: 600;
 }
+.reply.problem {
+  display: flex;
+  gap: 10px;
+  background: #8f1d14;
+  color: #fff;
+}
 .guide {
   position: absolute;
   z-index: 5;
@@ -857,4 +879,67 @@ h1 {
       0 0 0 9px #070c1a,
       0 24px 60px #0008;
   }
+}
+
+/* ---- Only on the screens of a real link ---- */
+.message-screen {
+  padding-top: 0;
+}
+.message-screen > img {
+  height: 168px;
+  margin: 0 -16px -60px;
+  width: calc(100% + 32px);
+}
+.sure {
+  margin-top: 8px;
+  padding: 12px;
+  border-radius: 10px;
+  background: #f3ede1;
+}
+.stepper {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) 56px;
+  align-items: center;
+  margin-top: 8px;
+  text-align: center;
+}
+.stepper button {
+  min-height: 56px;
+  border-radius: 10px;
+  border: 1px solid #bcd0f2;
+  background: #f3f7fe;
+  color: var(--action);
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1;
+}
+.stepper output {
+  font-size: 1.3em;
+  font-weight: 700;
+}
+.other-home {
+  padding: 14px 16px 16px;
+}
+.other-home b,
+.other-home .soft,
+.go b,
+.go .soft {
+  display: block;
+}
+.go {
+  width: 100%;
+  border: 0;
+  text-align: left;
+  background: #fff;
+}
+.expandable .body b {
+  display: inline;
+}
+.typed {
+  white-space: pre-line;
+}
+#text-size {
+  width: 46px;
+  padding: 0;
+  justify-content: center;
 }

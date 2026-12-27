@@ -1,0 +1,396 @@
+/* Look of the owner screens, close to the customer screens.
+   Green = press here. Blue = information, all good. Amber = look at this. Red = warning. */
+:root {
+  --action: #146c40;
+  --good: #1f5fa8;
+  --bg: #f6f0e4;
+  --line: #ebe3d3;
+  --green: #146c40;
+  --greenD: #0f5231;
+  --blueBg: #e6f0fa;
+  --blueInk: #12406b;
+  --redText: #b42318;
+  --soft: #f2ecdf;
+  --track: #e3d9c5;
+  --edge: #c3c8d0;
+  --text-zoom: 1;
+}
+/* The person picked "Tối". Same meaning for every colour, only the light and dark swap. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --navy: #3d5c9e;
+  --good: #2f6fbd;
+  --bg: #12161f;
+  --card: #1e2532;
+  --ink: #eef1f6;
+  --sub: #aeb7c6;
+  --line: #333d4e;
+  --edge: #56617a;
+  --soft: #2a3342;
+  --track: #46516a;
+  --red: #c0352a;
+  --redText: #ff9a90;
+  --redBg: #54211e;
+  --redInk: #ffd0cb;
+  --amberBg: #4d3812;
+  --amberInk: #ffdc97;
+  --blueBg: #1f3a60;
+  --blueInk: #c3dcff;
+  --green: #1a7d4b;
+  --greenD: #14633b;
+  --action: #7bd9a4;
+}
+/* #shell: the built site loads shared.css after this file, so these must win by weight, not by order. */
+#shell .hero {
+  background:
+    linear-gradient(#0a2a5ee6, #0c3f86c7),
+    url('../customer/photos/city.jpg') center / cover;
+}
+.go,
+#tip .next {
+  color: #fff;
+}
+.go.ghost {
+  color: var(--action);
+}
+#shell .done-note {
+  background: var(--blueBg);
+  color: var(--blueInk);
+}
+.steps .done i {
+  background: var(--good);
+}
+.line-card.ch {
+  border-color: var(--good);
+}
+.fb.sel {
+  background: var(--blueBg);
+}
+.cd,
+.row,
+.tile,
+.line-card {
+  border-color: transparent;
+  box-shadow: 0 1px 2px #4a3b1a14;
+}
+
+/* Overview */
+#shell .home-hero {
+  padding-bottom: 92px;
+  border-radius: 0;
+}
+#shell .home-hero h1 {
+  font-size: clamp(18px, 6vw, 24px);
+}
+.home-hero .hbtn {
+  flex: none;
+}
+.home-body {
+  position: relative;
+  margin-top: -88px;
+}
+.first-task {
+  background: var(--card);
+  border-radius: 18px;
+  padding: 18px 16px 16px;
+  box-shadow:
+    0 2px 4px #4a3b1a14,
+    0 12px 28px #4a3b1a26;
+}
+.first-task h2 {
+  margin: 8px 0 14px;
+  font-size: 22px;
+  line-height: 1.25;
+}
+.alarm {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  text-align: left;
+}
+.alarm-box {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 18px;
+  color: #fff;
+  background: var(--red);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.alarm-box strong {
+  font-size: 72px;
+  font-weight: 800;
+  line-height: 1;
+}
+.warn-task .alarm-box {
+  background: #ffd98a;
+  color: #5c3606;
+}
+.alarm .go {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0;
+}
+.first-task .lb,
+.task-answer .lb {
+  margin: 8px 0 0;
+  text-align: center;
+}
+.first-task .go {
+  min-height: 56px;
+  font-size: 17px;
+}
+.go + .go {
+  margin-top: 8px;
+}
+.task-list {
+  padding: 2px 14px;
+}
+.task-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 68px;
+  padding: 10px 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+.task-row ~ .task-row {
+  border-top: 1px solid var(--line);
+}
+.task-text {
+  flex: 1;
+  min-width: 0;
+}
+.task-answer {
+  padding-bottom: 14px;
+}
+.round {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  font-size: 19px;
+  font-weight: 800;
+}
+#signed-count .period-tabs {
+  margin: 0 0 12px;
+  background: var(--soft);
+}
+#signed-count .period-tabs button {
+  color: var(--sub);
+}
+#signed-count .period-tabs .on {
+  color: var(--ink);
+}
+.signed-number {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-weight: 600;
+}
+.signed-number b {
+  font-size: 40px;
+  line-height: 1.1;
+}
+.signed-number .lb {
+  margin-left: auto;
+  font-weight: 400;
+}
+.goal-bar {
+  display: flex;
+  gap: 5px;
+  margin: 8px 0;
+}
+.goal-bar i {
+  flex: 1;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--track);
+}
+.goal-bar .reached,
+.on-time {
+  background: var(--good);
+}
+.line-bar {
+  display: block;
+  width: 100%;
+  min-height: 60px;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+.line-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.line-head .lb {
+  margin-left: auto;
+}
+.care-bar {
+  display: flex;
+  gap: 2px;
+  height: 26px;
+  margin-top: 6px;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 26px;
+  text-align: center;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.forgotten {
+  background: var(--red);
+}
+.care-legend {
+  display: flex;
+  gap: 16px;
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--sub);
+}
+.care-legend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 3px;
+}
+.reading {
+  margin: 10px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.home-body .srch {
+  min-height: 52px;
+  margin-top: 4px;
+  background: var(--card);
+  color: var(--sub);
+  border-radius: 14px;
+}
+.care-bar i {
+  min-width: 22px;
+  font-style: normal;
+}
+
+/* Narrow phones, and the phone frame on a small computer screen */
+html {
+  scrollbar-width: thin;
+}
+.nb {
+  min-width: 0;
+  white-space: nowrap;
+}
+.grid-filters {
+  flex-wrap: wrap;
+}
+.grid-select {
+  flex-basis: 98px;
+}
+.grid-name small,
+.grid-price {
+  white-space: nowrap;
+}
+.grid-price {
+  font-size: clamp(11px, 10.5cqi, 18px);
+}
+[data-photo] {
+  align-self: flex-start;
+}
+.grid-card {
+  container-type: inline-size;
+}
+
+/* Text size: everything on the screen grows together, so nothing is cut. */
+#app,
+#nav {
+  zoom: var(--text-zoom);
+}
+#tip .tt,
+#tip .tx {
+  font-size: calc(16px * var(--text-zoom));
+}
+#toast {
+  font-size: calc(15px * var(--text-zoom));
+}
+.lb {
+  font-size: 14px;
+}
+
+/* Settings */
+.setting-choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 10px;
+}
+.setting-choices button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 60px;
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  background: none;
+  font-weight: 700;
+}
+.setting-choices .on {
+  border-color: var(--good);
+  background: var(--blueBg);
+  color: var(--blueInk);
+}
+
+/* Parts shared with the sale screens keep their own light colours, so the dark ones are set here. */
+[data-theme='dark'] .score-card,
+[data-theme='dark'] .score-card input,
+[data-theme='dark'] .calc-tabs button {
+  background: var(--card);
+  border-color: var(--line);
+  color: var(--ink);
+}
+[data-theme='dark'] .calc-tabs .on {
+  background: var(--navy);
+}
+[data-theme='dark'] .score-row {
+  border-color: var(--line);
+}
+[data-theme='dark'] :is(.score-head span, .score-row small, .score-card p, .calc-result small) {
+  color: var(--sub);
+}
+[data-theme='dark'] .calc-result {
+  background: var(--soft);
+}
+[data-theme='dark'] .level.inf {
+  background: var(--blueBg);
+  color: var(--blueInk) !important;
+}
+[data-theme='dark'] .level.warn {
+  background: var(--amberBg);
+  color: var(--amberInk) !important;
+}
+[data-theme='dark'] .level.sos {
+  background: var(--redBg);
+  color: var(--redInk) !important;
+}
+
+/* The unit beside a commission rate folds instead of leaving the card when the text is large. */
+.rate-input + small {
+  max-width: calc(110px - (var(--text-zoom) - 1) * 150px);
+  white-space: normal;
+}
+[data-theme='dark'] body {
+  background: #0a0d13;
+}
