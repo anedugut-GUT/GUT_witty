@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { calendarFile, calendarTime, familyMessage } from '../src/modules/customer/calendar.js';
 import { amount } from '../src/modules/customer/parts.js';
-import { buyingCosts, depositAdvice, monthlyPayment } from '../src/modules/customer/rules.js';
+import { buyingCosts, depositAdvice, monthlyPayment, readOffer } from '../src/modules/customer/rules.js';
 import { CUSTOMER_TYPES, GUIDES, HOME_PAPERS, VISITS } from '../src/modules/customer/screens.js';
 
 const count = (text, pattern) => (text.match(pattern) ?? []).length;
@@ -11,6 +11,8 @@ const stateWith = (fields) => ({
   visitTime: 0,
   freeTimes: new Set(),
   loan: { own: 1500, years: 20, rate: 9 },
+  offer: { step: 'edit', text: '', millions: 0, hasError: false },
+  matchTimes: new Map(),
   isAfterVisit: false,
   isJourneyOpen: false,
   ...fields,
@@ -129,4 +131,56 @@ test('difficult words are explained where they are used', () => {
   for (const title of ['Đất có bị làm đường không?', 'Sổ hồng đúng tên chủ nhà', 'Nhà không nợ ngân hàng']) expect(papers).toContain(title);
   const home = CUSTOMER_TYPES.buyer.home(stateWith({ open: new Set(['total-cost']) }));
   expect(home).toContain('Thuế sang tên 0,5% (lệ phí trước bạ)');
+});
+
+test('a price can be written the way people say it', () => {
+  for (const text of ['3,45', '3.45', '3,45 tỷ', '3450', '3.450 triệu', '3450 tr', '3 tỷ 45', '3tỷ45'])
+    expect(readOffer(text, 3600), text).toBe(3450);
+  expect(readOffer('3 tỷ 4', 3600)).toBe(3400);
+  for (const text of ['', 'abc', '3,4,5', '35', '0', '-3', '3 tỷ 456', '<b>3</b>']) expect(readOffer(text, 3600), text).toBe(null);
+});
+
+test('a price is looked at before it is sent, and can be taken back', () => {
+  const offerScreen = (offer) =>
+    CUSTOMER_TYPES.buyer.home(
+      stateWith({ open: new Set(['price-offer']), offer: { text: '', millions: 3450, hasError: false, ...offer } }),
+    );
+  expect(offerScreen({ step: 'edit' })).not.toContain('send-offer');
+  expect(offerScreen({ step: 'edit', text: '"><img src=x>', hasError: true })).not.toContain('<img src=x>');
+  expect(offerScreen({ step: 'review' })).toContain('id="send-offer"');
+  expect(offerScreen({ step: 'sent' })).toContain('id="withdraw-offer"');
+});
+
+test('a home owner invites only into open times, and waits for the customer', () => {
+  const picker = (freeTimes) => CUSTOMER_TYPES.homeOwner.visit(stateWith({ open: new Set(['other-time']), freeTimes: new Set(freeTimes) }));
+  expect(idsIn(picker([0, 2]), /id="time-(\d)"/g)).toEqual(['0', '1']);
+  expect(idsIn(picker([0, 1, 2, 3]), /id="time-(\d)"/g)).toEqual(['0', '1', '2', '3']);
+  expect(picker([])).toContain('Chưa mở giờ nào khác');
+  const invited = CUSTOMER_TYPES.homeOwner.visit(stateWith({ chosen: new Set(['invite']), visitTime: 1 }));
+  expect(invited).toContain('chờ khách nhận');
+  expect(invited).not.toContain('Đã đồng ý');
+});
+
+test('another home can be booked on the spot', () => {
+  const chosen = new Set(['not-suitable']);
+  const screen = (fields) => CUSTOMER_TYPES.renter.visit(stateWith({ isAfterVisit: true, chosen, ...fields }));
+  expect(screen({})).toContain('data-expand="match-0"');
+  expect(screen({ open: new Set(['match-0']) })).toContain('data-match-time="1"');
+  expect(screen({ matchTimes: new Map([[0, 1]]) })).toContain('Đã đặt: Chủ nhật, 17:00, 03/01');
+});
+
+test('a renter who wants the home is led to signing', () => {
+  const contract = (...chosen) => CUSTOMER_TYPES.renter.papers(stateWith({ isAfterVisit: true, chosen: new Set(chosen) }));
+  expect(contract()).toContain('Chị chưa cần đóng tiền');
+  expect(contract('wants-home')).toContain('Chọn giờ ký hợp đồng');
+  expect(contract('wants-home', 'sign-1')).toContain('17:30');
+});
+
+test('every place says the same about getting the rent deposit back', () => {
+  const sentence = 'Trả nhà đúng hạn, hoặc báo trước 30 ngày, và nhà không hư hỏng thì được trả đủ cọc.';
+  const { home, papers, support } = CUSTOMER_TYPES.renter;
+  expect(home(stateWith({ open: new Set(['move-in-cost']) }))).toContain(sentence);
+  expect(papers(stateWith({ open: new Set(['paper-deposit']) }))).toContain(sentence);
+  expect(papers(stateWith({ open: new Set(['paper-contract']) }))).toContain(sentence);
+  expect(support(stateWith({ open: new Set(['question-leave']) }))).toContain(sentence);
 });

@@ -34,3 +34,20 @@ export const formatMoney = (millions) =>
   millions >= 1000
     ? `${(millions / 1000).toLocaleString('vi-VN', { maximumFractionDigits: 2 })} tỷ`
     : `${millions.toLocaleString('vi-VN', { maximumFractionDigits: 1 })} triệu`;
+
+/* People write a price in many ways: "3,45", "3 tỷ 4", "3450", "3.450 triệu". The answer is in million dong, or null when it is unclear
+   or too far from the asked price to be meant. */
+export function readOffer(text, askedPrice) {
+  const words = text.toLowerCase().replace(/\s+/g, ' ').trim();
+  const spoken = /^(\d+) ?tỷ ?(\d{1,2})$/.exec(words);
+  const plain = /^([\d.,]+) ?(tỷ|triệu|tr)?$/.exec(words);
+  let millions = null;
+  if (spoken) millions = Number(`${spoken[1]}.${spoken[2]}`) * 1000;
+  else if (plain) {
+    const number = Number(plain[1].replace(/\.(?=\d{3}\b)/g, '').replace(',', '.'));
+    millions = plain[2]?.startsWith('tr') || (!plain[2] && number >= 100) ? number : number * 1000;
+  }
+  if (!millions) return null;
+  const rounded = Math.round(millions / 10) * 10;
+  return rounded >= askedPrice * 0.5 && rounded <= askedPrice * 1.2 ? rounded : null;
+}
