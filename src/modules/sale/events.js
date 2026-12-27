@@ -374,7 +374,7 @@ document.getElementById('phone').addEventListener('click', function (e) {
           text = 'Khách nói “' + ((state.log.offer || '').trim() || 'chưa ghi giá') + '”, cần hỏi chủ nhà trong 30 phút';
         askedHome.history.push({ date: TODAY, who: CURRENT_AGENT, text: text + '.' });
         addToFeed(askedHome.id + ': ' + text, 'Sale ' + CURRENT_AGENT);
-        toast('Đã nhờ trưởng nhóm hỏi chủ nhà. Chưa nhận cọc.');
+        toast('Đã nhờ chủ công ty hỏi chủ nhà. Chưa nhận cọc.');
         return;
       case 'miss':
         state.log.miss = !state.log.miss;

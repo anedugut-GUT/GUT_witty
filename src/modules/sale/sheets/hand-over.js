@@ -35,7 +35,7 @@ function handoverSheet() {
       .join('') +
     '</div>';
   o +=
-    '<div class="sub">Khi khách ký: bạn một nửa, người nhận một nửa hoa hồng.</div><button class="btn y" data-act="confirmHandover">Gửi chủ công ty duyệt</button></div></div>';
+    '<div class="sub">Chuyển rồi mà khách ký: người nhận hưởng hết hoa hồng, bạn không có phần.</div><button class="btn y" data-act="confirmHandover">Gửi chủ công ty duyệt</button></div></div>';
   return o;
 }
 export { handoverSheet };
