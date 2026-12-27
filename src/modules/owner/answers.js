@@ -83,7 +83,7 @@ async function save(isApproved) {
   if (answers.isBusy) return;
   if (!draft.question.trim()) return toast('Ghi câu hỏi trước nhé');
   if (isApproved && !draft.answer.trim()) return toast('Ghi câu trả lời rồi mới duyệt được');
-  if (!(await callServer({ ...draft, isApproved }))) {
+  if (!(await callServer({ ...draft, basedOn: draft.changedAt, isApproved }))) {
     showNewer(draft);
     return answers.error && toast(answers.error);
   }
