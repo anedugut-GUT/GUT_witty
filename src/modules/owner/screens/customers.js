@@ -19,7 +19,7 @@ const customersScreen = () => {
   return `<div class="hero" style="padding-bottom:18px"><h1>Khách hàng</h1><p>${formatNumber(all.length)} khách trong sổ · dữ liệu mẫu giả định</p></div><div class="body">
  <div class="filters"><select data-list-filter="customerLine" aria-label="Lọc theo mảng"><option value="">Mọi mảng</option>${book.BUSINESS_LINES.map((d) => `<option value="${d.id}" ${ui.filters.customerLine === d.id ? 'selected' : ''}>${d.name}</option>`).join('')}</select></div>
  <div class="cd sos" style="border:none"><div style="font-size:14px">Chỗ rơi khách nhiều nhất</div><b style="font-size:17px">${p.counts[p.worst - 1] - p.counts[p.worst]} khách dừng trước bước ${SALE_STAGES[p.worst]}</b></div>
- ${overdue ? taskButton('chia', 'Nhắc sale gọi ' + overdue + ' khách quá hạn', 'Đã nhắc sale', 'Chủ công ty nhắc sale gọi ' + overdue + ' khách quá hạn', '').replace('data-task=', 'data-remind-all="1" data-task=') : ''}
+ ${overdue ? taskButton('chia', 'Nhắc sale gọi ' + overdue + ' khách trễ hẹn', 'Đã nhắc sale', 'Chủ công ty nhắc sale gọi ' + overdue + ' khách trễ hẹn', '').replace('data-task=', 'data-remind-all="1" data-task=') : ''}
  <div class="sec">Khách đi qua 6 bước</div><div class="cd">${p.html}<div class="lb" style="margin-top:6px">Bấm một bước để xem khách ở bước đó</div></div>
  <div class="sec">${ui.view.filter === null ? 'Khách cần gọi lại' : 'Đang ở bước ' + SALE_STAGES[ui.view.filter]} · ${list.length}</div>
  <div class="cd" style="padding:2px 12px">${

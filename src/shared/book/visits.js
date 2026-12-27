@@ -44,10 +44,17 @@ export function ownPress(entry) {
 /** A line that setViewing or answerOffer wrote. It has to go when the change itself could not be saved. */
 export const isAgentVisitLine = (entry) => entry.channel === 'Tự động' && AGENT_LINE.test(entry.note ?? '');
 
+/** Someone typed the number of this customer on the website. Nobody knows yet whether it was the customer. */
+const unproven = (entry) => (/^Web, chưa xác nhận: /.test(entry.note ?? '') ? entry.note.replace(/^Web, chưa xác nhận: c/, 'C') : '');
+export const pressText = (entry) => ownPress(entry) || unproven(entry);
+
+const isPressOf = (entry, who) =>
+  who === 'Chủ nhà' ? pressedBy(entry) === who : who ? pressText(entry) && pressedBy(entry) !== 'Chủ nhà' : pressText(entry);
+
 /** The newest press of each customer in the last days, newest first. who: "Khách" or "Chủ nhà", or both when left out. */
 export const recentPresses = (customers, who) =>
   customers
-    .map((customer) => ({ customer, entry: customer.hist.findLast((entry) => (who ? pressedBy(entry) === who : pressedBy(entry))) }))
+    .map((customer) => ({ customer, entry: customer.hist.findLast((entry) => isPressOf(entry, who)) }))
     .filter(({ entry }) => entry && (TODAY - entry.date) / 864e5 < RECENT_DAYS)
     .sort((a, b) => b.entry.date - a.entry.date);
 
@@ -161,6 +168,7 @@ export const visits = {
   openPapers,
   openTimesOf,
   ownPress,
+  pressText,
   pressedBy,
   recentHomePresses,
   recentPresses,

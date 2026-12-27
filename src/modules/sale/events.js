@@ -14,9 +14,11 @@ import {
   screenEl,
   stageOf,
 } from './state.js';
+import { redrawCustomerCards } from './screens/customers.js';
 import { tour, placeTour } from './tour.js';
 import { addToFeed, keepText, render, toast } from './view.js';
 import { pressLink } from './links.js';
+import { pressReminder } from './reminders.js';
 import { pressVisit } from './visits.js';
 import { inbox } from '../../shared/frame.js';
 import { homeGrid } from '../../shared/widgets/home-grid.js';
@@ -41,6 +43,13 @@ document.addEventListener('keydown', function (e) {
     state.visitForm = null;
     render();
   }
+});
+
+document.addEventListener('input', function (e) {
+  if (e.target.id !== 'customer-search') return;
+  state.query = e.target.value;
+  state.showAll = false;
+  redrawCustomerCards();
 });
 
 document.getElementById('phone').addEventListener('change', function (e) {
@@ -81,12 +90,16 @@ async function addPhotos(place, files) {
 
 document.getElementById('phone').addEventListener('click', function (e) {
   var t = e.target.closest(
-    '[data-open],[data-tab],[data-filter],[data-act],[data-pick],[data-channel],[data-mood],[data-signal],[data-to],[data-ease],[data-quick-reply],[data-home],[data-sale-home-line],[data-call],[data-log-home],[data-choice],[data-consent],[data-visit],[data-link]',
+    '[data-open],[data-tab],[data-filter],[data-act],[data-pick],[data-channel],[data-mood],[data-signal],[data-to],[data-ease],[data-quick-reply],[data-home],[data-sale-home-line],[data-call],[data-log-home],[data-choice],[data-consent],[data-visit],[data-link],[data-remind]',
   );
   if (!t) return;
   var d = t.dataset;
   keepText();
   if (d.act === 'closebg' && e.target !== t) return;
+  if (d.remind) {
+    pressReminder(d.remind);
+    return;
+  }
   if (d.link) {
     pressLink(d.link);
     return;
@@ -125,8 +138,10 @@ document.getElementById('phone').addEventListener('click', function (e) {
   else if (d.choice) {
     var pair = d.choice.split('|');
     state.homeForm[pair[0]] = pair[1];
-  } else if (d.filter) state.filter = d.filter;
-  else if (d.pick)
+  } else if (d.filter) {
+    state.filter = d.filter;
+    state.showAll = false;
+  } else if (d.pick)
     ((state.log.id = d.pick),
       (state.log.signals = []),
       (state.log.homeId = state.log.homeSeen = (book.findCustomer(d.pick) || {}).homeId || ''));
@@ -403,6 +418,12 @@ document.getElementById('phone').addEventListener('click', function (e) {
           toast(problem || 'Đã bỏ ảnh');
         });
         return;
+      case 'allCustomers':
+        state.showAll = !state.showAll;
+        break;
+      case 'allHomes':
+        state.log.showAllHomes = true;
+        break;
       case 'samplePhotos':
         state.homeForm.photos.push({ url: '' }, { url: '' }, { url: '' }, { url: '' });
         break;

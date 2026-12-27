@@ -20,18 +20,18 @@ const openTarget = () =>
   state.current ? linkTarget(book.findCustomer(state.current), false) : linkTarget(book.findHome(state.homeId), true);
 
 /** Hands the message to Zalo or another app, or copies it. */
-async function pass(text) {
+export async function pass(text, copied = 'Đã chép tin kèm link. Dán vào Zalo của khách') {
   if (navigator.share) {
     try {
       await navigator.share({ text });
-      return 'Đã chuyển link sang ứng dụng bạn chọn';
+      return 'Đã chuyển tin sang ứng dụng bạn chọn';
     } catch (error) {
       if (error.name === 'AbortError') return 'Chưa gửi. Bấm lại nếu muốn gửi';
     }
   }
   try {
     await navigator.clipboard.writeText(text);
-    return 'Đã chép tin kèm link. Dán vào Zalo của khách';
+    return copied;
   } catch {
     return ''; // shown on screen instead, to be copied by hand
   }

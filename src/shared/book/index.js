@@ -85,7 +85,7 @@ import {
   phaseName,
   signalName,
 } from './steps.js';
-import { requests, wantsNoContact } from './requests.js';
+import { requests, wantsDeletion, wantsNoContact } from './requests.js';
 import { visits } from './visits.js';
 
 /* Every screen reads the book through this one object. */
@@ -149,6 +149,7 @@ export const sharedBook = {
   quietDays: quietDays,
   isOverdue: isOverdue,
   wantsNoContact: wantsNoContact,
+  askedToDelete: wantsDeletion,
   justReceived: justReceived,
   needsNewAgent: needsNewAgent,
   signalDate: signalDate,

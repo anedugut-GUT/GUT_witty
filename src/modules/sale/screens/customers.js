@@ -1,4 +1,6 @@
 import { stageBar, escapeHtml, moodFace, formatDay, icon, channelIcon, moodChart } from '../format.js';
+import { findCustomers } from '../find-customers.js';
+import { remindersCard } from '../reminders.js';
 import { homeStepChip } from './homes.js';
 import {
   book,
@@ -22,6 +24,68 @@ import { inbox } from '../../../shared/frame.js';
 import { houseDrawing } from '../../../shared/widgets/house.js';
 import { FAIL_ICON, PASS_ICON } from '../../../shared/widgets/potential.js';
 
+var SHOWN_AT_FIRST = 8;
+
+/* Drawn on its own while someone types, so the search box keeps its place. */
+function customerCards(list) {
+  var found = findCustomers(list, state.query),
+    o = '';
+  if (!list.length) return '<div class="sub" style="text-align:center;padding:12px">Chưa có khách nào ở đây.</div>';
+  if (!found.length)
+    return '<div role="status" class="sub" style="text-align:center;padding:12px">Không có khách nào của bạn khớp. Thử gõ ít chữ hơn.</div>';
+  if (state.query) o += '<div role="status" class="sub">Thấy ' + found.length + ' khách</div>';
+  found.slice(0, state.showAll ? found.length : SHOWN_AT_FIRST).forEach(function (c) {
+    var h = warmth(c);
+    o +=
+      '<button data-open="' +
+      c.id +
+      '" class="card" style="text-align:left;padding:14px;display:flex;flex-direction:column;gap:9px;width:100%">' +
+      '<span class="row"><span style="flex:1 1 auto;min-width:0"><span style="display:block;font-weight:800;font-size:16px">' +
+      escapeHtml(c.name) +
+      '</span><span class="sub">' +
+      (c.carer === CURRENT_AGENT ? 'Bạn' : escapeHtml(c.carer)) +
+      ' đang chăm</span></span><span class="chip ' +
+      h[1] +
+      '">' +
+      escapeHtml(h[0]) +
+      '</span></span>' +
+      stageBar(stageOf(c), false, c) +
+      '<span class="row" style="gap:8px">' +
+      (blockerOf(c) && blockerOf(c).kind !== 'forgotten'
+        ? '<span class="chip" style="background:' +
+          BLOCKER_COLORS[blockerOf(c).kind][0] +
+          ';color:' +
+          BLOCKER_COLORS[blockerOf(c).kind][1] +
+          '">' +
+          blockerOf(c).text +
+          '</span>'
+        : '') +
+      '<span style="font-size:14px;color:#2C3A5E">' +
+      escapeHtml(nextTask(c).text) +
+      '</span></span></button>';
+  });
+  if (found.length > SHOWN_AT_FIRST)
+    o +=
+      '<button class="btn w" data-act="allCustomers">' +
+      (state.showAll ? 'Thu gọn' : 'Xem thêm ' + (found.length - SHOWN_AT_FIRST) + ' khách') +
+      '</button>';
+  return o;
+}
+
+function redrawCustomerCards() {
+  var box = document.getElementById('customer-list');
+  if (box) box.innerHTML = customerCards(customersShown());
+}
+
+/* The customers behind the chosen tab: mine who are still looking, or mine who signed */
+function customersShown() {
+  return CUSTOMERS.filter(function (c) {
+    return c.carer === CURRENT_AGENT && (state.filter === 'bought') === stageOf(c) >= 5;
+  }).sort(function (a, b) {
+    return priority(a) - priority(b);
+  });
+}
+
 /* My customers */
 function customerListScreen() {
   var list = CUSTOMERS.slice().sort(function (a, b) {
@@ -36,7 +100,7 @@ function customerListScreen() {
     bought = list.filter(function (c) {
       return c.carer === CURRENT_AGENT && stageOf(c) >= 5;
     });
-  var show = state.filter === 'mine' ? mine : state.filter === 'others' ? others : bought;
+  var show = customersShown();
   // A customer who signed long ago can still ask to be deleted.
   var urgent = mine
     .concat(bought.filter(book.requests.hasOpenRequest))
@@ -107,7 +171,7 @@ function customerListScreen() {
       '<div id="note-input" class="advice" style="gap:2px"><span class="t">Điều cần nhớ tuần này</span><span class="m" style="font-size:15px">' +
       escapeHtml(oldAgent[0].text) +
       '</span></div>';
-  o += ownPressesCard(mine);
+  o += remindersCard(mine) + ownPressesCard(mine);
   if (urgent.length) {
     o += '<div id="today" class="card" style="padding:14px 16px 6px"><b style="font-size:18px">Làm trước hôm nay</b>';
     urgent.forEach(function (c, i) {
@@ -168,39 +232,12 @@ function customerListScreen() {
       '</div>';
     return o;
   }
-  if (!show.length) o += '<div class="sub" style="text-align:center;padding:12px">Chưa có khách nào ở đây.</div>';
-  var hiddenCount = show.length - 8;
-  show.slice(0, 8).forEach(function (c) {
-    var h = warmth(c);
+  if (show.length)
     o +=
-      '<button data-open="' +
-      c.id +
-      '" class="card" style="text-align:left;padding:14px;display:flex;flex-direction:column;gap:9px;width:100%">' +
-      '<span class="row"><span style="flex:1 1 auto;min-width:0"><span style="display:block;font-weight:800;font-size:16px">' +
-      escapeHtml(c.name) +
-      '</span><span class="sub">' +
-      (c.carer === CURRENT_AGENT ? 'Bạn' : escapeHtml(c.carer)) +
-      ' đang chăm</span></span><span class="chip ' +
-      h[1] +
-      '">' +
-      escapeHtml(h[0]) +
-      '</span></span>' +
-      stageBar(stageOf(c), false, c) +
-      '<span class="row" style="gap:8px">' +
-      (blockerOf(c) && blockerOf(c).kind !== 'forgotten'
-        ? '<span class="chip" style="background:' +
-          BLOCKER_COLORS[blockerOf(c).kind][0] +
-          ';color:' +
-          BLOCKER_COLORS[blockerOf(c).kind][1] +
-          '">' +
-          blockerOf(c).text +
-          '</span>'
-        : '') +
-      '<span style="font-size:14px;color:#2C3A5E">' +
-      escapeHtml(nextTask(c).text) +
-      '</span></span></button>';
-  });
-  if (hiddenCount > 0) o += '<div class="sub" style="text-align:center;padding:6px">Và ' + hiddenCount + ' khách nữa. </div>';
+      '<input id="customer-search" class="grid-search" type="search" aria-label="Tìm khách của tôi" placeholder="Tìm tên, số điện thoại, căn nhà" value="' +
+      escapeHtml(state.query) +
+      '">';
+  o += '<div id="customer-list" style="display:flex;flex-direction:column;gap:12px">' + customerCards(show) + '</div>';
   o += '<button class="btn w" data-tab="overview">' + icon('chart', 20) + 'Xem cả sổ</button>';
   return o;
 }
@@ -471,4 +508,4 @@ function infoBox(n, t, bg, fg) {
     '</div></div>'
   );
 }
-export { infoBox, stageAtEntry, customerScreen, customerListScreen };
+export { infoBox, stageAtEntry, customerScreen, customerListScreen, redrawCustomerCards };
