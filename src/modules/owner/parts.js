@@ -73,7 +73,7 @@ const funnel = (list, sel) => {
     worst: w,
     html: SALE_STAGES.map(
       (s, i) =>
-        `<button class="fb ${sel === i ? 'sel' : ''}" data-funnel="${i}"><span style="width:62px">${stageNames[i]}</span><span class="track"><span class="fill" style="display:block;width:${Math.max((v[i] / (v[0] || 1)) * 100, 2)}%;background:${i === w ? '#b42318' : '#C9A54A'}"></span></span><span style="width:36px;text-align:right">${formatNumber(v[i])}</span></button>`,
+        `<button class="fb ${sel === i ? 'sel' : ''}" data-funnel="${i}"><span style="width:62px">${stageNames[i]}</span><span class="track"><span class="fill" style="display:block;width:${Math.max((v[i] / (v[0] || 1)) * 100, 2)}%;background:${i === w ? 'var(--red)' : 'var(--good)'}"></span></span><span style="width:36px;text-align:right">${formatNumber(v[i])}</span></button>`,
     ).join(''),
   };
 };
