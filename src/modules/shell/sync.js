@@ -443,7 +443,7 @@ function keepOwnPresses(mine, before, saved) {
     return false;
   }
   if ([HOME_ID_CELL, ...visitCells].every((i) => saved.cells[i] === before[i])) return false;
-  const isMineLost = visitCells.some((i) => mine.cells[i] !== before[i]);
+  const isMineLost = visitCells.some((i) => mine.cells[i] !== before[i] && mine.cells[i] !== saved.cells[i]);
   for (const i of visitCells) mine.cells[i] = before[i];
   return isMineLost;
 }
@@ -459,7 +459,14 @@ function mergeRow(mine, saved) {
     const field = mine.table === 'homes' ? HOME_FIELDS[i] : '';
     if (field === 'history') {
       const lines = (text) => String(text).split('\n').filter(Boolean);
-      saved.cells[i] = [...lines(saved.cells[i]), ...lines(cell).slice(lines(before[i]).length)].join('\n');
+      const known = lines(before[i]).length;
+      const theirs = lines(saved.cells[i]).slice(known); // also mine, when they were saved but the answer got lost
+      saved.cells[i] = [
+        ...lines(saved.cells[i]),
+        ...lines(cell)
+          .slice(known)
+          .filter((line) => !theirs.includes(line)),
+      ].join('\n');
       return;
     }
     if (field === 'openTimes') {
@@ -469,6 +476,8 @@ function mergeRow(mine, saved) {
       saved.cells[i] = [...new Set([...kept, ...mineNow.filter((moment) => !mineBefore.includes(moment))])].sort().join(', ');
       return;
     }
+    // Someone found out about a mortgage while this page was older. That stops deposits, so it always stands.
+    if (field === 'mortgage' && saved.cells[i] === 'Đang thế chấp' && before[i] !== saved.cells[i]) return;
     if (field === 'step') {
       const line = keyOf(LINE_NAMES, mine.cells[HOME_FIELDS.indexOf('line')]);
       if (homeStepNumber(line, cell) < homeStepNumber(line, saved.cells[i])) return;
@@ -478,14 +487,22 @@ function mergeRow(mine, saved) {
   return isMineLost;
 }
 
-/** Returns the customers whose viewing or offer changed on their own screen at the same moment, so mine was left out. */
-function mergeRows(mine, answer) {
+/** Returns the customers whose viewing or offer changed on their own screen at the same moment, so mine was left out.
+    refusedId: a customer whose viewing the server refused. It is left out in the same way, and the rest is still saved. */
+function mergeRows(mine, answer, refusedId) {
   const lost = new Set();
   for (const change of mine) {
+    if (change.table === 'customers' && change.cells[0] === refusedId) {
+      const before = savedRows[rowKey('customers', refusedId)];
+      for (const i of visitCells) change.cells[i] = before ? before[i] : '';
+      lost.add(refusedId);
+    }
     const saved = answer[change.table].find((row) => row.cells[0] === change.cells[0]);
     if (change.undo) {
       if (saved) saved.version = UNDONE;
-    } else if (change.table === 'care' || !saved) answer[change.table].push({ cells: change.cells, version: 0 });
+    } else if (!saved) answer[change.table].push({ cells: change.cells, version: 0 });
+    else if (change.table === 'care')
+      continue; // saved before, only the answer got lost
     else if (mergeRow(change, saved)) lost.add(change.cells[0]);
   }
   // The history must not say that something was agreed when it was left out.
@@ -498,11 +515,11 @@ function mergeRows(mine, answer) {
 }
 
 /** Shows the merged book. My rows are compared with what the server holds now, so the next round sends what is still different. */
-function applyMerged(answer, mine) {
+function applyMerged(answer, mine, refusedId) {
   const cellsByRow = () =>
     Object.fromEntries(EDITABLE_TABLES.flatMap((table) => answer[table].map(({ cells }) => [rowKey(table, cells[0]), cells.slice()])));
   const onServer = cellsByRow();
-  const lost = mergeRows(mine, answer);
+  const lost = mergeRows(mine, answer, refusedId);
   const merged = cellsByRow();
   const mergedVersions = Object.fromEntries(
     EDITABLE_TABLES.flatMap((table) => answer[table].map(({ cells, version }) => [rowKey(table, cells[0]), version])),
@@ -517,6 +534,7 @@ function applyMerged(answer, mine) {
   }
   versions = mergedVersions;
   redrawFrames();
+  if (refusedId) return;
   const names = book.CUSTOMERS.filter(({ id }) => lost.has(id)).map(({ name }) => name);
   if (names.length) showBlocked(`${names.join(', ')} vừa bấm trên màn của họ cùng lúc với bạn. Xem lại rồi làm lại nhé.`);
 }
@@ -635,6 +653,9 @@ async function save() {
       showStatus('Đã lưu · ' + clockText(), 'saved');
     } else if (answer.outdated) {
       applyMerged(answer.data, changedRows());
+    } else if (answer.blocked && answer.viewingOf) {
+      applyMerged(answer.data, changedRows(), answer.viewingOf);
+      showBlocked(answer.error);
     } else if (answer.blocked && answer.data) {
       showBook(answer.data);
       redrawFrames();
