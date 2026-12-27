@@ -61,7 +61,8 @@ export function customerVisitCard(customer) {
   if (!customer.homeId) return '';
   const viewing = customer.viewingAt ? `${visits.formatMoment(customer.viewingAt)} · ${customer.viewingState || 'Chờ khách trả lời'}` : '';
   const canAct = customer.carer === CURRENT_AGENT && visits.isOnOffer(book.findHome(customer.homeId), customer);
+  const clash = visits.clashOf(customer);
   return `<div id="customer-visit" class="card visit-card"><h2>Lịch xem và mức giá</h2>
-  ${line('Lịch xem', viewing)}${line('Khách nói sau khi xem', customer.opinion)}${offerPart(customer, canAct)}
+  ${line('Lịch xem', viewing)}${clash ? `<p class="visit-clash"><b>Trùng giờ.</b> ${escapeHtml(clash.name)} cũng xem lúc ${visits.formatMoment(clash.viewingAt)}. Đổi giờ một người.</p>` : ''}${line('Khách nói sau khi xem', customer.opinion)}${offerPart(customer, canAct)}
   ${canAct ? press('editViewing', customer.viewingAt ? 'Đổi giờ xem' : 'Hẹn giờ xem') : ''}</div>`;
 }

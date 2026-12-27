@@ -436,6 +436,13 @@ textarea {
   font-size: 16px;
   line-height: 1.45;
 }
+/* Two viewings of one agent at the same hour */
+.visit-clash {
+  color: #7a1f1f;
+  background: #fdecea;
+  border-radius: 12px;
+  padding: 10px 12px;
+}
 .visit-line {
   display: flex;
   flex-wrap: wrap;
