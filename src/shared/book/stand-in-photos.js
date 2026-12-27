@@ -57,3 +57,11 @@ export function standInPhoto(home, place) {
   const number = +(/\d+$/.exec(home.id) ?? [0])[0];
   return photos[number % photos.length];
 }
+
+const PLACE_NAMES = ['Mặt tiền', 'Phòng khách', 'Phòng ngủ', 'Nhà vệ sinh'];
+/** All four of a home, with who took them: { address, name, credit, page }. The same ones for the customer and the agent. */
+export const standInPictures = ({ id, rooms }) =>
+  PLACE_NAMES.map((name, index) => {
+    const { url, author, page } = standInPhoto({ id, rooms, line: String(id).slice(0, 2) }, index);
+    return { address: url, name, credit: author ? `${author}, Flickr, CC BY 2.0` : 'Pexels', page };
+  });

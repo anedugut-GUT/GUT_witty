@@ -1,5 +1,5 @@
 /* What someone new sees: two screens in the same phone as every other customer, with one bar at the bottom. */
-import './start.css';
+import '../customer/look.css';
 import { icon } from '../customer/icons.js';
 
 const SCREENS = [
