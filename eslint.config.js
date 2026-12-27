@@ -2,7 +2,7 @@ import js from '@eslint/js';
 import globals from 'globals';
 
 export default [
-  { ignores: ['dist'] },
+  { ignores: ['dist', '.wrangler'] },
   js.configs.recommended,
   { files: ['scripts/**'], languageOptions: { globals: globals.node } },
   {

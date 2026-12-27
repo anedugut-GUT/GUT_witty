@@ -4,6 +4,7 @@ import {
   book,
   CUSTOMERS,
   CURRENT_AGENT,
+  colleagues,
   state,
   TODAY,
   currentCustomer,
@@ -139,19 +140,21 @@ document.getElementById('phone').addEventListener('click', function (e) {
           previousAgents: [],
           phone: phoneDigits,
           name: state.add.name.trim(),
-          from: 'Minh tự tìm',
+          from: CURRENT_AGENT + ' tự tìm',
           carer: CURRENT_AGENT,
           consent: { channel: state.add.consentChannel, date: TODAY },
           story: 'Khách mới, chưa nói chuyện lần nào.',
           when: '',
           loan: '',
-          hist: [{ date: TODAY, who: 'Hệ thống', channel: 'Tự động', said: '', mood: 0, signals: [], note: 'Minh thêm vào sổ' }],
+          hist: [
+            { date: TODAY, who: 'Hệ thống', channel: 'Tự động', said: '', mood: 0, signals: [], note: CURRENT_AGENT + ' thêm vào sổ' },
+          ],
         };
         CUSTOMERS.push(newCustomer);
         state.add = null;
         state.current = newCustomer.id;
         screenEl.scrollTop = 0;
-        addToFeed('Minh thêm khách mới ' + newCustomer.name, 'Sale Minh');
+        addToFeed(CURRENT_AGENT + ' thêm khách mới ' + newCustomer.name, 'Sale ' + CURRENT_AGENT);
         toast('Đã thêm. Khách này ghi tên bạn chăm.');
         return;
       case 'requestCustomer':
@@ -160,16 +163,16 @@ document.getElementById('phone').addEventListener('click', function (e) {
         inbox.lead.push({
           by: CURRENT_AGENT,
           requested: wanted.id,
-          text: wanted.name + ' do ' + wanted.carer + ' đang chăm. Minh xin nhận khách này.',
+          text: wanted.name + ' do ' + wanted.carer + ' đang chăm. ' + CURRENT_AGENT + ' xin nhận khách này.',
         });
-        addToFeed('Minh xin nhận ' + wanted.name + ' từ ' + wanted.carer, 'Sale Minh');
+        addToFeed(CURRENT_AGENT + ' xin nhận ' + wanted.name + ' từ ' + wanted.carer, 'Sale ' + CURRENT_AGENT);
         toast('Đã báo chủ công ty');
         return;
       case 'seen':
         inbox.sale.forEach(function (x) {
           if (x.to === CURRENT_AGENT && !x.seen) {
             x.seen = true;
-            addToFeed('Minh đã đọc: ' + x.text, 'Sale Minh');
+            addToFeed(CURRENT_AGENT + ' đã đọc: ' + x.text, 'Sale ' + CURRENT_AGENT);
           }
         });
         toast('Chủ công ty biết bạn đã đọc rồi');
@@ -183,7 +186,7 @@ document.getElementById('phone').addEventListener('click', function (e) {
         var calledCustomer = currentCustomer();
         book.viewPhone(calledCustomer, CURRENT_AGENT);
         state.shownPhone = calledCustomer.id;
-        addToFeed(CURRENT_AGENT + ' xem số ' + calledCustomer.name + ' để gọi', 'Sale Minh');
+        addToFeed(CURRENT_AGENT + ' xem số ' + calledCustomer.name + ' để gọi', 'Sale ' + CURRENT_AGENT);
         toast('Bản mẫu: gọi ' + calledCustomer.phone + '. Sổ đã ghi ai xem số.');
         render();
         return;
@@ -447,7 +450,7 @@ document.getElementById('phone').addEventListener('click', function (e) {
           history: [{ date: TODAY, who: CURRENT_AGENT, text: 'Ghi căn tại nhà, đủ 5 thông tin' }],
         };
         book.HOMES.push(newHome);
-        addToFeed(CURRENT_AGENT + ' ghi căn mới tại nhà: ' + homeName, 'Sale Minh');
+        addToFeed(CURRENT_AGENT + ' ghi căn mới tại nhà: ' + homeName, 'Sale ' + CURRENT_AGENT);
         if (form.fromCareLog && state.log) {
           state.log.homeId = homeId;
           state.homeForm = null;
@@ -463,8 +466,8 @@ document.getElementById('phone').addEventListener('click', function (e) {
       case 'sendForCheck':
         var checkedHome = book.findHome(state.homeId);
         book.advanceHome(checkedHome, 1, CURRENT_AGENT, 'Gửi chủ công ty kiểm giấy tờ');
-        inbox.lead.push({ by: CURRENT_AGENT, text: 'Minh nhờ kiểm giấy tờ căn ' + checkedHome.name + '.' });
-        addToFeed(CURRENT_AGENT + ' gửi kiểm giấy tờ: ' + checkedHome.name, 'Sale Minh');
+        inbox.lead.push({ by: CURRENT_AGENT, text: CURRENT_AGENT + ' nhờ kiểm giấy tờ căn ' + checkedHome.name + '.' });
+        addToFeed(CURRENT_AGENT + ' gửi kiểm giấy tờ: ' + checkedHome.name, 'Sale ' + CURRENT_AGENT);
         toast('Đã gửi chủ công ty kiểm giấy tờ');
         return;
       case 'closeHome':
@@ -479,11 +482,7 @@ document.getElementById('phone').addEventListener('click', function (e) {
         break;
       case 'confirmHandover':
         var c = book.findCustomer(state.current),
-          to =
-            state.to ||
-            ['Lan', 'Phát', 'Minh'].filter(function (n) {
-              return n !== c.carer;
-            })[0];
+          to = state.to || colleagues(c.carer)[0];
         inbox.lead.push({ by: CURRENT_AGENT, transfer: c.id, to: to, text: CURRENT_AGENT + ' xin chuyển ' + c.name + ' cho ' + to + '.' });
         addToFeed(CURRENT_AGENT + ' xin chuyển ' + c.name + ' cho ' + to, 'Sale ' + CURRENT_AGENT);
         state.hand = false;
@@ -553,7 +552,8 @@ document.getElementById('phone').addEventListener('click', function (e) {
           }
           customer.price = customer.line === 'MB' ? price : price / 1000;
         }
-        if (customer.story === 'Khách mới, chưa nói chuyện lần nào.') customer.story = 'Vào sổ hôm nay, Minh đã nói chuyện.';
+        if (customer.story === 'Khách mới, chưa nói chuyện lần nào.')
+          customer.story = 'Vào sổ hôm nay, ' + CURRENT_AGENT + ' đã nói chuyện.';
         var before = book.stageName(customer, stageOf(customer)),
           oldScore = book.potentialScore(CURRENT_AGENT);
         customer.hist.push({

@@ -1,5 +1,5 @@
 import { escapeHtml } from '../format.js';
-import { CUSTOMERS, state } from '../state.js';
+import { CUSTOMERS, colleagues, state } from '../state.js';
 
 /* Ask to hand a customer to another agent */
 function handoverSheet() {
@@ -27,11 +27,8 @@ function handoverSheet() {
       : '<li>Chưa ai ghi lời khách. Người nhận gọi hỏi lại từ đầu.</li>') +
     '</ul></div>';
   o +=
-    '<div class="lbl">Đề nghị giao cho</div><div class="seg">' +
-    ['Lan', 'Phát', 'Minh']
-      .filter(function (n) {
-        return n !== c.carer;
-      })
+    '<div class="lbl">Đề nghị giao cho</div><div class="seg" style="flex-wrap:wrap">' +
+    colleagues(c.carer)
       .map(function (n, i) {
         return '<button data-to="' + n + '" class="' + (state.to === n || (!state.to && i === 0) ? 'on' : '') + '">' + n + '</button>';
       })

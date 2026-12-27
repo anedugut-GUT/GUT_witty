@@ -1,6 +1,8 @@
 {
   "name": "bat-dong-san",
   "account_id": "bcc5047e7a8082a4b8d31545b4fa10d0",
+  "main": "worker/index.js",
   "compatibility_date": "2026-12-01",
-  "assets": { "directory": "./dist" }
+  "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": ["/staff/*"] },
+  "services": [{ "binding": "BOOK", "service": "so-khach-chung-api" }]
 }

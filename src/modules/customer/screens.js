@@ -84,7 +84,7 @@ const privacyQuestion = (carer) => ({
   id: 'question-privacy',
   iconName: 'eye',
   title: 'Ai thấy số điện thoại của tôi?',
-  body: `Chỉ ${carer} và chủ công ty. Mỗi lần xem số đều được ghi lại.`,
+  body: `Khi chạy thật: chỉ ${carer} và chủ công ty, mỗi lần xem số đều được ghi lại. <a href="/privacy" target="_top">Đọc chính sách dữ liệu</a>`,
 });
 const questionScreen = (state, carer, questions) =>
   `<div class="card raised">${answer('Có trả lời ngay', 'Bấm vào câu hỏi, không cần chờ ai.')}</div>
