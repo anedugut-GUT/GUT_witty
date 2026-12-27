@@ -1,14 +1,25 @@
 /* The screens of one real customer, renter or home owner. `view` is what the server sent for this link, already escaped.
    Nothing about money, papers or free times is worked out here: the server decides, this file only shows.
    What nobody has written down is shown as "Chưa có thông tin này". */
-import { answer, bill, chips, expandableList, facts, journey, loanCalculator, photo, status } from './parts.js';
+import {
+  BUYING_STEPS,
+  RENTING_STEPS,
+  answer,
+  bill,
+  chips,
+  expandableList,
+  facts,
+  journey,
+  loanCalculator,
+  photo,
+  status,
+} from './parts.js';
 import { formatMoney } from './rules.js';
 import { addDays, dayOf, formatDate, formatMoment, formatTime, formatWeekday } from './moments.js';
 import { icon } from './icons.js';
 
+const lowerFirst = (text) => String(text).charAt(0).toLowerCase() + String(text).slice(1);
 const NOTHING_YET = 'Chưa có thông tin này';
-const BUYING_STEPS = ['Trao đổi nhu cầu', 'Hẹn xem nhà', 'Xem nhà', 'Đặt cọc', 'Ký giấy tờ', 'Nhận nhà'];
-const RENTING_STEPS = ['Trao đổi nhu cầu', 'Hẹn xem', 'Xem nhà', 'Đặt cọc, ký hợp đồng', 'Nhận nhà'];
 const BUYING_POSITIONS = { before: 1, viewed: 2, deposited: 3, signed: 4, movedIn: 5 };
 const RENTING_POSITIONS = { before: 1, viewed: 2, deposited: 3, signed: 3, movedIn: 4 };
 const OFFER_TIMES = ['09:00', '10:30', '15:00', '17:30'];
@@ -27,11 +38,15 @@ const second = (id, text, data) => actionButton('second-button', id, text, data)
 const quiet = (id, text, data) => actionButton('quiet-button', id, text, data);
 const raised = (content, id = 'visit') => `<div class="card raised" id="${id}">${content}</div>`;
 
-/** A step that cannot be taken back with one tap asks once more, in the same place. */
+/** The second question before a step that cannot be taken back with one tap. */
+const sureBox = (id, question, yes, data) =>
+  `<div class="sure" role="group" aria-label="${question}"><p>${question}</p>${second(`${id}-yes`, yes, data)}${quiet(id, 'Thôi, giữ nguyên', { ask: id })}</div>`;
 const askTwice = (state, id, text, question, yes, data) =>
-  state.open.has(id)
-    ? `<div class="sure" role="group" aria-label="${question}"><p>${question}</p>${second(`${id}-yes`, yes, data)}${quiet(id, 'Thôi, giữ nguyên', { expand: id })}</div>`
-    : quiet(id, text, { expand: id });
+  state.asking === id ? sureBox(id, question, yes, data) : quiet(id, text, { ask: id });
+
+/** What the open questions are about. When this changes, a question that was open is about something else and must close. */
+export const listDecisions = ({ home, viewing, offer, viewings, offers }) =>
+  JSON.stringify([home?.id, home?.price, viewing, offer, viewings, offers]);
 
 const isRenter = (view) => view.role === 'renter';
 const priceText = (view, price) => (price ? `${formatMoney(price)}${isRental(view) ? ' một tháng' : ''}` : NOTHING_YET);
@@ -54,13 +69,22 @@ const customerJourney = (state, view) =>
 
 const homeLine = (view, home) => [home.name, home.area ? `${home.area} m²` : ''].filter(Boolean).join(', ') || priceText(view, home.price);
 
-function otherHomes(view) {
+function otherHomes(state, view) {
   if (!view.otherHomes.length) return '<p class="soft">Hiện chưa có căn nào khác gần mức giá này. Có căn mới là hiện ngay ở đây.</p>';
+  const isLosing =
+    (view.viewing && !view.viewing.isPast && view.viewing.state === 'agreed') ||
+    ['waiting', 'accepted', 'countered'].includes(view.offer?.state);
+  const choose = (home, index) => {
+    const data = { action: 'chooseHome', 'next-home': home.id };
+    const id = `choose-home-${index}`;
+    if (!isLosing) return second(id, 'Xem căn này', data);
+    return askTwice(state, id, 'Xem căn này', 'Chuyển sang căn này? Lịch xem và mức giá của căn cũ sẽ hủy.', 'Chuyển căn', data);
+  };
   return `<h3>Căn khác còn trống</h3>${view.otherHomes
     .map(
       (home, index) =>
         `<div class="card other-home"><b>${priceText(view, home.price)}</b><span class="soft">${homeLine(view, home)}${home.rooms ? `, ${home.rooms} phòng` : ''}</span>
-        ${second(`choose-home-${index}`, 'Xem căn này', { action: 'chooseHome', 'next-home': home.id })}</div>`,
+        ${choose(home, index)}</div>`,
     )
     .join('')}`;
 }
@@ -72,16 +96,15 @@ const visitDetails = (view) => {
   return `<p class="place">${icon('pin', 22)}<span>${formatDate(view.viewing.at)} · ${place ? `Gặp ở ${lowerFirst(place)}` : 'Chưa có chỗ gặp, có là hiện ở đây'}</span></p>
   ${view.agent ? `<p class="place">${icon('eye', 22)}<span>${view.agent} dẫn bạn đi xem</span></p>` : ''}`;
 };
-const lowerFirst = (text) => text.charAt(0).toLowerCase() + text.slice(1);
 
 function timePicker(view, title) {
-  if (!view.freeTimes.length) return `<p class="soft">Chưa có giờ trống nào. Chủ nhà mở giờ là hiện ngay ở đây.</p>`;
+  if (!view.freeTimes.length)
+    return `<p class="soft">${view.whyNoTimes || 'Chưa có giờ trống nào. Chủ nhà mở giờ là hiện ngay ở đây.'}</p>`;
   return `<p class="picker-title">${title}</p>${timeChips(view.freeTimes, 'time')}`;
 }
 
 function visitBefore(state, view) {
   const { viewing } = view;
-  const isAhead = viewing && !viewing.isPast;
   if (!viewing || (viewing.isPast && viewing.state !== 'agreed')) {
     const text = view.freeTimes.length ? 'Chọn giờ xem nhà' : 'Chưa có giờ xem nhà';
     return raised(
@@ -99,15 +122,18 @@ function visitBefore(state, view) {
     return raised(
       answer('Đã hủy lịch xem', `Giờ cũ: ${formatMoment(viewing.at)}, ${formatDate(viewing.at)}. Muốn xem lại thì chọn giờ mới.`) +
         timePicker(view, 'Bấm một giờ, có hiệu lực ngay') +
-        (isAhead ? quiet('take-back', 'Đặt lại giờ cũ', { action: 'bookViewing', at: viewing.at }) : ''),
+        (view.whyNoTimes ? '' : quiet('take-back', 'Đặt lại giờ cũ', { action: 'bookViewing', at: viewing.at })),
     );
   const isAgreed = viewing.state === 'agreed';
-  const isPicking = state.open.has('other-time');
+  const isPicking = state.asking === 'other-time';
   const others = { ...view, freeTimes: view.freeTimes.filter((moment) => moment !== viewing.at) };
+  const accept = view.whyNoTimes
+    ? `<p class="soft">${view.whyNoTimes}</p>`
+    : main('accept', 'Tôi sẽ tới', { action: 'bookViewing', at: viewing.at });
   return raised(
     `${isAgreed ? status('done', 'Đã xác nhận') : status('waiting', 'Đang chờ bạn trả lời')}<h2>${formatMoment(viewing.at)}</h2>${visitDetails(view)}
-    ${isPicking ? timePicker(others, 'Chọn giờ khác, có hiệu lực ngay') : isAgreed ? '' : main('accept', 'Tôi sẽ tới', { action: 'bookViewing', at: viewing.at })}
-    ${quiet('other-time', isPicking ? 'Không đổi nữa' : 'Đổi giờ khác', { expand: 'other-time' })}
+    ${isPicking ? timePicker(others, 'Chọn giờ khác, có hiệu lực ngay') : isAgreed ? '' : accept}
+    ${quiet('other-time', isPicking ? 'Không đổi nữa' : 'Đổi giờ khác', { ask: 'other-time' })}
     ${isPicking ? '' : askTwice(state, 'cancel', 'Hủy lịch xem', 'Hủy lịch này? Giờ của bạn sẽ mở cho người khác.', 'Hủy lịch xem', { action: 'cancelViewing', at: viewing.at })}`,
   );
 }
@@ -147,7 +173,7 @@ function visitAfter(state, view) {
         choice('not-suitable', 'notSuitable', 'Không hợp, tìm căn khác'),
     ) +
     again +
-    (view.opinion === 'notSuitable' ? otherHomes(view) : '')
+    (view.opinion === 'notSuitable' ? otherHomes(state, view) : '')
   );
 }
 
@@ -155,7 +181,7 @@ function visitAfter(state, view) {
 const nextSteps = (view) => `<h3>Bước kế tiếp</h3><div class="card">
   <button class="row go" id="go-papers" data-tab="papers"><span class="round">${icon('paper')}</span><span><b>${view.advice.text}</b><span class="soft">${view.advice.detail}</span></span></button>
   <button class="row go" id="go-home" data-tab="home"><span class="round">${icon('bank')}</span><span><b>Xem số tiền cần có</b><span class="soft">${isRenter(view) ? 'Tiền dọn vào và tiền mỗi tháng' : 'Giá nhà, phí và thử tính vay'}</span></span></button>
-  <button class="row go" id="go-support" data-tab="support"><span class="round">${icon('message')}</span><span><b>Hỏi về tiền cọc</b><span class="soft">Bao nhiêu, đưa cho ai, có lấy lại được không</span></span></button></div>`;
+  <button class="row go" id="go-support" data-tab="support"><span class="round">${icon('message')}</span><span><b>Xem câu hỏi thường gặp</b><span class="soft">Cọc, giấy tờ, dọn vào. Công ty đã duyệt từng câu trả lời</span></span></button></div>`;
 
 const FINISHED = {
   deposited: ['Bạn đã đặt cọc', 'Bước kế tiếp là ký giấy tờ.'],
@@ -181,11 +207,11 @@ function customerVisit(state, view) {
   if (!view.home)
     return (
       raised(answer('Chưa chọn căn nào', 'Chọn một căn dưới đây để xem giá, giấy tờ và giờ xem nhà.')) +
-      otherHomes(view) +
+      otherHomes(state, view) +
       customerJourney(state, view)
     );
   if (view.home.isTaken)
-    return raised(answer('Căn này đã có người đặt cọc', 'Bạn chưa mất gì. Chọn căn khác dưới đây.')) + otherHomes(view);
+    return raised(answer('Căn này đã có người đặt cọc', 'Bạn chưa mất gì. Chọn căn khác dưới đây.')) + otherHomes(state, view);
   return (view.step === 'viewed' ? visitAfter(state, view) : visitBefore(state, view)) + offerNews(view) + customerJourney(state, view);
 }
 
@@ -219,12 +245,14 @@ const priceStepper = (view, state, id, data) => {
 function offerBody(state, view) {
   const { offer, home } = view;
   if (!home.price) return `<p class="soft">Căn này chưa ghi giá nên chưa trả giá được.</p>`;
-  const send = priceStepper(view, state, 'send-offer', { action: 'sendOffer' });
+  const send = home.isOffered
+    ? priceStepper(view, state, 'send-offer', { action: 'sendOffer' })
+    : '<p class="soft">Công ty chưa duyệt xong giấy của căn này nên chưa nhận trả giá.</p>';
   const note = '<p class="soft">Giá do chủ nhà quyết. Trả giá ở đây chưa phải đặt cọc.</p>';
   if (offer?.state === 'waiting')
     return `${status('waiting', 'Đang chờ chủ nhà')}<p>Bạn trả <b>${formatMoney(offer.price)}</b>. Câu trả lời hiện ngay tại đây.</p>${quiet('withdraw-offer', 'Rút lại mức này', { action: 'withdrawOffer' })}`;
   if (offer?.state === 'accepted')
-    return `${status('done', 'Chủ nhà đồng ý')}<p>Mức <b>${formatMoney(offer.price)}</b>. Giá chính thức ghi trong giấy đặt cọc.</p>${quiet('withdraw-offer', 'Rút lại mức này', { action: 'withdrawOffer' })}`;
+    return `${status('done', 'Chủ nhà đồng ý')}<p>Mức <b>${formatMoney(offer.price)}</b>. Giá chính thức ghi trong giấy đặt cọc.</p>${askTwice(state, 'withdraw-offer', 'Rút lại mức này', 'Rút lại mức chủ nhà đã đồng ý? Muốn có lại thì phải hỏi lại từ đầu.', 'Rút lại', { action: 'withdrawOffer' })}`;
   if (offer?.state === 'countered')
     return `${status('needed', 'Bạn cần trả lời')}<p>Bạn trả ${formatMoney(offer.price)}. Chủ nhà trả lời <b>${formatMoney(offer.reply)}</b>.</p>
     ${second('accept-reply', `Đồng ý mức ${formatMoney(offer.reply)}`, { action: 'acceptReply', price: offer.reply })}<p class="picker-title">Hoặc trả mức khác</p>${send}`;
@@ -315,7 +343,7 @@ function customerHome(state, view) {
               id: 'price-offer',
               iconName: 'edit',
               title: 'Muốn trả giá khác',
-              detail: OFFER_DETAILS[view.offer?.state] ?? 'Chủ nhà trả lời ngay tại đây',
+              detail: OFFER_DETAILS[view.offer?.state] ?? 'Chọn mức giá, câu trả lời hiện ở đây',
               body: offerBody(state, view),
             },
           ]
@@ -349,11 +377,40 @@ const paperItems = (papers) =>
       body: `<p>${body}</p><p class="soft">${meaning}</p>`,
     };
   });
-const readAt = (view) => `<p class="updated">Tự cập nhật khi có giấy mới. Xem lúc ${formatTime(view.now)} hôm nay.</p>`;
+const readAt = (view) =>
+  `<p class="updated">Tự cập nhật khi có giấy mới. Xem lúc <span id="read-at">${formatTime(view.now)}</span> hôm nay.</p>`;
+
+const CONTRACT_STATUS = {
+  before: status('later', 'Ký sau khi xem nhà'),
+  viewed: status('later', 'Ký khi đặt cọc'),
+  deposited: status('waiting', 'Đang chờ ký'),
+  signed: status('done', 'Đã ký'),
+  movedIn: status('done', 'Đã ký'),
+};
+
+function papersSummary(view) {
+  const done = view.papers.filter((paper) => paper.state === 'done').length;
+  const isComplete = done === view.papers.length;
+  return raised(
+    answer(
+      isComplete ? 'Đủ giấy tờ' : 'Đang kiểm giấy tờ',
+      `Công ty đã kiểm ${done} trên ${view.papers.length} giấy.`,
+      isComplete ? 'done' : 'waiting',
+      isComplete ? 'check' : 'clock',
+    ) + readAt(view),
+    'papers-answer',
+  );
+}
+
+const adviceCard = (view) =>
+  raised(
+    answer(view.advice.text, view.advice.detail, view.advice.isReady ? 'done' : 'waiting', view.advice.isReady ? 'check' : 'clock') +
+      readAt(view),
+    'papers-answer',
+  );
 
 function customerPapers(state, view) {
   if (!view.home) return raised(answer('Chưa chọn căn nào', 'Chọn căn ở mục Lịch hẹn để xem giấy tờ.'), 'papers-answer');
-  const { advice } = view;
   const contract = isRenter(view)
     ? [
         {
@@ -361,7 +418,7 @@ function customerPapers(state, view) {
           iconName: 'edit',
           title: 'Hợp đồng thuê',
           detail: view.leaseTerm ? `Thời hạn ít nhất ${view.leaseTerm}` : 'Chưa ghi thời hạn',
-          statusLine: status('later', 'Ký sau khi xem nhà'),
+          statusLine: CONTRACT_STATUS[view.step],
           body: bill([
             ['Thời hạn ít nhất', view.leaseTerm || NOTHING_YET],
             ['Tiền cọc', view.costs.depositMonths ? `${view.costs.depositMonths} tháng` : NOTHING_YET],
@@ -369,12 +426,9 @@ function customerPapers(state, view) {
         },
       ]
     : [];
-  return (
-    raised(
-      answer(advice.text, advice.detail, advice.isReady ? 'done' : 'waiting', advice.isReady ? 'check' : 'clock') + readAt(view),
-      'papers-answer',
-    ) + expandableList(state, 'papers-list', [...paperItems(view.papers), ...contract])
-  );
+  // Whether to pay a deposit is no question any more for someone who has paid it.
+  const top = FINISHED[view.step] ? papersSummary(view) : adviceCard(view);
+  return top + expandableList(state, 'papers-list', [...paperItems(view.papers), ...contract]);
 }
 
 /* ---- Questions ---- */
@@ -404,20 +458,25 @@ function support(state, view) {
 const OPINION_NAMES = { wantsHome: 'Muốn lấy căn này', needsTime: 'Cần nghĩ thêm', notSuitable: 'Không hợp' };
 
 function ownerOffer(state, view, offer) {
-  const isAnswering = state.open.has('counter');
+  const isAnswering = state.asking === 'counter';
   return raised(
     `${status('needed', 'Bạn cần trả lời')}<h2>Khách trả ${formatMoney(offer.price)}</h2><p class="soft">Giá đang chào ${priceText(view, view.home.price)}. Đồng ý ở đây chưa phải nhận cọc.</p>
     ${isAnswering ? priceStepper(view, state, 'send-counter', { action: 'answerOffer', offer: offer.key, answer: 'counter' }) : main('accept-offer', 'Đồng ý mức này', { action: 'answerOffer', offer: offer.key, answer: 'accept' })}
-    ${quiet('counter', isAnswering ? 'Không trả giá khác nữa' : 'Trả lời một mức khác', { expand: 'counter' })}
+    ${quiet('counter', isAnswering ? 'Không trả giá khác nữa' : 'Trả lời một mức khác', { ask: 'counter' })}
     ${isAnswering ? '' : askTwice(state, 'refuse-offer', 'Không nhận mức này', 'Trả lời khách là không nhận mức này?', 'Không nhận', { action: 'answerOffer', offer: offer.key, answer: 'refuse' })}`,
   );
 }
+
+const busyId = (moment) => `busy-${moment.replace(/\D/g, '')}`;
+const BUSY_QUESTION = 'Báo bận? Khách sẽ được mời chọn giờ khác.';
+const busyData = (at) => ({ action: 'closeTime', at, sure: true });
+const busyButton = (state, at) => askTwice(state, busyId(at), 'Tôi bận giờ này', BUSY_QUESTION, 'Báo bận', busyData(at));
 
 const ownerViewing = (state, viewing) =>
   raised(
     `${status(viewing.state === 'agreed' ? 'done' : 'waiting', viewing.state === 'agreed' ? 'Khách đã nhận lời' : 'Đang chờ khách trả lời')}<h2>${formatMoment(viewing.at)}</h2>
     <p class="place">${icon('calendar', 22)}<span>${formatDate(viewing.at)} · Có khách tới xem nhà</span></p>
-    ${askTwice(state, 'busy', 'Tôi bận giờ này', 'Báo bận? Khách sẽ được mời chọn giờ khác.', 'Báo bận', { action: 'closeTime', at: viewing.at, sure: true })}`,
+    ${busyButton(state, viewing.at)}`,
   );
 
 function ownerNews(state, view) {
@@ -441,7 +500,9 @@ function ownerNews(state, view) {
             iconName: 'calendar',
             title: 'Lịch khách tới xem',
             detail: `${viewings.length} lịch sắp tới`,
-            body: bill(viewings.map(({ at }) => [formatMoment(at), formatDate(at)])),
+            body: viewings
+              .map(({ at }) => `<p class="picker-title">${formatMoment(at)}, ${formatDate(at)}</p>${busyButton(state, at)}`)
+              .join(''),
           },
         ]
       : []),
@@ -481,7 +542,7 @@ function ownerNews(state, view) {
 }
 
 /** The next days, four usual times a day, and any other time that is already open. */
-function openTimesBody(view) {
+function openTimesBody(state, view) {
   const open = new Map(view.openTimes.map((time) => [time.at, time.isBooked]));
   const days = Array.from({ length: DAYS_TO_OPEN }, (_, index) => addDays(view.today, index + 1));
   const later = [...new Set([...open.keys()].map(dayOf))].filter((day) => !days.includes(day)).sort();
@@ -496,9 +557,14 @@ function openTimesBody(view) {
           id: `open-${moment.replace(/\D/g, '')}`,
           text: `${formatTime(moment)}<small>${open.get(moment) ? 'Có khách hẹn' : open.has(moment) ? 'Đang mở' : 'Đang đóng'}</small>`,
           isChosen: open.has(moment),
-          data: attributes(open.get(moment) ? { booked: moment } : { action: open.has(moment) ? 'closeTime' : 'openTime', at: moment }),
+          data: attributes(
+            open.get(moment) ? { ask: busyId(moment) } : { action: open.has(moment) ? 'closeTime' : 'openTime', at: moment },
+          ),
         })),
-      )}`;
+      )}${times
+        .filter((moment) => state.asking === busyId(moment))
+        .map((moment) => sureBox(busyId(moment), BUSY_QUESTION, 'Báo bận', busyData(moment)))
+        .join('')}`;
     })
     .join('')}`;
 }
@@ -520,27 +586,13 @@ function ownerHome(state, view) {
         iconName: 'clock',
         title: 'Giờ mở cửa cho xem',
         detail: view.openTimes.length ? `Đang mở ${view.openTimes.length} giờ` : 'Chưa mở giờ nào',
-        body: openTimesBody(view),
+        body: openTimesBody(state, view),
       },
     ])
   );
 }
 
-function ownerPapers(state, view) {
-  const done = view.papers.filter((paper) => paper.state === 'done').length;
-  const isComplete = done === view.papers.length;
-  return (
-    raised(
-      answer(
-        isComplete ? 'Đủ giấy tờ' : 'Đang kiểm giấy tờ',
-        `Công ty đã kiểm ${done} trên ${view.papers.length} giấy.`,
-        isComplete ? 'done' : 'waiting',
-        isComplete ? 'check' : 'clock',
-      ) + readAt(view),
-      'papers-answer',
-    ) + expandableList(state, 'papers-list', paperItems(view.papers))
-  );
-}
+const ownerPapers = (state, view) => papersSummary(view) + expandableList(state, 'papers-list', paperItems(view.papers));
 
 /* ---- What each role sees ---- */
 
@@ -607,3 +659,6 @@ export const MESSAGE_SCREENS = {
     'Link có thể đã hết hạn hoặc đã bị khóa. Hãy xin công ty một link mới. Kiểm tra lại xem bạn đã chép đủ link chưa.',
   ),
 };
+
+/** One screen could not be drawn. The other tabs still work. */
+export const BROKEN_SCREEN = raised(answer('Phần này chưa hiện được', 'Các mục khác bên dưới vẫn xem được.'));

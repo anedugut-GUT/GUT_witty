@@ -23,7 +23,7 @@ export function createFrame(app, state, describe) {
     app.innerHTML = `<div class="content"><header class="${isFirstTab ? 'tall' : ''}">${photo(isFirstTab ? topPhoto : 'city', '')}
     <div><h1>${isFirstTab ? greeting : tabs[state.tab][0]}</h1>${state.company ? `<small>${state.company}</small>` : ''}</div>${tools}
     <button id="guide-open" data-guide="0">${icon('help', 21)}Chỉ tôi</button></header>${screen}</div>
-    <nav>${tabButtons.join('')}</nav>${state.reply ? `<div class="reply" role="status">${state.reply}</div>` : ''}`;
+    <nav>${tabButtons.join('')}</nav>${state.reply ? `<div class="reply ${state.isProblem ? 'problem' : ''}" role="${state.isProblem ? 'alert' : 'status'}">${state.isProblem ? icon('alert', 22) : ''}${state.reply}</div>` : ''}`;
     app.querySelector('.content').scrollTop = scrollTop;
     if (state.guideStep >= 0) showGuide();
   }
@@ -61,10 +61,12 @@ export function createFrame(app, state, describe) {
     state.reply = '';
   }
 
-  function showReply(reply) {
+  /** `isProblem` and `isLasting` replies stay until the next press or reply. */
+  function showReply(reply, { isProblem = false, isLasting = isProblem } = {}) {
     clearTimeout(replyTimer);
-    state.reply = reply;
+    Object.assign(state, { reply, isProblem });
     showApp({ keepScroll: true });
+    if (isLasting) return;
     replyTimer = setTimeout(() => {
       state.reply = '';
       app.querySelector('.reply')?.remove();

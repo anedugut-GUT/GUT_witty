@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
-import { escapeAll } from '../src/modules/customer/link.js';
-import { MESSAGE_SCREENS, describeTabs, drawScreen, greet, guidesOf } from '../src/modules/customer/linked-screens.js';
+import { escapeAll, readLinkCode } from '../src/modules/customer/link.js';
+import { MESSAGE_SCREENS, describeTabs, drawScreen, greet, guidesOf, listDecisions } from '../src/modules/customer/linked-screens.js';
 import { formatMoment } from '../src/modules/customer/moments.js';
 
 const count = (text, pattern) => (text.match(pattern) ?? []).length;
@@ -8,6 +8,7 @@ const idsIn = (screen, pattern) => [...screen.matchAll(pattern)].map((match) => 
 const newState = (fields) => ({
   tab: 'visit',
   open: new Set(),
+  asking: '',
   loan: { own: 1100, years: 20, rate: 9 },
   isJourneyOpen: false,
   offerPrice: null,
@@ -27,6 +28,7 @@ const home = {
   frontage: 'Hẻm 3m',
   furniture: 'Cơ bản',
   isTaken: false,
+  isOffered: true,
 };
 const papers = [
   { id: 'planning', state: 'waiting', checkedOn: '' },
@@ -113,6 +115,12 @@ const cases = {
   'buyer, home owner busy': { ...buyer, viewing: { ...buyer.viewing, state: 'homeOwnerBusy' } },
   'buyer, viewing cancelled': { ...buyer, viewing: { ...buyer.viewing, state: 'cancelled' } },
   'buyer, viewing passed without an answer': { ...buyer, viewing: { ...buyer.viewing, isPast: true } },
+  'buyer, home not approved yet': {
+    ...buyer,
+    home: { ...home, isOffered: false },
+    freeTimes: [],
+    whyNoTimes: 'Công ty chưa duyệt xong giấy của căn này nên chưa nhận lịch xem.',
+  },
   'buyer, no viewing and no free time': { ...buyer, viewing: null, freeTimes: [] },
   ...Object.fromEntries(
     ['', 'wantsHome', 'needsTime', 'notSuitable'].map((opinion) => [
@@ -172,6 +180,9 @@ test.each(everyScreen)('%s, %s: one answer, at most one main button, no holes', 
     first,
     ...expandable.map((id) => drawScreen(newState({ tab, open: new Set([id]) }), view)),
     drawScreen(newState({ tab, open: new Set(expandable), isJourneyOpen: true }), view),
+    ...idsIn(drawScreen(newState({ tab, open: new Set(expandable) }), view), /data-ask="([^"]+)"/g).map((asking) =>
+      drawScreen(newState({ tab, open: new Set(expandable), asking }), view),
+    ),
   ]) {
     expect(count(screen, /<h2>/g)).toBe(1);
     expect(count(screen, /class="main-button"/g)).toBeLessThanOrEqual(1);
@@ -218,10 +229,10 @@ test('the wish to buy never sounds like a reservation', () => {
 });
 
 test('cancelling, being busy and refusing ask a second time', () => {
-  const pressed = (view, id) => [drawScreen(newState(), view), drawScreen(newState({ open: new Set([id]) }), view)];
+  const pressed = (view, id) => [drawScreen(newState(), view), drawScreen(newState({ asking: id }), view)];
   for (const [view, id, action] of [
     [cases['buyer, viewing agreed'], 'cancel', 'cancelViewing'],
-    [homeOwner, 'busy', 'closeTime'],
+    [homeOwner, 'busy-202701030930', 'closeTime" data-at="2027-01-03T09:30'],
     [cases['home owner, an offer waits'], 'refuse-offer', 'answerOffer" data-offer="a1" data-answer="refuse'],
   ]) {
     const [before, after] = pressed(view, id);
@@ -230,9 +241,62 @@ test('cancelling, being busy and refusing ask a second time', () => {
   }
 });
 
+test('a booked time is reported busy in its own place, not at another viewing', () => {
+  const state = newState({ tab: 'home', open: new Set(['open-times']) });
+  const view = {
+    ...homeOwner,
+    openTimes: times.map((at) => ({ at, isBooked: true })),
+    viewings: times.map((at) => ({ at, state: 'agreed' })),
+  };
+  expect(drawScreen(state, view)).not.toContain('data-sure');
+  const asked = drawScreen({ ...state, asking: 'busy-202701031500' }, view);
+  expect(idsIn(asked, /data-at="([^"]+)" data-sure/g)).toEqual(['2027-01-03T15:00']);
+});
+
+test('a question that is open closes when what it is about changes, and only then', () => {
+  const offer = { key: 'a1', price: 2500, state: 'waiting', reply: null };
+  const before = { ...homeOwner, offers: [offer] };
+  expect(listDecisions({ ...before, now: '2026-12-27T15:00', opinions: [] })).toBe(listDecisions(before));
+  expect(listDecisions({ ...before, offers: [{ ...offer, key: 'b2', price: 3400 }] })).not.toBe(listDecisions(before));
+  expect(listDecisions({ ...before, viewings: [{ at: times[1], state: 'agreed' }] })).not.toBe(listDecisions(before));
+});
+
+test('leaving a home asks twice only when something would be lost', () => {
+  const unsuitable = { ...buyer, step: 'viewed', viewing: null, opinion: 'notSuitable' };
+  expect(drawScreen(newState(), unsuitable)).toContain('data-action="chooseHome"');
+  expect(drawScreen(newState(), { ...unsuitable, offer: offers[1] })).not.toContain('data-action="chooseHome"');
+  expect(drawScreen(newState({ asking: 'choose-home-0' }), { ...unsuitable, offer: offers[1] })).toContain('data-action="chooseHome"');
+});
+
+test('after the deposit nobody is told to wait with the deposit', () => {
+  for (const step of ['deposited', 'signed', 'movedIn']) {
+    expect(drawScreen(newState({ tab: 'papers' }), { ...renter, step })).not.toMatch(/cọc<\/h2>|sau khi xem/);
+  }
+});
+
+test('a home that is not approved offers no button that would always fail', () => {
+  const view = cases['buyer, home not approved yet'];
+  expect(drawScreen(newState(), view)).not.toContain('data-action="bookViewing"');
+  expect(drawScreen(newState({ tab: 'home', open: new Set(['price-offer']) }), view)).not.toContain('data-action="sendOffer"');
+});
+
+test('a cut off link is a broken link, not the sample', () => {
+  expect(readLinkCode('#link=')).toBe('');
+  expect(readLinkCode('#Link=abc-_1&utm=x')).toBe('abc-_1');
+  expect(readLinkCode('#renter')).toBe(null);
+  expect(readLinkCode('')).toBe(null);
+});
+
+test('the loan never goes above the price', () => {
+  const screen = drawScreen(newState({ tab: 'home', open: new Set(['loan-question']) }), buyer);
+  expect(screen).toContain('min="0" max="3400"');
+});
+
 test('the price button says exactly what it sends', () => {
   const screen = drawScreen(newState({ tab: 'home', open: new Set(['price-offer']), offerPrice: 3250 }), buyer);
   expect(screen).toMatch(/data-price="3250"[^>]*>Gửi mức 3,25 tỷ/);
+  const odd = drawScreen(newState({ tab: 'home', open: new Set(['price-offer']), offerPrice: 3405 }), buyer);
+  expect(odd).toMatch(/data-price="3405"[^>]*>Gửi mức 3,405 tỷ/);
 });
 
 test('times are shown as the server wrote them', () => {

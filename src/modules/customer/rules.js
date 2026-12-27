@@ -10,7 +10,8 @@ export function monthlyPayment(loan, years, yearlyRate) {
   return (loan * monthlyRate) / (1 - (1 + monthlyRate) ** -months);
 }
 
+/** Never rounded further than the book keeps it: a button must send exactly the price it shows. */
 export const formatMoney = (millions) =>
   millions >= 1000
-    ? `${(millions / 1000).toLocaleString('vi-VN', { maximumFractionDigits: 2 })} tỷ`
-    : `${millions.toLocaleString('vi-VN', { maximumFractionDigits: 1 })} triệu`;
+    ? `${(millions / 1000).toLocaleString('vi-VN', { maximumFractionDigits: 3 })} tỷ`
+    : `${millions.toLocaleString('vi-VN', { maximumFractionDigits: 3 })} triệu`;

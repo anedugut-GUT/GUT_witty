@@ -1,6 +1,8 @@
 /* What each kind of customer sees. All names, prices and dates are invented.
    The answer to a question stands on the screen itself. A person is the last choice, not the first. */
 import {
+  BUYING_STEPS,
+  RENTING_STEPS,
   answer,
   bill,
   carerCard,
@@ -18,8 +20,6 @@ import {
 } from './parts.js';
 import { formatMoney } from './rules.js';
 
-const BUYING_STEPS = ['Trao đổi nhu cầu', 'Hẹn xem nhà', 'Xem nhà', 'Đặt cọc', 'Ký giấy tờ', 'Nhận nhà'];
-const RENTING_STEPS = ['Trao đổi nhu cầu', 'Hẹn xem', 'Xem căn hộ', 'Đặt cọc, ký hợp đồng', 'Nhận nhà'];
 const HOME_PRICE = 3600;
 const MONTHLY_RENT = 7;
 /* Sample of what the server answers for this home. The rules themselves live on the server. */

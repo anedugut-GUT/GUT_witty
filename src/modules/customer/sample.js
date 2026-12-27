@@ -1,7 +1,7 @@
 /* Sample of the screens a customer opens from a link. Nothing is sent or saved.
    Testers can open one case directly: #renter or #buyer-after (after the visit). */
 import { createFrame, element, focusOn } from './app-frame.js';
-import { loanFieldText, loanResult } from './parts.js';
+import { moveLoanSlider, toggle } from './parts.js';
 import { ANSWER_GROUPS, CUSTOMER_TYPES, GUIDES } from './screens.js';
 
 const TEXT_SIZES = { 18: 'Vừa', 21: 'Lớn', 24: 'Rất lớn' };
@@ -51,8 +51,6 @@ function showSamplePanel() {
     .map(([size, name]) => choice('size', size, `Chữ ${name.toLowerCase()}`, +size === state.textSize))
     .join('');
 }
-
-const toggle = (set, value) => (set.has(value) ? set.delete(value) : set.add(value));
 
 function choose(id, reply) {
   for (const other of ANSWER_GROUPS.find((group) => group.includes(id)) ?? []) state.chosen.delete(other);
@@ -106,14 +104,7 @@ app.addEventListener('click', (event) => {
   focusOn(button.id);
 });
 
-/* The slider keeps its place while it is dragged, so only the numbers change. */
-app.addEventListener('input', (event) => {
-  const field = event.target.dataset.loan;
-  if (!field) return;
-  state.loan[field] = +event.target.value;
-  element(`loan-${field}-text`).textContent = loanFieldText(field, state.loan[field]);
-  element('loan-result').innerHTML = loanResult(+element('loan').dataset.price, state.loan);
-});
+app.addEventListener('input', (event) => moveLoanSlider(event, state.loan));
 
 addEventListener('hashchange', () => {
   readAddress();

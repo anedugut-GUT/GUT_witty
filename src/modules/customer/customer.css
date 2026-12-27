@@ -668,6 +668,11 @@ h1 {
   color: #fff;
   font-weight: 600;
 }
+.reply.problem {
+  display: flex;
+  gap: 10px;
+  background: #8f1d14;
+}
 .guide {
   position: absolute;
   z-index: 5;

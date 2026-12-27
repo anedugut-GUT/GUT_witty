@@ -54,21 +54,34 @@ export const bill = (lines) =>
 export const chips = (list) =>
   `<div class="chips">${list.map(({ id, text, isChosen, data }) => `<button id="${id}" ${data} aria-pressed="${isChosen}">${text}</button>`).join('')}</div>`;
 
-export const LOAN_FIELDS = [
-  ['own', 'Tiền đang có', 500, 3500, 100],
+const LOAN_FIELDS = [
+  ['own', 'Tiền đang có', 0, null, 100], // up to the price
   ['years', 'Trả trong', 5, 30, 1],
   ['rate', 'Lãi một năm', 5, 14, 0.5],
 ];
+/** Whole steps of the slider that stay below the price. */
+export const maxOwn = (price) => Math.floor(price / 100) * 100;
 const LOAN_TEXT = { own: formatMoney, years: (value) => `${value} năm`, rate: (value) => `${String(value).replace('.', ',')}%` };
-export const loanFieldText = (field, value) => LOAN_TEXT[field](value);
-export const loanResult = (price, loan) =>
+const loanFieldText = (field, value) => LOAN_TEXT[field](value);
+const loanResult = (price, loan) =>
   `Vay ${formatMoney(price - loan.own)}, mỗi tháng trả khoảng <b>${formatMoney(Math.round(monthlyPayment(price - loan.own, loan.years, loan.rate) * 10) / 10)}</b>`;
 export const loanCalculator = (state, price) =>
   `<div id="loan" data-price="${price}"><p id="loan-result" role="status">${loanResult(price, state.loan)}</p>${LOAN_FIELDS.map(
     ([field, name, min, max, step]) =>
       `<label for="loan-${field}">${name}: <output id="loan-${field}-text">${loanFieldText(field, state.loan[field])}</output></label>
-      <input type="range" id="loan-${field}" data-loan="${field}" min="${min}" max="${max}" step="${step}" value="${state.loan[field]}">`,
+      <input type="range" id="loan-${field}" data-loan="${field}" min="${min}" max="${max ?? maxOwn(price)}" step="${step}" value="${state.loan[field]}">`,
   ).join('')}<p class="soft">Số ước tính. Kéo các thanh để thử. Lãi thật do ngân hàng quyết.</p></div>`;
+
+/** The slider keeps its place while it is dragged, so only the numbers change. */
+export function moveLoanSlider({ target }, loan) {
+  const field = target.dataset.loan;
+  if (!field) return;
+  loan[field] = +target.value;
+  document.getElementById(`loan-${field}-text`).textContent = loanFieldText(field, loan[field]);
+  document.getElementById('loan-result').innerHTML = loanResult(+document.getElementById('loan').dataset.price, loan);
+}
+
+export const toggle = (set, value) => (set.has(value) ? set.delete(value) : set.add(value));
 
 export const gallery = (names) =>
   `<div class="gallery" id="gallery" tabindex="0" aria-label="Ảnh nhà, vuốt ngang">${names
@@ -77,6 +90,8 @@ export const gallery = (names) =>
 
 export const facts = (list) => `<div class="facts">${list.map(([iconName, text]) => `<div>${icon(iconName)}${text}</div>`).join('')}</div>`;
 
+export const BUYING_STEPS = ['Trao đổi nhu cầu', 'Hẹn xem nhà', 'Xem nhà', 'Đặt cọc', 'Ký giấy tờ', 'Nhận nhà'];
+export const RENTING_STEPS = ['Trao đổi nhu cầu', 'Hẹn xem', 'Xem nhà', 'Đặt cọc, ký hợp đồng', 'Nhận nhà'];
 /* Progress through the whole journey. It stays small until the customer asks for it. */
 export const journey = (state, steps, current) => {
   const stateOf = (index) => (index < current ? 'done' : index === current ? 'current' : '');

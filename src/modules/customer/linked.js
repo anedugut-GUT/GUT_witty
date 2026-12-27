@@ -1,10 +1,22 @@
 /* Runs the screens for a real link: loads the view, sends each press, shows the new view that comes back. */
 import { createFrame, element, focusOn } from './app-frame.js';
+import { formatTime } from './moments.js';
 import { openLink, readLinkCode, sendAction } from './link.js';
-import { loanFieldText, loanResult } from './parts.js';
-import { MESSAGE_SCREENS, TOP_PHOTOS, describeTabs, drawScreen, greet, guidesOf, offerStep } from './linked-screens.js';
+import { maxOwn, moveLoanSlider, toggle } from './parts.js';
+import {
+  BROKEN_SCREEN,
+  MESSAGE_SCREENS,
+  TOP_PHOTOS,
+  describeTabs,
+  drawScreen,
+  greet,
+  guidesOf,
+  listDecisions,
+  offerStep,
+} from './linked-screens.js';
 
 const REFRESH_MILLISECONDS = 60_000;
+const SHORTEST_REFRESH_GAP = 10_000;
 const TEXT_SIZES = [18, 21, 24];
 const TEXT_SIZE_NAMES = { 18: 'vừa', 21: 'lớn', 24: 'rất lớn' };
 const TEXT_SIZE_KEY = 'customer-text-size';
@@ -32,7 +44,8 @@ const savedTextSize = () => {
 };
 const state = {
   tab: 'visit',
-  open: new Set(),
+  open: new Set(), // lines that are unfolded
+  asking: '', // the one question that waits for a second press, such as 'cancel'
   loan: null,
   guideStep: -1,
   isJourneyOpen: false,
@@ -43,65 +56,101 @@ const state = {
 };
 let view = null;
 let isSending = false;
+let isClosed = false;
+let lastRequest = 0; // an older answer that comes in late is dropped
+let refreshedAt = 0;
 
 const frame = createFrame(app, state, () => ({
   greeting: greet(view),
   topPhoto: TOP_PHOTOS[view.role],
   tabs: describeTabs(view),
   isFirstTab: state.tab === 'visit',
-  screen: drawScreen(state, view),
+  screen: drawSafely(),
   guides: guidesOf(view),
   tools: `<button id="text-size" data-text-size aria-label="Cỡ chữ đang ${TEXT_SIZE_NAMES[state.textSize]}. Bấm để đổi"><span aria-hidden="true">Aa</span></button>`,
 }));
+
+/** One cell nobody expected must not take the other tabs down with it. */
+function drawSafely() {
+  try {
+    return drawScreen(state, view);
+  } catch {
+    return BROKEN_SCREEN;
+  }
+}
 
 function showMessage(name) {
   app.style.setProperty('--text-size', `${state.textSize}px`);
   app.innerHTML = MESSAGE_SCREENS[name];
 }
 
+/** Returns true when something the person was about to answer is no longer the same. */
 function takeView(next) {
+  const isChanged = Boolean(view) && listDecisions(view) !== listDecisions(next);
   const isOtherHome = view && view.home?.id !== next.home?.id;
   view = next;
-  if (isOtherHome) Object.assign(state, { open: new Set(), offerPrice: null, loan: null });
-  // Start the loan at about a third of the price, inside the range of the slider.
-  state.loan ??= { own: Math.min(3500, Math.max(500, Math.round((view.costs?.price ?? 0) / 300) * 100)), years: 20, rate: 9 };
+  const wasAnswering = Boolean(state.asking) || state.offerPrice !== null;
+  // A question that was open belongs to the old offer or the old time. It must never be answered for a new one.
+  if (isChanged) Object.assign(state, { asking: '', offerPrice: null });
+  if (isOtherHome) Object.assign(state, { open: new Set(), loan: null });
+  const price = view.costs?.price ?? 0;
+  state.loan ??= { own: Math.min(maxOwn(price), Math.max(500, Math.round(price / 300) * 100)), years: 20, rate: 9 }; // about a third
+  return isChanged && wasAnswering;
 }
 
+function closeLink() {
+  view = null;
+  isClosed = true;
+  showMessage('closed');
+}
+
+/** Returns true when the newest view is on the screen. */
 async function load() {
+  const request = ++lastRequest;
+  refreshedAt = Date.now();
   const answer = await openLink(code);
-  if (answer.view) {
-    const isNew = JSON.stringify({ ...answer.view, now: '' }) !== JSON.stringify({ ...view, now: '' });
+  if (request !== lastRequest) return false;
+  if (answer.isClosed) closeLink();
+  else if (!answer.view) {
+    if (!view) showMessage(answer.isOffline ? 'offline' : 'failed');
+  } else if (state.guideStep < 0) {
     const isFirst = !view;
-    if (isFirst || isNew) {
-      takeView(answer.view);
-      frame.showApp({ keepScroll: !isFirst });
-    }
-  } else if (answer.isClosed) {
-    view = null;
-    showMessage('closed');
-  } else if (!view) showMessage(answer.isOffline ? 'offline' : 'failed');
+    const isNew = isFirst || JSON.stringify({ ...answer.view, now: '' }) !== JSON.stringify({ ...view, now: '' });
+    const isInterrupted = takeView(answer.view);
+    if (isNew) frame.showApp({ keepScroll: !isFirst });
+    else if (element('read-at')) element('read-at').textContent = formatTime(view.now);
+    if (isInterrupted) frame.showReply('Vừa có thay đổi, bạn xem lại rồi bấm nhé.', { isProblem: true });
+    return true;
+  }
+  return false;
 }
 
 const isBusy = () => isSending || state.guideStep >= 0;
 /** Someone else may have answered in the meantime. Never while a press is on its way or the guide is open. */
-const refresh = () => view && !document.hidden && !isBusy() && load();
+const refresh = () => view && !document.hidden && !isBusy() && Date.now() - refreshedAt >= SHORTEST_REFRESH_GAP && load();
 
 async function send(action, details) {
   isSending = true;
-  frame.showReply('Đang gửi…');
+  lastRequest++; // a refresh that started before this press knows nothing about it
+  frame.showReply('Đang gửi…', { isLasting: true });
   const answer = await sendAction(code, action, details);
   isSending = false;
   if (answer.view) {
     takeView(answer.view);
-    Object.assign(state, { offerPrice: null });
-    for (const id of ['other-time', 'cancel', 'busy', 'counter', 'refuse-offer', 'visit-again']) state.open.delete(id);
+    Object.assign(state, { asking: '', offerPrice: null });
     frame.showReply(REPLIES[action]);
-  } else if (answer.isClosed) {
-    view = null;
-    showMessage('closed');
+  } else if (answer.isClosed) closeLink();
+  else if (answer.isOffline) {
+    // The server may have saved the press before the network broke, so look before saying anything.
+    const isLoaded = await load();
+    if (!view) return;
+    const text = isLoaded
+      ? 'Mạng vừa bị ngắt. Màn này đã cập nhật, chưa thấy đổi thì bấm lại.'
+      : 'Mất mạng, chưa chắc đã gửi được. Có mạng thì xem lại.';
+    frame.showReply(text, { isProblem: true });
   } else {
     if (answer.isChanged) await load();
-    if (view) frame.showReply(answer.error);
+    if (view) frame.showReply(answer.error, { isProblem: true });
   }
 }
 
@@ -123,8 +172,6 @@ function stepPrice(direction) {
   frame.showApp({ keepScroll: true });
 }
 
-const toggle = (set, value) => (set.has(value) ? set.delete(value) : set.add(value));
-
 /** The details an action needs, read from the button that was pressed. */
 function readDetails({ at, opinion, price, offer, answer, nextHome, sure }) {
   const details = { homeId: view.home?.id ?? '', at, opinion, offer, answer, nextHomeId: nextHome, isSure: sure === 'true' };
@@ -134,8 +181,13 @@ function readDetails({ at, opinion, price, offer, answer, nextHome, sure }) {
 
 app.addEventListener('click', async (event) => {
   const button = event.target.closest('button');
-  if (!button || isSending) return;
-  const { retry, action, expand, open, step, booked } = button.dataset;
+  if (!button) return;
+  // While a press is on its way the tabs still work. Everything else waits.
+  if (isSending) {
+    if (button.dataset.tab) frame.handleFramePress({ tab: button.dataset.tab });
+    return;
+  }
+  const { retry, action, ask, expand, open, step } = button.dataset;
   const { id } = button;
   if (retry) {
     showMessage('loading');
@@ -153,10 +205,9 @@ app.addEventListener('click', async (event) => {
   else if (expand) {
     toggle(state.open, expand);
     frame.showApp({ keepScroll: true });
-  } else if (booked) {
-    Object.assign(state, { tab: 'visit' });
-    frame.showApp();
-    frame.showReply('Giờ này có khách hẹn. Muốn báo bận thì bấm ở đây.');
+  } else if (ask) {
+    Object.assign(state, { asking: state.asking === ask ? '' : ask, offerPrice: null });
+    frame.showApp({ keepScroll: true });
   } else if ('textSize' in button.dataset) changeTextSize();
   else if ('journey' in button.dataset) {
     state.isJourneyOpen = !state.isJourneyOpen;
@@ -165,13 +216,11 @@ app.addEventListener('click', async (event) => {
   focusOn(id);
 });
 
-/* The slider keeps its place while it is dragged, so only the numbers change. */
-app.addEventListener('input', (event) => {
-  const field = event.target.dataset.loan;
-  if (!field) return;
-  state.loan[field] = +event.target.value;
-  element(`loan-${field}-text`).textContent = loanFieldText(field, state.loan[field]);
-  element('loan-result').innerHTML = loanResult(+element('loan').dataset.price, state.loan);
+app.addEventListener('input', (event) => moveLoanSlider(event, state.loan));
+
+/* Holding Enter on a button repeats the press many times a second. Only the first one counts. */
+app.addEventListener('keydown', (event) => {
+  if (event.repeat && event.key === 'Enter') event.preventDefault();
 });
 
 document.title = 'Nhà của bạn: lịch xem, giá, giấy tờ';
@@ -179,4 +228,7 @@ showMessage('loading');
 load();
 setInterval(refresh, REFRESH_MILLISECONDS);
 document.addEventListener('visibilitychange', refresh);
-addEventListener('online', () => (view ? refresh() : load()));
+addEventListener('online', () => {
+  if (view) refresh();
+  else if (!isClosed) load();
+});

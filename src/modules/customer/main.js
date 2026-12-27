@@ -3,10 +3,12 @@
 import './customer.css';
 import { readLinkCode } from './link.js';
 
-if (readLinkCode()) import('./linked.js');
-else import('./sample.js');
+const screens = readLinkCode() === null ? import('./sample.js') : import('./linked.js');
+screens.catch(() => {
+  document.getElementById('app').textContent = 'Chưa mở được. Kiểm tra mạng rồi mở lại trang này.';
+});
 
 /* The code is read once. Another link in the same tab starts over. */
 addEventListener('hashchange', (event) => {
-  if (/#link=/.test(event.newURL) || /#link=/.test(event.oldURL)) location.reload();
+  if ([event.newURL, event.oldURL].some((address) => /#link=/i.test(address))) location.reload();
 });
