@@ -3,7 +3,7 @@ import { findCustomers } from '../find-customers.js';
 import { customerDealCard } from '../after-deposit.js';
 import { readDeal } from '../../../shared/book/after-deposit.js';
 import { remindersCard } from '../reminders.js';
-import { commissionInReach, needsToday, shortLabel, todayPlan } from '../today.js';
+import { commissionInReach, isCallable, needsToday, shortLabel, todayPlan } from '../today.js';
 import { careSuggestion } from '../suggest.js';
 import { homeStepChip } from './homes.js';
 import {
@@ -41,7 +41,7 @@ function customerCards(list) {
   o += '<div class="card customer-rows">';
   found.slice(0, state.showAll ? found.length : SHOWN_AT_FIRST).forEach(function (c) {
     var label = shortLabel(c),
-      canCall = c.carer === CURRENT_AGENT && !book.wantsNoContact(c);
+      canCall = isCallable(c);
     o +=
       '<div class="customer-row"><button data-open="' +
       c.id +
@@ -165,7 +165,8 @@ function customerListScreen() {
     });
   var show = customersShown(),
     plan = todayPlan(CUSTOMERS);
-  var o = todayHero(plan, callNowCard(plan.waiting[0]));
+  // Only someone the agent may call goes into the call card. A customer who asked to be deleted still shows in the list, for the owner to handle.
+  var o = todayHero(plan, callNowCard(plan.waiting.filter(isCallable)[0]));
   var messages = inbox.sale.filter(function (x) {
       return x.to === CURRENT_AGENT;
     }),
@@ -303,7 +304,7 @@ function rememberCard(c, st) {
         );
       })
       .join('') +
-    (c.carer === CURRENT_AGENT && !book.wantsNoContact(c) ? suggestionPart(c) : '') +
+    (isCallable(c) ? suggestionPart(c) : '') +
     (mine
       ? '<button class="remember-money" data-section="money">' +
         icon('coin', 18) +
@@ -317,7 +318,7 @@ function rememberCard(c, st) {
 }
 
 /* A picture for each folded row of a customer's page */
-var SECTION_ICONS = { visit: 'calendar', deal: 'key', signs: 'star', money: 'coin', history: 'clock', more: 'phone' };
+var SECTION_ICONS = { visit: 'calendar', deal: 'key', signs: 'star', money: 'coin', history: 'clock', more: 'people' };
 
 /* The journey of one customer */
 function customerScreen() {
@@ -339,18 +340,20 @@ function customerScreen() {
         (c.requested
           ? '<div class="done-note">Đã báo chủ công ty</div>'
           : '<button class="btn y" data-act="requestCustomer">Xin nhận khách này</button>')
-      : book.wantsNoContact(c)
-        ? '<div class="visit-card"><b>Khách xin đừng gọi và nhắn</b><p>Khách vẫn tự xem và tự bấm trên màn của họ. Muốn nói chuyện lại thì chờ khách mở liên hệ.</p></div><button class="btn w" data-act="log">Ghi lại</button>'
-        : (messageFirst
-            ? '<button class="btn y big" data-act="chat">' + chatIcon + 'Nhắn cho khách</button>'
-            : '<button class="btn y big" data-act="call">' + icon('phone', 20) + 'Gọi khách</button>') +
-          '<div class="row contact-row">' +
-          (messageFirst
-            ? '<button class="btn w" data-act="call">' + icon('phone', 18) + 'Gọi</button>'
-            : '<button class="btn w" data-act="chat">' + chatIcon + 'Nhắn</button>') +
-          '<button class="btn w" data-act="log">' +
-          icon('plus', 18) +
-          'Ghi lại</button></div>';
+      : book.askedToDelete(c)
+        ? '<div class="visit-card"><b>Khách xin xóa thông tin</b><p>Đừng gọi, đừng nhắn. Báo chủ công ty để xóa.</p></div><button class="btn w" data-act="log">Ghi lại</button>'
+        : book.wantsNoContact(c)
+          ? '<div class="visit-card"><b>Khách xin đừng gọi và nhắn</b><p>Khách vẫn tự xem và tự bấm trên màn của họ. Muốn nói chuyện lại thì chờ khách mở liên hệ.</p></div><button class="btn w" data-act="log">Ghi lại</button>'
+          : (messageFirst
+              ? '<button class="btn y big" data-act="chat">' + chatIcon + 'Nhắn cho khách</button>'
+              : '<button class="btn y big" data-act="call">' + icon('phone', 20) + 'Gọi khách</button>') +
+            '<div class="row contact-row">' +
+            (messageFirst
+              ? '<button class="btn w" data-act="call">' + icon('phone', 18) + 'Gọi</button>'
+              : '<button class="btn w" data-act="chat">' + chatIcon + 'Nhắn</button>') +
+            '<button class="btn w" data-act="log">' +
+            icon('plus', 18) +
+            'Ghi lại</button></div>';
   var homeName = c.homeId ? book.findHome(c.homeId).name : '';
   var o =
     '<div class="row"><button data-act="back" aria-label="Quay lại" style="width:44px;height:44px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center">' +
@@ -386,8 +389,6 @@ function customerScreen() {
     escapeHtml(n.why) +
     '</small></div>' +
     contactButtons +
-    // After the call button the number stays in sight; before that it waits in the folded row with the phone.
-    (state.shownPhone === c.id ? '<div class="sub">' + icon('lock', 14) + ' Số khách: <b>' + escapeHtml(c.phone) + '</b></div>' : '') +
     '</div>';
   o += rememberCard(c, st) + '<!--money-->';
   /* The rest folds away: one short row each, opened one at a time, so the page fits on one screen. */
@@ -583,13 +584,10 @@ function customerScreen() {
   })();
   sections.push([
     'more',
-    'Số điện thoại, nguồn khách',
+    'Nguồn khách',
     '',
-    '<div class="card" style="padding:14px 16px;display:flex;flex-direction:column;gap:10px"><div class="sub">' +
-      icon('lock', 14) +
-      ' Số khách: <b>' +
-      (state.shownPhone === c.id ? escapeHtml(c.phone) : book.maskPhone(c.phone)) +
-      '</b></div><div class="sub">Khách đến từ ' +
+    // No number here, not even masked: the agent calls with the call button, which hands the number to the phone.
+    '<div class="card" style="padding:14px 16px;display:flex;flex-direction:column;gap:10px"><div class="sub">Khách đến từ ' +
       escapeHtml(c.from) +
       '</div>' +
       firstRecorder +
