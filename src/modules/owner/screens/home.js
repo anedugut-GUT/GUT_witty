@@ -1,4 +1,5 @@
 import { book, chevron, escapeHtml } from '../format.js';
+import { customerScreensRow } from './customer-screens.js';
 import { feedCard, linesByStaff } from '../parts.js';
 import { ui } from '../state.js';
 import { inbox } from '../../../shared/frame.js';
@@ -89,7 +90,8 @@ const overviewScreen = () => {
  <div class="sec">Kết quả</div>${signedCard()}
  <div class="sec">Khách đang chăm</div>${businessLinesCard()}
  <button class="srch" data-go="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></svg>Tìm sale hoặc khách</button>
- <button class="row rs" id="commission-rules" data-go="commissionRules"><span><b>Luật hoa hồng</b></span>${chevron}</button>
+ ${customerScreensRow()}
+  <button class="row rs" id="commission-rules" data-go="commissionRules"><span><b>Luật hoa hồng</b></span>${chevron}</button>
  ${feedCard()}
  <div class="note"><b>Dữ liệu mẫu giả định: 50 khách.</b><br>Công ty cho biết: khoảng 10 sale, 240 khách, 3 căn mỗi tháng.</div></div>`;
 };

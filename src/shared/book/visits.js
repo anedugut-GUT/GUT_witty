@@ -48,11 +48,22 @@ export const isAgentVisitLine = (entry) => entry.channel === 'Tự động' && A
 const unproven = (entry) => (/^Web, chưa xác nhận: /.test(entry.note ?? '') ? entry.note.replace(/^Web, chưa xác nhận: c/, 'C') : '');
 export const pressText = (entry) => ownPress(entry) || unproven(entry);
 
-/** The newest press of each customer in the last days, newest first. */
-export const recentPresses = (customers) =>
+const isPressOf = (entry, who) =>
+  who === 'Chủ nhà' ? pressedBy(entry) === who : who ? pressText(entry) && pressedBy(entry) !== 'Chủ nhà' : pressText(entry);
+
+/** The newest press of each customer in the last days, newest first. who: "Khách" or "Chủ nhà", or both when left out. */
+export const recentPresses = (customers, who) =>
   customers
-    .map((customer) => ({ customer, entry: customer.hist.findLast((entry) => pressText(entry)) }))
+    .map((customer) => ({ customer, entry: customer.hist.findLast((entry) => isPressOf(entry, who)) }))
     .filter(({ entry }) => entry && (TODAY - entry.date) / 864e5 < RECENT_DAYS)
+    .sort((a, b) => b.entry.date - a.entry.date);
+
+/** The newest press of the home owner on each home in the last days, newest first. */
+export const recentHomePresses = (homes) =>
+  homes
+    .map((home) => ({ home, entry: home.history.findLast((line) => ownPress({ note: line.text })) }))
+    .filter(({ entry }) => entry && (TODAY - entry.date) / 864e5 < RECENT_DAYS)
+    .map(({ home, entry }) => ({ home, entry: { date: entry.date, note: entry.text } }))
     .sort((a, b) => b.entry.date - a.entry.date);
 
 export const openTimesOf = (home) => String(home.openTimes ?? '').split(', ').filter(Boolean).sort(); // prettier-ignore
@@ -159,6 +170,7 @@ export const visits = {
   ownPress,
   pressText,
   pressedBy,
+  recentHomePresses,
   recentPresses,
   setViewing,
   visitKey,
