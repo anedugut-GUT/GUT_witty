@@ -16,7 +16,7 @@ const customerPresses = () =>
   visits
     .recentPresses(book.CUSTOMERS, 'Khách')
     .map(({ customer, entry }) =>
-      row(`customer:${customer.id}`, customer.name, `${visits.ownPress(entry)}. ${customer.carer} chăm`, dayName(entry.date)),
+      row(`customer:${customer.id}`, customer.name, `${visits.pressText(entry)}. ${customer.carer} chăm`, dayName(entry.date)),
     );
 /** Opening times are in the history of the home, answers to an offer in that of the customer. */
 const homePresses = () =>

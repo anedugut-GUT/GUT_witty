@@ -1,0 +1,254 @@
+/* Look of the owner screens, close to the customer screens.
+   Green = press here. Blue = information, all good. Amber = look at this. Red = warning. */
+:root {
+  --action: #146c40;
+  --good: #1f5fa8;
+  --bg: #f6f0e4;
+  --line: #ebe3d3;
+  --green: #146c40;
+  --greenD: #0f5231;
+  --blueBg: #e6f0fa;
+  --blueInk: #12406b;
+}
+.hero {
+  background:
+    linear-gradient(#0a2a5ee6, #0c3f86c7),
+    url('../customer/photos/city.jpg') center / cover;
+}
+.go,
+#tip .next {
+  color: #fff;
+}
+.go.ghost {
+  color: var(--action);
+}
+.done-note {
+  background: var(--blueBg);
+  color: var(--blueInk);
+}
+.steps .done i {
+  background: var(--good);
+}
+.line-card.ch {
+  border-color: var(--good);
+}
+.fb.sel {
+  background: var(--blueBg);
+}
+.cd,
+.row,
+.tile,
+.line-card {
+  border-color: transparent;
+  box-shadow: 0 1px 2px #4a3b1a14;
+}
+
+/* Overview */
+.home-hero {
+  height: 188px;
+  border-radius: 0;
+}
+.hero-buttons {
+  display: flex;
+  gap: 8px;
+  flex: none;
+}
+.home-body {
+  position: relative;
+  margin-top: -92px;
+}
+.first-task {
+  background: #fff;
+  border-radius: 18px;
+  padding: 18px 16px 16px;
+  box-shadow:
+    0 2px 4px #4a3b1a14,
+    0 12px 28px #4a3b1a26;
+}
+.first-task h2 {
+  margin: 8px 0 14px;
+  font-size: 22px;
+  line-height: 1.25;
+}
+.alarm {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  text-align: left;
+}
+.alarm-box {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 18px;
+  color: #fff;
+  background: var(--red);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.alarm-box strong {
+  font-size: 72px;
+  font-weight: 800;
+  line-height: 1;
+}
+.warn-task .alarm-box {
+  background: #ffd98a;
+  color: var(--amberInk);
+}
+.alarm .go {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0;
+}
+.first-task .lb,
+.task-answer .lb {
+  margin: 8px 0 0;
+  text-align: center;
+}
+.first-task .go {
+  min-height: 56px;
+  font-size: 17px;
+}
+.go + .go {
+  margin-top: 8px;
+}
+.task-list {
+  padding: 2px 14px;
+}
+.task-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 68px;
+  padding: 10px 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+.task-row ~ .task-row {
+  border-top: 1px solid var(--line);
+}
+.task-text {
+  flex: 1;
+  min-width: 0;
+}
+.task-answer {
+  padding-bottom: 14px;
+}
+.round {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  font-size: 19px;
+  font-weight: 800;
+}
+#signed-count .period-tabs {
+  margin: 0 0 12px;
+  background: #f2ecdf;
+}
+#signed-count .period-tabs button {
+  color: var(--sub);
+}
+#signed-count .period-tabs .on {
+  color: var(--ink);
+}
+.signed-number {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-weight: 600;
+}
+.signed-number b {
+  font-size: 40px;
+  line-height: 1.1;
+}
+.signed-number .lb {
+  margin-left: auto;
+  font-weight: 400;
+}
+.goal-bar {
+  display: flex;
+  gap: 5px;
+  margin: 8px 0;
+}
+.goal-bar i {
+  flex: 1;
+  height: 8px;
+  border-radius: 4px;
+  background: #e3d9c5;
+}
+.goal-bar .reached,
+.on-time {
+  background: var(--good);
+}
+.line-bar {
+  display: block;
+  width: 100%;
+  min-height: 60px;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+.line-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.line-head .lb {
+  margin-left: auto;
+}
+.care-bar {
+  display: flex;
+  gap: 2px;
+  height: 26px;
+  margin-top: 6px;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 26px;
+  text-align: center;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.forgotten {
+  background: var(--red);
+}
+.care-legend {
+  display: flex;
+  gap: 16px;
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--sub);
+}
+.care-legend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 3px;
+}
+.reading {
+  margin: 10px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.home-body .srch {
+  min-height: 52px;
+  margin-top: 4px;
+  background: #fff;
+  color: var(--sub);
+  border-radius: 14px;
+}
+.care-bar i {
+  min-width: 22px;
+  font-style: normal;
+}

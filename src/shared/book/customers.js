@@ -419,6 +419,7 @@ export {
   priority,
   isOverdue,
   wantsNoContact,
+  askedToDelete,
   maskPhone,
   stageOf,
   isMortgageClear,

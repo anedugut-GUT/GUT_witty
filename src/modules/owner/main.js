@@ -1,6 +1,7 @@
 import './base.css';
 import '../../shared/shared.css';
 import './owner.css';
+import './theme.css';
 import '../../shared/widgets/home-photos.js';
 import './events.js';
 import './gestures.js';

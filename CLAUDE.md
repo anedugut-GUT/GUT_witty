@@ -51,6 +51,9 @@ Everything in the code is English: names of variables, functions, fields, files,
 - `privacy.html` and `terms.html` are drafts. Yellow words (`<mark>`) wait for the company. Do not promise there what the server does not do yet.
 - Photos of homes go to the server on their own (`src/modules/shell/home-photos.js`), after `shared/widgets/shrink-photo.js` made them small. A photo with `data` is not saved yet; never drop it. Drawings only stand in where a home has no real photo.
 - An agent leaves through `window.saveDeparture`. Customers and homes are handed over afterwards on the "Giao khách và căn nhà" screen.
+- `changes.html` tells the company which numbers are real, which are assumed, and what was dropped. When the sample or a commission rate changes, change the page too: `tests/changes.test.js` compares them.
 - Photos on a customer's link are asked for with a POST and shown from memory (`src/modules/customer/link-photos.js`). Never put the code of a link into an address.
 - A customer who asked not to be called (`book.wantsNoContact`) is never on a list of calls, and has no call or message button.
+- `start.html` is where someone leaves their number. When the words they agree to change, change the day in `CONSENT_WORDS` of the backend (`src/new-customers.js`) too.
+- Reminders of viewings are written for the agent and sent by hand (`src/modules/sale/reminders.js`). Nothing is sent by itself.
 - Local runs use sample data and save nothing (`src/shared/config.js`).

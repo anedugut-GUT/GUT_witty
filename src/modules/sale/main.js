@@ -34,6 +34,8 @@ window.signInAs = function (name) {
 };
 
 window.refresh = function () {
+  state.query = '';
+  state.showAll = false;
   state.current = null;
   state.tab = 'customers';
   state.log = state.add = null;

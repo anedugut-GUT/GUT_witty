@@ -53,7 +53,7 @@ function potentialSigns(name) {
       tip: 'Mở sổ lúc 8 giờ sáng, gọi khách mới trước.',
     },
     {
-      text: 'Không để khách quá hạn gọi lại',
+      text: 'Không để khách trễ hẹn gọi',
       value: onTime + '%',
       goal: '70%',
       ok: onTime >= 70,
@@ -93,7 +93,7 @@ var LEVELS = [
   { kind: 'high', text: 'Tiềm năng cao', tone: 'inf' },
   { kind: 'good', text: 'Có tiềm năng', tone: 'inf' },
   { kind: 'coaching', text: 'Cần kèm thêm', tone: 'warn' },
-  { kind: 'help', text: 'Cần giúp', tone: 'sos' },
+  { kind: 'help', text: 'Cần hỗ trợ', tone: 'sos' },
   { kind: 'new', text: 'Mới vào', tone: 'warn' },
 ];
 

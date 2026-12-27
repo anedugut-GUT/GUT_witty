@@ -64,6 +64,41 @@ li {
 main a {
   color: #0b57d0;
 }
+/* Two things side by side: what it was, and why. */
+dl {
+  margin: 0;
+}
+dt {
+  padding-top: 12px;
+  border-top: 1px solid #e4ddd0;
+  font-weight: 700;
+}
+dl > dt:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+dd {
+  margin: 2px 0 12px;
+}
+.numbers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 14px;
+  margin: 8px 0 14px;
+  padding: 0;
+  list-style: none;
+}
+.numbers li {
+  margin: 0;
+}
+.numbers b {
+  display: block;
+  font:
+    600 1.9em/1.1 'Source Serif 4',
+    Georgia,
+    serif;
+}
+
 /* Words the company still has to fill in or agree to. */
 mark {
   padding: 0 4px;
