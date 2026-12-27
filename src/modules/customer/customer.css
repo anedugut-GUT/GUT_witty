@@ -1032,3 +1032,140 @@ h1 {
   border-radius: 12px;
   box-shadow: 0 6px 22px #1c202733;
 }
+
+/* ---- From the deposit to the keys, and the home after that ---- */
+.raised .progress,
+.raised .bill {
+  margin-top: 14px;
+}
+.raised .updated {
+  margin-top: 10px;
+}
+.deal {
+  margin: 0;
+  padding: 6px 16px;
+  list-style: none;
+}
+.body .deal {
+  padding: 0;
+}
+.deal li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 34px 1fr auto;
+  gap: 0 12px;
+  padding: 10px 0;
+}
+.deal li:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  top: 44px;
+  bottom: -10px;
+  left: 16px;
+  width: 2px;
+  background: var(--sand-dark);
+}
+.deal li.done:not(:last-child)::before {
+  background: var(--done);
+}
+.deal i {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 2px solid var(--sand-dark);
+  border-radius: 50%;
+  background: #fff;
+  color: var(--soft-ink);
+  font-style: normal;
+  font-weight: 700;
+}
+.deal .done i,
+.deal .skipped i {
+  border-color: var(--done);
+  background: var(--done);
+  color: #fff;
+}
+.deal .working i {
+  border-color: var(--waiting);
+  color: var(--waiting);
+}
+.deal div > * {
+  display: block;
+}
+.deal .state {
+  color: var(--soft-ink);
+  font-size: 16px;
+}
+.deal .done .state {
+  color: var(--done);
+}
+.deal .working .state {
+  color: var(--waiting);
+  font-weight: 700;
+}
+.repair {
+  display: grid;
+  gap: 2px;
+  margin-bottom: 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--sand-dark);
+}
+#repair-text,
+.dates input {
+  display: block;
+  width: 100%;
+  min-height: 52px;
+  margin: 4px 0 12px;
+  padding: 10px 12px;
+  border: 1px solid #aebfdb;
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+}
+.dates {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0 12px;
+  margin-top: 12px;
+}
+.kept {
+  margin-bottom: 10px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--sand-dark);
+}
+.checks {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.checks button {
+  display: grid;
+  grid-template-columns: 30px 1fr;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 12px;
+  border: 1px solid #c9d8f3;
+  border-radius: 12px;
+  background: #fff;
+  text-align: left;
+}
+.checks i {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 2px solid var(--action);
+  border-radius: 8px;
+  color: #fff;
+}
+.checks [aria-pressed='true'] {
+  border-color: var(--done);
+  background: #e9f5ee;
+}
+.checks [aria-pressed='true'] i {
+  border-color: var(--done);
+  background: var(--done);
+}

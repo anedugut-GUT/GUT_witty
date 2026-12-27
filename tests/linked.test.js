@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import { newHomeBook } from '../src/modules/customer/after-deposit.js';
 import { cardPart, newExtras } from '../src/modules/customer/extras.js';
 import { escapeAll, readLinkCode } from '../src/modules/customer/link.js';
 import {
@@ -16,6 +17,7 @@ const count = (text, pattern) => (text.match(pattern) ?? []).length;
 const idsIn = (screen, pattern) => [...screen.matchAll(pattern)].map((match) => match[1]);
 const newState = (fields) => ({
   ...newExtras(),
+  ...newHomeBook(),
   tab: 'visit',
   open: new Set(),
   asking: '',

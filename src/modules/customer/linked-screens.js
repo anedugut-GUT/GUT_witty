@@ -1,9 +1,11 @@
 /* The screens of one real customer, renter or home owner. `view` is what the server sent for this link, already escaped.
    Nothing about money, papers or free times is worked out here: the server decides, this file only shows.
    What nobody has written down is shown as "Chưa có thông tin này". */
+import { dealProgress, homeBook, homestayNews, keepDays, nextWishes, ownerAfterDeal, viewingChecks } from './after-deposit.js';
 import { cardPart, comparison, plainText, sunItem } from './extras.js';
 import { cardTitle } from '../../shared/widgets/home-card.js';
 import { linkPhoto } from './link-photos.js';
+import { askTwice, attributes, isRental, isRenter, main, quiet, raised, second, sureBox } from './linked-parts.js';
 import { amount, answer, bill, chips, expandableList, facts, journey, loanCalculator, photo, status, visitTime } from './parts.js';
 import { exactMoney } from './rules.js';
 import { addDays, dayOf, formatDate, formatMoment, formatTime, formatWeekday, daysAhead } from './moments.js';
@@ -17,32 +19,11 @@ const RENTING_POSITIONS = { before: 1, viewed: 2, deposited: 3, signed: 3, moved
 const OFFER_TIMES = ['09:00', '10:30', '15:00', '17:30'];
 const DAYS_TO_OPEN = 7;
 
-/* ---- Small parts. An action names what to send; the values come from the view and never from typed text. ---- */
-
-const attributes = (data) =>
-  Object.entries(data)
-    .map(([name, value]) => `data-${name}="${value}"`)
-    .join(' ');
-const actionButton = (className, id, text, data, iconName = '') =>
-  `<button class="${className}" id="${id}" ${attributes(data)}>${iconName ? icon(iconName, 22) : ''}${text}</button>`;
-const main = (id, text, data, iconName = 'check') => actionButton('main-button', id, text, data, iconName);
-const second = (id, text, data) => actionButton('second-button', id, text, data);
-const quiet = (id, text, data) => actionButton('quiet-button', id, text, data);
-const raised = (content, id = 'visit') => `<div class="card raised" id="${id}">${content}</div>`;
-
-/** The second question before a step that cannot be taken back with one tap. */
-const sureBox = (id, question, yes, data) =>
-  `<div class="sure" role="group" aria-label="${question}"><p>${question}</p>${second(`${id}-yes`, yes, data)}${quiet(id, 'Thôi, giữ nguyên', { ask: id })}</div>`;
-const askTwice = (state, id, text, question, yes, data) =>
-  state.asking === id ? sureBox(id, question, yes, data) : quiet(id, text, { ask: id });
-
 /** What the open questions are about. When this changes, a question that was open is about something else and must close. */
-export const listDecisions = ({ home, viewing, offer, viewings, offers }) =>
-  JSON.stringify([home?.id, home?.price, viewing, offer, viewings, offers]);
+export const listDecisions = ({ home, viewing, offer, viewings, offers, handover, lease, closedDays }) =>
+  JSON.stringify([home?.id, home?.price, viewing, offer, viewings, offers, handover, lease, closedDays]);
 
-const isRenter = (view) => view.role === 'renter';
 const priceText = (view, price) => (price ? `${exactMoney(price)}${isRental(view) ? ' một tháng' : ''}` : NOTHING_YET);
-const isRental = (view) => (view.role === 'homeOwner' ? view.home.line !== 'Mua bán' : isRenter(view));
 
 const timeChips = (times, name) =>
   chips(
@@ -231,6 +212,7 @@ const offerNews = (view) =>
     : '';
 
 function customerVisit(state, view) {
+  if (view.deal && view.home) return view.step === 'movedIn' ? homeBook(state, view) : dealProgress(view);
   if (FINISHED[view.step]) {
     const [text, detail] = FINISHED[view.step];
     return raised(answer(text, detail, 'done', 'check')) + customerJourney(state, view);
@@ -243,7 +225,13 @@ function customerVisit(state, view) {
     );
   if (view.home.isTaken)
     return raised(answer('Căn này đã có người đặt cọc', 'Bạn chưa mất gì. Chọn căn khác dưới đây.')) + otherHomes(state, view);
-  return (view.step === 'viewed' ? visitAfter(state, view) : visitBefore(state, view)) + offerNews(view) + customerJourney(state, view);
+  const isGoing = view.step === 'viewed' || view.viewing?.state === 'agreed';
+  return (
+    (view.step === 'viewed' ? visitAfter(state, view) : visitBefore(state, view)) +
+    offerNews(view) +
+    (isGoing ? expandableList(state, 'viewing-help', [viewingChecks(state)]) : '') +
+    customerJourney(state, view)
+  );
 }
 
 /* ---- The home and its price ---- */
@@ -535,6 +523,8 @@ function support(state, view) {
 
 /* ---- Home owner ---- */
 
+const isHomestay = (view) => view.role === 'homeOwner' && view.home.line === 'Homestay';
+
 const OPINION_NAMES = { wantsHome: 'Muốn lấy căn này', needsTime: 'Cần nghĩ thêm', notSuitable: 'Không hợp' };
 
 function ownerOffer(state, view, offer) {
@@ -560,6 +550,8 @@ const ownerViewing = (state, viewing) =>
   );
 
 function ownerNews(state, view) {
+  if (isHomestay(view)) return homestayNews(state, view);
+  if (view.deal) return ownerAfterDeal(state, view);
   const waiting = view.offers.filter((offer) => offer.state === 'waiting');
   const [offer] = waiting;
   const viewings = offer ? view.viewings : view.viewings.slice(1);
@@ -654,6 +646,21 @@ function openTimesBody(state, view) {
 
 function ownerHome(state, view) {
   const { home } = view;
+  if (isHomestay(view))
+    return (
+      homePhotos(home, 'apartment') +
+      raised(answer(home.name, home.district ? `Homestay ở ${home.district}` : 'Homestay') + homeFacts(home), 'facts') +
+      expandableList(state, 'home-answers', [
+        {
+          id: 'kept-days',
+          iconName: 'calendar',
+          title: 'Giữ nhà cho mình',
+          detail: view.closedDays?.length ? `Đang giữ ${view.closedDays.length} khoảng ngày` : 'Chọn ngày bạn muốn về ở',
+          body: keepDays(state, view),
+        },
+      ]) +
+      (view.reports?.length ? '' : nextWishes(state, view))
+    );
   return (
     homePhotos(view.home, 'garden-house') +
     raised(
@@ -709,8 +716,15 @@ const OWNER_GUIDES = {
 
 const homeTab = (view) => (view.role === 'homeOwner' ? 'Nhà của tôi' : 'Căn nhà');
 export const describeTabs = (view) => ({
-  visit: [view.role === 'homeOwner' ? 'Tin mới' : 'Lịch hẹn', 'calendar'],
-  home: [homeTab(view), 'home'],
+  visit:
+    view.role === 'homeOwner'
+      ? ['Tin mới', 'calendar']
+      : !view.deal
+        ? ['Lịch hẹn', 'calendar']
+        : view.step === 'movedIn'
+          ? ['Sổ nhà', 'home']
+          : ['Tiến độ', 'clock'],
+  home: [homeTab(view), view.deal && view.step === 'movedIn' ? 'eye' : 'home'],
   papers: ['Giấy tờ', 'paper'],
   support: ['Hỏi đáp', 'message'],
 });

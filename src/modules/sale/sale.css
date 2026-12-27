@@ -528,3 +528,52 @@ textarea {
   height: auto;
   border-radius: 12px;
 }
+
+.deal-step {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  font: inherit;
+  text-align: left;
+}
+.deal-step small,
+.deal-repair small {
+  display: block;
+  color: #5e6573;
+  font-size: 14px;
+}
+.deal-step em {
+  flex: none;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: #eef0f4;
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 700;
+}
+.deal-step em.done {
+  background: #dff3e6;
+  color: #146c40;
+}
+.deal-step em.working {
+  background: #fce9c4;
+  color: #774400;
+}
+.deal-task {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #fce9c4;
+  color: #5c3500;
+  font-weight: 700;
+}
+.deal-repair {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}

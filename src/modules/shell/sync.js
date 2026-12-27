@@ -13,6 +13,8 @@ const DONE = 'done';
 
 /* These cells hold the value as it is. The customer and the home owner change some of them from their own link. */
 const VISIT_FIELDS = ['viewingAt', 'viewingState', 'opinion', 'offerPrice', 'offerState', 'offerReply'];
+/* From the deposit on. The customer writes the repairs, their yes to the hand-over, and whether they stay. */
+const DEAL_FIELDS = ['dealSteps', 'handover', 'handoverSeenOn', 'repairs', 'leaseEnd', 'leaseWish'];
 const CUSTOMER_FIELDS = [
   'id',
   'name',
@@ -34,6 +36,7 @@ const CUSTOMER_FIELDS = [
   'requested',
   'finalSplit',
   ...VISIT_FIELDS,
+  ...DEAL_FIELDS,
 ];
 const CARE_FIELDS = [
   'id',
@@ -82,6 +85,8 @@ const HOME_VISIT_FIELDS = [
   'meetingPlace',
   'openTimes',
   'monthlyCosts',
+  'monthlyReports',
+  'closedDays',
 ];
 const HOME_FIELDS = [
   'id',
@@ -320,7 +325,7 @@ function showCustomers(rows, careEntries) {
         consent,
         requested: saved.requested === YES,
         finalSplit: parseSplit(saved.finalSplit),
-        ...Object.fromEntries(VISIT_FIELDS.map((field) => [field, saved[field]])),
+        ...Object.fromEntries([...VISIT_FIELDS, ...DEAL_FIELDS].map((field) => [field, saved[field]])),
         hist: careEntries[saved.id] || [firstEntry],
       });
     }),

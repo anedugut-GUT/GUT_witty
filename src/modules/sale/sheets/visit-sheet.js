@@ -1,5 +1,6 @@
 /* Two sheets that fill what the customer sees: one for a home, one for a viewing or the answer to an offer. */
 import { escapeHtml, icon } from '../format.js';
+import { DEAL_SHEETS } from '../after-deposit.js';
 import { book, state } from '../state.js';
 
 const { visits } = book;
@@ -94,10 +95,15 @@ function sureSheet() {
   );
 }
 
-const SHEETS = { home: homeSheet, viewing: viewingSheet, counter: counterSheet, sure: sureSheet };
+const SHEETS = {
+  home: homeSheet,
+  viewing: viewingSheet,
+  counter: counterSheet,
+  sure: sureSheet,
+};
 export function visitSheet() {
   const { kind, homeId, customerId } = state.visitForm;
-  if (homeId ? book.findHome(homeId).id : book.findCustomer(customerId)) return SHEETS[kind]();
+  if (homeId ? book.findHome(homeId).id : book.findCustomer(customerId)) return SHEETS[kind]?.() ?? sheet(...DEAL_SHEETS[kind]());
   state.visitForm = null; // the customer or home left the book while the sheet was open
   return '';
 }
