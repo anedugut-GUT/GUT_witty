@@ -361,8 +361,18 @@ test('a cut off link is a broken link, not the sample', () => {
 });
 
 test('the loan never goes above the price', () => {
-  expect(drawOpen(buyer)).toContain('min="0" max="3400"');
-  expect(drawOpen(buyer, { own: 1100 })).toContain('value="1100"');
+  expect(drawOpen(buyer, { pay: 'loan' })).toContain('min="0" max="3400"');
+  expect(drawOpen(buyer, { pay: 'loan', own: 1100 })).toContain('value="1100"');
+});
+
+test('nobody is taken for someone who needs a loan', () => {
+  expect(drawOpen(buyer)).not.toMatch(/Mỗi tháng trả|lãi 9%/);
+  const once = drawOpen(buyer, { pay: 'once' });
+  expect(once).toContain('Bạn cần sẵn <b>3,419 tỷ</b>');
+  expect(once).not.toMatch(/Mỗi tháng trả|id="own"/);
+  const { deposit } = SAMPLE_VIEWS.buyer;
+  const paidAtOnce = { ...deposit, deal: deposit.deal.map((step) => (step.id === 'loan' ? { ...step, state: 'skipped' } : step)) };
+  expect(draw(paidAtOnce)).toMatch(/bước 2 trên 4[\s\S]*Ngân hàng cho vay[\s\S]*Không cần/);
 });
 
 test('the price button says exactly what it sends', () => {

@@ -121,18 +121,22 @@ export function papersPart(papers, advice = '') {
   return { id: 'papers', iconName: 'paper', title: 'Giấy tờ', value, kind, body: `${advice}<ul class="papers">${lines.join('')}</ul>` };
 }
 
-/* ---- A loan, tried out with one slider ---- */
+/* ---- How to pay: all at once, or with a loan tried out with one slider ---- */
 
 const LOAN = { years: 20, rate: 9 };
 const mostOwn = (price) => Math.floor(price / 100) * 100;
 export const firstOwn = (price) => Math.min(mostOwn(price), Math.max(100, Math.round(price / 300) * 100)); // about a third
 export const paymentText = (price, own) => exactMoney(Math.round(monthlyPayment(price - own, LOAN.years, LOAN.rate) * 10) / 10);
-export const loanTry = (price, own) =>
-  mostOwn(price) > 100
-    ? `<label for="own">Nếu vay, bạn có sẵn <output id="own-text" for="own">${exactMoney(own)}</output></label>
+const PAY_NAMES = { once: 'Trả một lần', loan: 'Vay ngân hàng' };
+/** pay: "once", "loan" or "" while nobody chose. Nobody is taken for someone who needs a loan. */
+export function payChoice({ price, total, pay, own }) {
+  const buttons = Object.entries(PAY_NAMES).map(([way, name]) => pressed(`pay-${way}`, name, pay === way, { pay: way }));
+  const once = `<p>Bạn cần sẵn <b>${exactMoney(total)}</b>.</p><p class="soft">Không tốn lãi, và bớt được bước chờ ngân hàng.</p>`;
+  const loan = `<label for="own">Bạn có sẵn <output id="own-text" for="own">${exactMoney(own)}</output></label>
   <input type="range" id="own" min="0" max="${mostOwn(price)}" step="100" value="${own}"><p class="monthly">Mỗi tháng trả khoảng <b id="payment">${paymentText(price, own)}</b></p>
-  <p class="soft">Ước tính, vay ${LOAN.years} năm, lãi ${LOAN.rate}% một năm.</p>`
-    : '';
+  <p class="soft">Ước tính, vay ${LOAN.years} năm, lãi ${LOAN.rate}% một năm.</p>`;
+  return `<div id="pay"><h3>Bạn trả thế nào?</h3><div class="times two">${buttons.join('')}</div>${pay === 'once' ? once : pay === 'loan' ? loan : ''}</div>`;
+}
 
 /* ---- The page itself ---- */
 

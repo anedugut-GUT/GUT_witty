@@ -12,13 +12,13 @@ import {
   factsOf,
   firstOwn,
   gallery,
-  loanTry,
   lowerFirst,
   main,
   nowCard,
   page,
   pair,
   papersPart,
+  payChoice,
   parts,
   photoCredits,
   pickTime,
@@ -214,7 +214,7 @@ const buyingBody = (view, state) =>
         ['Thuế sang tên', exactMoney(view.costs.registration)],
         ['Phí công chứng', exactMoney(view.costs.notary)],
         ['Tổng, ước tính', exactMoney(view.costs.total)],
-      ])}${view.deal ? '' : loanTry(view.home.price ?? view.costs.price, state.own ?? firstOwn(view.home.price ?? view.costs.price))}`
+      ])}${view.deal ? '' : payChoice({ price: view.costs.price, total: view.costs.total, pay: state.pay, own: state.own ?? firstOwn(view.costs.price) })}`
     : '<p>Căn này chưa ghi giá.</p>';
 const rentingBody = ({ costs, leaseTerm }) =>
   `${bill([

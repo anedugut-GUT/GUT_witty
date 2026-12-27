@@ -5,6 +5,7 @@ import { ownerPage } from '../src/modules/customer/owner-page.js';
 export const newState = (fields) => ({
   open: new Set(),
   own: null,
+  pay: '',
   compareWith: 0,
   checks: new Set(),
   asking: '',

@@ -999,6 +999,13 @@ section.now {
 .news b {
   color: var(--action);
 }
+#pay {
+  display: grid;
+  gap: 10px;
+}
+#pay h3 {
+  margin: 0;
+}
 #open-times .times {
   grid-template-columns: repeat(4, 1fr);
 }

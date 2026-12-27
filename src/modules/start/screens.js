@@ -5,12 +5,12 @@ import { escapeHtml } from '../../shared/escape-html.js';
 import { icon } from '../customer/icons.js';
 import { formatDate, formatTime, formatWeekday } from '../customer/moments.js';
 import { photo } from '../customer/parts.js';
-import { exactMoney, monthlyPayment } from '../customer/rules.js';
+import { payChoice } from '../customer/pieces.js';
+import { exactMoney } from '../customer/rules.js';
 import { findHomes, groupByDay, listChoices, picturesOf } from './homes.js';
 import { bottomBar } from './new-customer.js';
 import { CHANNELS, WISHES, showPhone } from './form.js';
 
-const LOAN = { years: 20, rate: 9 };
 const NOTHING_YET = 'Chưa có thông tin này';
 const priceText = (home) => `${exactMoney(home.price)}${home.wish === 'rent' ? '/tháng' : ''}`;
 const nameOf = (home) => escapeHtml(home.name || home.district || home.id);
@@ -98,22 +98,13 @@ const paperLines = (papers) =>
     })
     .join('')}</ul>${papersLeft(papers) ? '<p class="soft">Chưa đủ giấy thì khoan đưa tiền cọc cho ai.</p>' : ''}`;
 
-const mostOwn = (price) => Math.floor(price / 100) * 100;
-export const firstOwn = (price) => Math.min(mostOwn(price), Math.max(100, Math.round(price / 300) * 100)); // about a third
-export const paymentText = (price, own) => `${exactMoney(Math.round(monthlyPayment(price - own, LOAN.years, LOAN.rate) * 10) / 10)}`;
-const buyingMoney = ({ price, costs }, own) =>
+const buyingMoney = ({ costs }, own, pay) =>
   `${lines([
     ['Giá nhà', exactMoney(costs.price)],
     ['Thuế sang tên', exactMoney(costs.registration)],
     ['Phí công chứng', exactMoney(costs.notary)],
     ['Tổng, ước tính', exactMoney(costs.total)],
-  ])}${
-    mostOwn(price) > 100
-      ? `<label for="own">Nếu vay, bạn có sẵn <output id="own-text" for="own">${exactMoney(own)}</output></label>
-  <input type="range" id="own" min="0" max="${mostOwn(price)}" step="100" value="${own}"><p class="monthly">Mỗi tháng trả khoảng <b id="payment">${paymentText(price, own)}</b></p>
-  <p class="soft">Ước tính, vay ${LOAN.years} năm, lãi ${LOAN.rate}% một năm.</p>`
-      : ''
-  }`;
+  ])}${payChoice({ price: costs.price, total: costs.total, pay, own })}`;
 const rentingMoney = ({ costs, leaseTerm }) =>
   lines([
     ['Tiền thuê', `${exactMoney(costs.rent)} một tháng`],
@@ -126,7 +117,7 @@ const rentingMoney = ({ costs, leaseTerm }) =>
 const part = (id, iconName, title, value, tone, body) =>
   `<details id="${id}"><summary><span class="round">${icon(iconName, 22)}</span><b>${title}</b><span class="value ${tone}">${escapeHtml(value)}</span>${icon('next', 18)}</summary><div>${body}</div></details>`;
 
-function homeParts(home, own) {
+function homeParts(home, own, pay) {
   const left = papersLeft(home.papers);
   const isStuck = home.papers.some(({ state }) => state === 'problem');
   const papersNow = isStuck
@@ -151,12 +142,12 @@ function homeParts(home, own) {
       ['Nội thất', home.furniture],
     ])}<p class="soft">Sale gửi số nhà khi chốt giờ xem.</p>${home.district ? `<a class="second-button" href="https://www.google.com/maps/search/?api=1&query=${area}" target="_blank" rel="noopener">Mở bản đồ khu này</a>` : ''}`,
   )}
-  ${part('part-money', 'bank', isBuying ? 'Tổng tiền cần có' : 'Tiền khi dọn vào', isBuying ? exactMoney(home.costs.total) : home.costs.moveInTotal ? exactMoney(home.costs.moveInTotal) : 'Hỏi sale', '', isBuying ? buyingMoney(home, own) : rentingMoney(home))}
+  ${part('part-money', 'bank', isBuying ? 'Tổng tiền cần có' : 'Tiền khi dọn vào', isBuying ? exactMoney(home.costs.total) : home.costs.moveInTotal ? exactMoney(home.costs.moveInTotal) : 'Hỏi sale', '', isBuying ? buyingMoney(home, own, pay) : rentingMoney(home))}
   ${part('part-papers', 'paper', 'Giấy tờ', ...papersNow, paperLines(home.papers))}
   <button id="share-home" type="button"><span class="round">${icon('message', 22)}</span><b>Gửi người nhà xem</b>${icon('next', 18)}</button></div>`;
 }
 
-export function drawHome({ home, own, reply }) {
+export function drawHome({ home, own, pay, reply }) {
   const pictures = picturesOf(home, 'full');
   const isBorrowed = Boolean(pictures[0].credit);
   const credits = [...new Map(pictures.map((picture) => [picture.credit, picture])).values()];
@@ -167,7 +158,7 @@ export function drawHome({ home, own, reply }) {
     )
     .join('')}</div></div>
   <div class="columns"><div><section class="price-card"><h1 tabindex="-1">${priceText(home)}</h1><p><b>${nameOf(home)}</b></p><p class="soft">${factsOf(home)}</p>${stepLine(0)}</section>
-  ${homeParts(home, own)}
+  ${homeParts(home, own, pay)}
   ${isBorrowed ? `<p class="soft credit">Ảnh minh họa, chưa phải căn này. Nguồn: ${credits.map(({ credit, page }) => `<a href="${escapeHtml(page)}" target="_blank" rel="noopener">${escapeHtml(credit)}</a>`).join('; ')}</p>` : ''}</div></div>
   ${reply ? `<p class="reply" role="status">${escapeHtml(reply)}</p>` : ''}
   <div class="action-bar"><a class="main-button" id="pick-time" href="#time=${home.id}">${icon('calendar', 22)}Chọn giờ xem</a></div></div>`;

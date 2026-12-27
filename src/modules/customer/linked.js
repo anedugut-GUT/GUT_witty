@@ -37,6 +37,7 @@ const newAnswers = () => ({ asking: '', offerPrice: null });
 const state = {
   open: new Set(), // lines that are open
   own: null, // own money tried out in the loan
+  pay: '', // how to pay: all at once or with a loan
   compareWith: 0,
   checks: new Set(),
   ...newAnswers(), // asking: the one question that waits for a second press, such as 'cancel'
@@ -247,7 +248,7 @@ document.addEventListener('click', async ({ target }) => {
     return load();
   }
   showReply('');
-  const { action, ask, open, step, repairPlace, compare } = button.dataset;
+  const { action, ask, open, step, repairPlace, compare, pay } = button.dataset;
   if (action) return send(action, readDetails(button.dataset), button.id);
   if (open) return openLine(open);
   if (step) return stepPrice(+step);
@@ -256,6 +257,7 @@ document.addEventListener('click', async ({ target }) => {
   if ('family' in button.dataset) return showReply((await shareVisit(chosenVisit())) ?? '');
   if (repairPlace) state.repair.place = repairPlace;
   if (compare) state.compareWith = +compare;
+  if (pay) state.pay = pay;
   draw();
 });
 
@@ -274,7 +276,7 @@ app.addEventListener('input', (event) => {
   if (target.id === 'own') {
     state.own = +target.value;
     element('own-text').textContent = exactMoney(state.own);
-    element('payment').textContent = paymentText(view.home.price, state.own);
+    element('payment').textContent = paymentText(view.costs.price, state.own);
   } else if (target.dataset.check) saveCheck(target.dataset.check, target.checked);
 });
 
