@@ -347,7 +347,7 @@ function customerScreen() {
     (c.price ? ' · ' + book.formatPrice(c) : '') +
     '</div>' +
     contactButtons +
-    // After pressing Gọi the number stays in sight; before that it waits under "Số điện thoại, nguồn khách".
+    // After the call button the number stays in sight; before that it waits in the folded row with the phone.
     (state.shownPhone === c.id ? '<div class="sub">' + icon('lock', 14) + ' Số khách: <b>' + escapeHtml(c.phone) + '</b></div>' : '') +
     '</div>';
   o += lastTimeCard(c, n);
