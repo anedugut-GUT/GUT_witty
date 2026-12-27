@@ -1,4 +1,4 @@
-import { stageBar, escapeHtml, moodFace, formatDay, icon, channelIcon, moodChart } from '../format.js';
+import { avatar, ring, stageBar, escapeHtml, moodFace, formatDay, icon, channelIcon, moodChart } from '../format.js';
 import { findCustomers } from '../find-customers.js';
 import { customerDealCard } from '../after-deposit.js';
 import { readDeal } from '../../../shared/book/after-deposit.js';
@@ -45,13 +45,15 @@ function customerCards(list) {
     o +=
       '<div class="customer-row"><button data-open="' +
       c.id +
-      '" class="customer-row-main"><b>' +
+      '" class="customer-row-main">' +
+      avatar(c.name, label[1]) +
+      '<span class="customer-row-text"><b>' +
       escapeHtml(c.name) +
       '</b><span class="chip ' +
       label[1] +
       '">' +
       escapeHtml(label[0]) +
-      '</span></button>' +
+      '</span></span></button>' +
       (canCall
         ? '<button data-dial="' + c.id + '" class="dial" aria-label="Gọi ' + escapeHtml(c.name) + '">' + icon('phone', 20) + '</button>'
         : '') +
@@ -83,8 +85,7 @@ function customersShown() {
 /* The top of the screen: how far today is, and what is waiting in money. */
 function todayHero(plan) {
   var money = commissionInReach(CUSTOMERS),
-    left = plan.waiting.length,
-    percent = plan.total ? Math.round((plan.done.length / plan.total) * 100) : 100;
+    left = plan.waiting.length;
   return (
     '<div class="hero"><div class="hl"><span class="who">Sale · ' +
     escapeHtml(CURRENT_AGENT) +
@@ -94,23 +95,15 @@ function todayHero(plan) {
     '</button><button data-act="logout" class="hbtn">' +
     (parent.person ? 'Đăng xuất' : 'Đổi vai') +
     '</button></span></div>' +
-    '<div id="today-goal" class="today-goal"><h1>' +
-    (!plan.total ? 'Hôm nay chưa ai cần gọi' : left ? 'Hôm nay: ' + plan.done.length + '/' + plan.total + ' khách' : 'Xong việc hôm nay!') +
-    '</h1><div class="today-bar" role="progressbar" aria-label="Khách đã chăm hôm nay" aria-valuemin="0" aria-valuemax="' +
-    plan.total +
-    '" aria-valuenow="' +
-    plan.done.length +
-    '"><i style="width:' +
-    percent +
-    '%"></i></div><p>' +
-    (left
-      ? 'Còn ' + left + ' khách nữa là xong.'
-      : plan.total
-        ? 'Giỏi lắm. Hỏi thăm thêm một khách cũ nhé.'
-        : 'Hỏi thăm một khách cũ là thêm một cơ hội.') +
-    '</p>' +
+    '<div id="today-goal" class="today-goal potential-top">' +
+    ring(plan.done.length, plan.total, plan.done.length + ' trên ' + plan.total + ' khách đã chăm hôm nay') +
+    '<div><h1>' +
+    (!plan.total ? 'Hôm nay chưa ai cần gọi' : left ? 'Hôm nay gọi ' + plan.total + ' khách' : 'Xong việc hôm nay!') +
+    '</h1><p>' +
+    (left ? 'Còn ' + left + ' khách nữa là xong.' : plan.total ? 'Giỏi lắm!' : 'Hỏi thăm một khách cũ nhé.') +
+    '</p></div></div>' +
     (money
-      ? '<button class="money-pill" data-tab="commission">' +
+      ? '<button class="money-pill" data-tab="commission" style="margin-bottom:18px">' +
         icon('coin', 18) +
         'Hoa hồng đang chờ: <b>' +
         book.formatMoney(money) +
@@ -139,11 +132,13 @@ function callNowCard(customer) {
     escapeHtml(label[0]) +
     '</span></div><button data-open="' +
     customer.id +
-    '" class="call-now-name"><b>' +
+    '" class="call-now-name">' +
+    avatar(customer.name, label[1]) +
+    '<span><b>' +
     escapeHtml(customer.name) +
     '</b>' +
     (hint ? '<span>' + escapeHtml(hint) + '</span>' : '') +
-    '</button><div class="row contact-row"><button class="btn y" data-dial="' +
+    '</span></button><div class="row contact-row"><button class="btn y" data-dial="' +
     customer.id +
     '">' +
     icon('phone', 18) +
@@ -296,7 +291,15 @@ function rememberCard(c, st) {
     '<div id="remember" class="card remember"><div class="lbl">Nhớ về khách này</div>' +
     rows
       .map(function (row) {
-        return '<div class="remember-row"><span>' + row[0] + '</span><b>' + escapeHtml(row[1]) + '</b></div>';
+        return (
+          '<div class="remember-row">' +
+          icon(row[0] === 'Lần trước' ? 'ask' : 'home', 20) +
+          '<span>' +
+          row[0] +
+          '</span><b>' +
+          escapeHtml(row[1]) +
+          '</b></div>'
+        );
       })
       .join('') +
     (c.carer === CURRENT_AGENT && !book.wantsNoContact(c) ? suggestionPart(c) : '') +
@@ -311,6 +314,9 @@ function rememberCard(c, st) {
     '</div>'
   );
 }
+
+/* A picture for each folded row of a customer's page */
+var SECTION_ICONS = { visit: 'calendar', deal: 'key', signs: 'star', money: 'coin', history: 'clock', more: 'phone' };
 
 /* The journey of one customer */
 function customerScreen() {
@@ -351,7 +357,9 @@ function customerScreen() {
     '</button></div>';
   /* One card that answers, in order: who is this, where are they, what do I do now. */
   o +=
-    '<div class="card profile-top"><div class="row"><h1 class="h1" style="flex:1">' +
+    '<div class="card profile-top"><div class="row">' +
+    avatar(c.name, h[1]) +
+    '<h1 class="h1" style="flex:1">' +
     escapeHtml(c.name) +
     '</h1><span class="chip ' +
     h[1] +
@@ -616,7 +624,9 @@ function customerScreen() {
       section[0] +
       '" aria-expanded="' +
       isOpen +
-      '"><span class="more-name"><b>' +
+      '">' +
+      icon(SECTION_ICONS[section[0]] || 'star', 20) +
+      '<span class="more-name"><b>' +
       section[1] +
       '</b></span>' +
       (section[2] ? '<span class="more-value">' + escapeHtml(section[2]) + '</span>' : '') +

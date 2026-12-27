@@ -1,4 +1,4 @@
-import { escapeHtml, icon } from '../format.js';
+import { avatar, escapeHtml, icon, ring } from '../format.js';
 import { book, CUSTOMERS, CURRENT_AGENT, stageOf } from '../state.js';
 
 /* Customers who are close to a deal: they went to see a home, or put down money. Those with money down come first. */
@@ -19,23 +19,6 @@ var SHORT_SIGNS = [
   ['key', 'Có khách cọc'],
 ];
 
-/* A ring that fills one fifth for each sign. */
-function scoreRing(score) {
-  var length = 2 * Math.PI * 42,
-    filled = (length * score) / 5;
-  return (
-    '<svg class="score-ring" viewBox="0 0 100 100" role="img" aria-label="' +
-    score +
-    ' trên 5 việc đã đạt"><circle cx="50" cy="50" r="42" class="ring-back"/><circle cx="50" cy="50" r="42" class="ring-fill" stroke-dasharray="' +
-    filled.toFixed(1) +
-    ' ' +
-    length.toFixed(1) +
-    '" transform="rotate(-90 50 50)"/><text x="50" y="58" text-anchor="middle">' +
-    score +
-    '/5</text></svg>'
-  );
-}
-
 /* My potential: one thing to do, the customers close to a deal, and five ticks. No percentages, no explanations. */
 function potentialScreen() {
   var score = book.potentialScore(CURRENT_AGENT),
@@ -50,7 +33,7 @@ function potentialScreen() {
     }, 0);
   var o =
     '<div class="hero potential-hero"><div class="who">Tiềm năng của bạn</div><div class="potential-top">' +
-    scoreRing(score) +
+    ring(score, 5, score + ' trên 5 việc đã đạt') +
     '<div><h1>' +
     level.text +
     '</h1><p>' +
@@ -75,9 +58,9 @@ function potentialScreen() {
           return (
             '<button class="close-row" data-open="' +
             c.id +
-            '"><span class="avatar">' +
-            escapeHtml(c.name.split(' ').slice(-1)[0].charAt(0)) +
-            '</span><b class="close-name">' +
+            '">' +
+            avatar(c.name, stageOf(c) >= 4 ? 'hot' : 'warm') +
+            '<b class="close-name">' +
             escapeHtml(c.name) +
             '</b>' +
             (c.price ? '<span class="close-value">' + book.formatMoney(book.commissionOf(c, CURRENT_AGENT)) + '</span>' : '') +
