@@ -1,4 +1,5 @@
 import { stageBar, escapeHtml, moodFace, formatDay, icon, channelIcon, moodChart } from '../format.js';
+import { remindersCard } from '../reminders.js';
 import { homeStepChip } from './homes.js';
 import {
   book,
@@ -105,7 +106,7 @@ function customerListScreen() {
       '<div id="note-input" class="advice" style="gap:2px"><span class="t">Điều cần nhớ tuần này</span><span class="m" style="font-size:15px">' +
       escapeHtml(oldAgent[0].text) +
       '</span></div>';
-  o += ownPressesCard(mine);
+  o += remindersCard(mine) + ownPressesCard(mine);
   if (urgent.length) {
     o += '<div id="today" class="card" style="padding:14px 16px 6px"><b style="font-size:18px">Làm trước hôm nay</b>';
     urgent.forEach(function (c, i) {

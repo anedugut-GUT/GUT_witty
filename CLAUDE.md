@@ -53,4 +53,6 @@ Everything in the code is English: names of variables, functions, fields, files,
 - An agent leaves through `window.saveDeparture`. Customers and homes are handed over afterwards on the "Giao khách và căn nhà" screen.
 - Photos on a customer's link are asked for with a POST and shown from memory (`src/modules/customer/link-photos.js`). Never put the code of a link into an address.
 - A customer who asked not to be called (`book.wantsNoContact`) is never on a list of calls, and has no call or message button.
+- `start.html` is where someone leaves their number. When the words they agree to change, change the day in `CONSENT_WORDS` of the backend (`src/new-customers.js`) too.
+- Reminders of viewings are written for the agent and sent by hand (`src/modules/sale/reminders.js`). Nothing is sent by itself.
 - Local runs use sample data and save nothing (`src/shared/config.js`).

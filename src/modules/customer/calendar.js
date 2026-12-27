@@ -14,7 +14,7 @@ export function calendarTime(vietnamTime, minutesLater = 0) {
 /* Commas, semicolons and line ends have a meaning in a calendar file. */
 const calendarText = (text) => text.replace(/([\\,;])/g, '\\$1').replace(/\r?\n/g, '\\n');
 
-/* The phone reminds the customer one hour before. */
+/* The phone reminds the customer the day before and one hour before. */
 export const calendarFile = ({ title, place, startsAt }) =>
   [
     'BEGIN:VCALENDAR',
@@ -27,11 +27,13 @@ export const calendarFile = ({ title, place, startsAt }) =>
     `DTEND:${calendarTime(startsAt, MINUTES_LONG)}`,
     `SUMMARY:${calendarText(title)}`,
     `LOCATION:${calendarText(place)}`,
-    'BEGIN:VALARM',
-    'ACTION:DISPLAY',
-    `DESCRIPTION:${calendarText(title)}`,
-    'TRIGGER:-PT1H',
-    'END:VALARM',
+    ...['-P1D', '-PT1H'].flatMap((before) => [
+      'BEGIN:VALARM',
+      'ACTION:DISPLAY',
+      `DESCRIPTION:${calendarText(title)}`,
+      `TRIGGER:${before}`,
+      'END:VALARM',
+    ]),
     'END:VEVENT',
     'END:VCALENDAR',
     '',
@@ -47,7 +49,7 @@ export function downloadCalendar(visit) {
   link.download = 'xem-nha.ics';
   link.click();
   URL.revokeObjectURL(link.href);
-  return 'Mở tệp vừa tải để lưu. Lịch nhắc trước 1 giờ.';
+  return 'Mở tệp vừa tải để lưu. Lịch nhắc trước 1 ngày và 1 giờ.';
 }
 
 /** Only the time and the place go out, never the customer's own link. Returns what to tell the customer, if anything. */
