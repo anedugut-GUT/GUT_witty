@@ -45,8 +45,8 @@ Muốn thử cả phần lưu: chạy backend trên máy, rồi `VITE_API_URL=ht
 | Màn của chủ công ty | `src/modules/owner/screens/` |
 | Màn của sale | `src/modules/sale/screens/` |
 | Trang "Nhà mình mua được tầm nào" (`/afford`), cách tính | `src/modules/afford/` |
-| Màn mẫu của khách, nút Khách ở màn đầu, hoặc link `/customer` | `customer.html`, `src/modules/customer/` |
-| Màn thật của khách khi mở bằng link riêng `/customer#link=...` | `src/modules/customer/linked-screens.js`, chữ hỏi đáp thì sửa ở màn chủ công ty |
+| Trang của khách mới: chọn nhà, chọn giờ, link `/start` | `start.html`, `src/modules/start/` |
+| Trang riêng của khách khi mở bằng link `/customer#link=...` | Người mua, người thuê: `src/modules/customer/customer-page.js`. Sau khi cọc: `after-deposit.js`. Chủ nhà: `owner-page.js`. Màu, chữ, khung: `look.css` |
 | Tấm trượt lên của sale (ghi lần chăm, nhắn khách, ghi căn) | `src/modules/sale/sheets/` |
 | Cỡ chữ, giao diện sáng hay tối | `src/shared/display-settings.js`, màu tối ở `src/modules/owner/theme.css` |
 | Bấm nút thì làm gì | `events.js` trong `owner/` hoặc `sale/` |

@@ -1,5 +1,5 @@
 import { escapeHtml, moodFace, icon, channelIcon } from '../format.js';
-import { book, CUSTOMERS, CURRENT_AGENT, MOODS, nextTask, state, stageOf } from '../state.js';
+import { book, CUSTOMERS, CURRENT_AGENT, MOODS, nextTask, state, stageOf, TODAY } from '../state.js';
 import { isListening } from '../voice.js';
 import { FAIL_ICON, PASS_ICON } from '../../../shared/widgets/potential.js';
 
@@ -53,6 +53,34 @@ document.addEventListener('input', function (e) {
   k.innerHTML = depositCheckBox(book.findCustomer(state.log.id), state.log);
 });
 
+/* When to call again: three quick choices, or any day and hour. */
+var CALLBACK_CHOICES = [
+  [1, 'Ngày mai'],
+  [3, '3 ngày nữa'],
+  [7, '1 tuần nữa'],
+];
+function callbackMoment(days) {
+  var day = new Date(TODAY.getFullYear(), TODAY.getMonth(), TODAY.getDate() + days);
+  return book.visits.dayText(day) + 'T09:00';
+}
+function callbackBlock(draft) {
+  return (
+    '<div class="lbl">Hẹn gọi lại' +
+    (draft.miss ? ' (bắt buộc)' : ' (nếu có)') +
+    '</div><div class="pills" role="group">' +
+    CALLBACK_CHOICES.map(function (choice) {
+      var moment = callbackMoment(choice[0]),
+        isOn = draft.callbackAt === moment;
+      return (
+        '<button data-callback="' + moment + '" aria-pressed="' + isOn + '" class="' + (isOn ? 'on' : '') + '">' + choice[1] + '</button>'
+      );
+    }).join('') +
+    '</div><input id="callback-input" type="datetime-local" class="inp" aria-label="Chọn ngày và giờ gọi lại" value="' +
+    escapeHtml(draft.callbackAt || '') +
+    '" style="height:48px">'
+  );
+}
+
 function careLogSheet() {
   var draft = state.log,
     c = CUSTOMERS.filter(function (x) {
@@ -102,14 +130,10 @@ function careLogSheet() {
     channelIcon('Gọi', 18) +
     (draft.miss ? ' Khách không nghe máy ✓' : ' Khách không nghe máy') +
     '</button>';
-  o +=
-    '<label class="lbl" for="callback-input">Hẹn gọi lại: chọn ngày và giờ' +
-    (draft.miss ? ' (bắt buộc)' : ' (nếu có)') +
-    '</label><input id="callback-input" type="datetime-local" class="inp" value="' +
-    escapeHtml(draft.callbackAt || '') +
-    '" style="height:48px">';
+  var callback = callbackBlock(draft);
   if (draft.miss) {
     o +=
+      callback +
       '<div class="sub" style="text-align:center">Sổ ghi: gọi, khách không nghe máy. Khách vẫn tính là chưa gọi được. Tới giờ hẹn, sổ nhắc bạn.</div><button class="btn y" data-act="save">Lưu vào sổ</button></div></div>';
     return o;
   }
@@ -256,6 +280,7 @@ function careLogSheet() {
         .join('') +
       '</div><div class="row sub" style="justify-content:space-between;margin-top:-6px"><span>Rất khó</span><span>Rất dễ</span></div>';
   }
+  o += callback;
   o += draft.showMore
     ? more
     : '<button data-act="logMore" class="link-button" aria-expanded="false">Ghi thêm: khách vui hay lo, đoán trước, đổi khách</button>';

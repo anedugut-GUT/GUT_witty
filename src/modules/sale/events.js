@@ -1,19 +1,10 @@
 import { formatDay, formatCallback } from './format.js';
 import { quickReplies } from './sheets/chat.js';
-import {
-  book,
-  CUSTOMERS,
-  CURRENT_AGENT,
-  colleagues,
-  state,
-  TODAY,
-  currentCustomer,
-  nextTask,
-  isConnected,
-  screenEl,
-  stageOf,
-} from './state.js';
+import { book, CUSTOMERS, CURRENT_AGENT, colleagues, state, TODAY, currentCustomer, isConnected, screenEl, stageOf } from './state.js';
 import { redrawCustomerCards } from './screens/customers.js';
+import { todayPlan } from './today.js';
+import { careSuggestion, passSuggestion } from './suggest.js';
+import { emptyDraft, pressQuick, storyOf } from './sheets/add-customer.js';
 import { tour, placeTour } from './tour.js';
 import { addToFeed, keepText, render, toast } from './view.js';
 import { pressLink } from './links.js';
@@ -61,6 +52,15 @@ document.getElementById('phone').addEventListener('change', function (e) {
   addPhotos(e.target.id === 'photo-input' ? state.homeForm : book.findHome(state.homeId), [].slice.call(e.target.files || []));
 });
 
+/* Shows the number to call and writes down who looked at it. */
+function callCustomer(customer) {
+  if (!customer || customer.carer !== CURRENT_AGENT || book.wantsNoContact(customer)) return render();
+  book.viewPhone(customer, CURRENT_AGENT);
+  state.shownPhone = customer.id;
+  addToFeed(CURRENT_AGENT + ' xem số ' + customer.name + ' để gọi', 'Sale ' + CURRENT_AGENT);
+  toast('Bản mẫu: gọi ' + customer.phone + '. Gọi xong, bấm "Ghi lại lần chăm".');
+}
+
 /* place: the form of a new home, or a home that is already in the book */
 async function addPhotos(place, files) {
   if (!place || !place.photos) return;
@@ -92,7 +92,7 @@ async function addPhotos(place, files) {
 
 document.getElementById('phone').addEventListener('click', function (e) {
   var t = e.target.closest(
-    '[data-open],[data-tab],[data-filter],[data-act],[data-pick],[data-channel],[data-mood],[data-signal],[data-to],[data-ease],[data-quick-reply],[data-home],[data-sale-home-line],[data-call],[data-log-home],[data-choice],[data-consent],[data-visit],[data-link],[data-remind],[data-card]',
+    '[data-open],[data-tab],[data-filter],[data-act],[data-pick],[data-channel],[data-mood],[data-signal],[data-to],[data-ease],[data-quick-reply],[data-home],[data-sale-home-line],[data-call],[data-callback],[data-dial],[data-section],[data-log-home],[data-choice],[data-consent],[data-quick],[data-visit],[data-link],[data-remind],[data-card]',
   );
   if (!t) return;
   var d = t.dataset;
@@ -114,6 +114,20 @@ document.getElementById('phone').addEventListener('click', function (e) {
     pressVisit(d);
     return;
   }
+  if (d.section) {
+    state.section = state.section === d.section ? '' : d.section;
+    render();
+    return;
+  }
+  if (d.dial) {
+    state.section = '';
+    state.add = null;
+    state.current = d.dial;
+    state.tab = 'customers';
+    screenEl.scrollTop = 0;
+    callCustomer(currentCustomer());
+    return;
+  }
   if (d.open) {
     var owner = CUSTOMERS.filter(function (x) {
       return x.id === d.open;
@@ -123,6 +137,7 @@ document.getElementById('phone').addEventListener('click', function (e) {
       return;
     }
     state.add = null;
+    state.section = '';
     state.current = d.open;
     state.tab = 'customers';
     screenEl.scrollTop = 0;
@@ -139,8 +154,10 @@ document.getElementById('phone').addEventListener('click', function (e) {
     state.homeLine = d.saleHomeLine;
     homeGrid.showAll = false;
   } else if ('call' in d) state.showCompanyHomes = d.call === '1';
+  else if (d.callback) state.log.callbackAt = state.log.callbackAt === d.callback ? '' : d.callback;
   else if (d.logHome) state.log.homeId = state.log.homeId === d.logHome ? '' : d.logHome;
   else if (d.consent) state.add.consentChannel = d.consent;
+  else if (d.quick) pressQuick(d.quick);
   else if (d.choice) {
     var pair = d.choice.split('|');
     state.homeForm[pair[0]] = pair[1];
@@ -166,14 +183,14 @@ document.getElementById('phone').addEventListener('click', function (e) {
         state.current = null;
         break;
       case 'add':
-        state.add = { phone: '', name: '', line: 'MB', dup: null, consentChannel: '' };
+        state.add = emptyDraft();
         break;
       case 'demo':
         state.add.phone = '0900000131';
         state.add.name = 'Anh Phong';
         break;
       case 'again':
-        state.add = { phone: '', name: '', line: 'MB', dup: null, consentChannel: '' };
+        state.add = emptyDraft();
         break;
       case 'check':
         var phoneDigits = state.add.phone.replace(/[^0-9]/g, '');
@@ -204,9 +221,10 @@ document.getElementById('phone').addEventListener('click', function (e) {
           from: CURRENT_AGENT + ' tự tìm',
           carer: CURRENT_AGENT,
           consent: { channel: state.add.consentChannel, date: TODAY },
-          story: 'Khách mới, chưa nói chuyện lần nào.',
-          when: '',
-          loan: '',
+          story: storyOf(state.add) || 'Khách mới, chưa nói chuyện lần nào.',
+          when: state.add.when,
+          // For a renter the book asks "Trả được bao nhiêu?" here, so the budget answers it.
+          loan: state.add.line === 'CT' ? state.add.budget : '',
           hist: [
             { date: TODAY, who: 'Hệ thống', channel: 'Tự động', said: '', mood: 0, signals: [], note: CURRENT_AGENT + ' thêm vào sổ' },
           ],
@@ -244,12 +262,7 @@ document.getElementById('phone').addEventListener('click', function (e) {
         } catch (_) {}
         return;
       case 'call':
-        var calledCustomer = currentCustomer();
-        book.viewPhone(calledCustomer, CURRENT_AGENT);
-        state.shownPhone = calledCustomer.id;
-        addToFeed(CURRENT_AGENT + ' xem số ' + calledCustomer.name + ' để gọi', 'Sale ' + CURRENT_AGENT);
-        toast('Bản mẫu: gọi ' + calledCustomer.phone + '. Sổ đã ghi ai xem số.');
-        render();
+        callCustomer(currentCustomer());
         return;
       case 'tour':
         state.welcome = false;
@@ -272,6 +285,12 @@ document.getElementById('phone').addEventListener('click', function (e) {
         return;
       case 'go':
         state.welcome = false;
+        break;
+      case 'suggestMessage':
+        passSuggestion(currentCustomer());
+        return;
+      case 'welcomeNext':
+        state.welcomeStep = (state.welcomeStep || 0) + 1;
         break;
       case 'guess':
         state.log.showGuess = true;
@@ -721,10 +740,16 @@ document.getElementById('phone').addEventListener('click', function (e) {
           toast('Đã lưu. Bạn vừa đạt thêm một dấu hiệu: ' + book.potentialScore(CURRENT_AGENT) + '/5');
           return;
         }
+        var plan = todayPlan(CUSTOMERS);
         toast(
-          before !== after
-            ? 'Đã lưu, thêm một ô cửa sáng. ' + customer.name + ' chuyển sang "' + after + '".'
-            : 'Đã lưu, thêm một ô cửa sáng. Tiếp theo: ' + nextTask(customer).text,
+          'Đã lưu. Hôm nay: ' +
+            plan.done.length +
+            '/' +
+            plan.total +
+            ' khách. ' +
+            (before !== after ? customer.name + ' chuyển sang "' + after + '". ' : '') +
+            'Lần sau: ' +
+            careSuggestion(customer).advice,
         );
         return;
     }

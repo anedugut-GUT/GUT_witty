@@ -1,5 +1,74 @@
 import { escapeHtml, formatDay } from '../format.js';
-import { CURRENT_AGENT, state, lastContact } from '../state.js';
+import { book, CURRENT_AGENT, state, lastContact } from '../state.js';
+
+var LINES = [
+  ['MB', 'Mua nhà'],
+  ['CT', 'Thuê nhà'],
+  ['HS', 'Homestay'],
+];
+
+/* Quick choices, so the agent taps instead of typing. What they pick is written into the customer's story, which the book already saves. */
+var KINDS = {
+  MB: ['Căn hộ', 'Nhà phố', 'Đất'],
+  CT: ['Phòng', 'Căn hộ', 'Nhà nguyên căn'],
+  HS: ['Căn hộ', 'Nhà phố', 'Biệt thự'],
+};
+var BUDGETS = {
+  MB: ['Dưới 2 tỷ', '2 đến 4 tỷ', '4 đến 7 tỷ', 'Trên 7 tỷ'],
+  CT: ['Dưới 5 triệu', '5 đến 10 triệu', '10 đến 20 triệu', 'Trên 20 triệu'],
+  HS: [],
+};
+var WHEN = {
+  MB: ['Trong tháng này', '1 đến 3 tháng', 'Chưa vội'],
+  CT: ['Trong tháng này', '1 đến 3 tháng', 'Chưa vội'],
+  HS: ['Giao nhà ngay', '1 đến 3 tháng', 'Chưa vội'],
+};
+
+/* The districts where the company has homes, the most common first. */
+function commonAreas() {
+  var count = {};
+  book.HOMES.forEach(function (home) {
+    if (home.district) count[home.district] = (count[home.district] || 0) + 1;
+  });
+  return Object.keys(count)
+    .sort(function (a, b) {
+      return count[b] - count[a];
+    })
+    .slice(0, 6);
+}
+
+function quickPills(field, options) {
+  if (!options.length) return '';
+  return (
+    '<div class="pills" role="group">' +
+    options
+      .map(function (option) {
+        var isOn = state.add[field] === option;
+        return (
+          '<button data-quick="' +
+          field +
+          '|' +
+          escapeHtml(option) +
+          '" aria-pressed="' +
+          isOn +
+          '" class="' +
+          (isOn ? 'on' : '') +
+          '">' +
+          escapeHtml(option) +
+          '</button>'
+        );
+      })
+      .join('') +
+    '</div>'
+  );
+}
+
+/** "Cần căn hộ · 2 đến 4 tỷ · Bình Thạnh. Muốn gần trường cho con." Empty when nothing was picked or written. */
+function storyOf(draft) {
+  var parts = [draft.kind && (draft.line === 'HS' ? 'Nhà: ' : 'Cần ') + draft.kind.toLowerCase(), draft.budget, draft.area].filter(Boolean);
+  var note = (draft.note || '').trim();
+  return [parts.length ? parts.join(' · ') + '.' : '', note].filter(Boolean).join(' ');
+}
 
 function addCustomerSheet() {
   var A = state.add,
@@ -22,29 +91,68 @@ function addCustomerSheet() {
           ? '<div class="done-note">Đã báo chủ công ty</div>'
           : '<button class="btn y" data-act="requestCustomer">Xin nhận khách này</button>') +
       '<button class="btn w" data-act="again">Nhập số khác</button>';
-  } else
-    o +=
-      '<label class="lbl" for="add-phone">Số điện thoại</label><input id="add-phone" class="inp" inputmode="tel" placeholder="10 số" value="' +
-      escapeHtml(A.phone) +
-      '"><label class="lbl" for="add-name">Tên khách</label><input id="add-name" class="inp" placeholder="Ví dụ: Chị Hương" value="' +
-      escapeHtml(A.name) +
-      '"><label class="lbl" for="add-line">Khách cần gì?</label><select id="add-line" class="inp">' +
-      [
-        ['MB', 'Mua nhà'],
-        ['CT', 'Thuê nhà'],
-        ['HS', 'Có nhà, nhờ quản lý homestay'],
-      ]
-        .map(function (x) {
-          return '<option value="' + x[0] + '"' + (A.line === x[0] ? ' selected' : '') + '>' + x[1] + '</option>';
-        })
-        .join('') +
-      '</select><div class="lbl">Khách đồng ý liên lạc qua</div><div class="seg">' +
-      ['Gọi', 'Zalo', 'Gặp']
-        .map(function (k) {
-          return '<button data-consent="' + k + '" class="' + (A.consentChannel === k ? 'on' : '') + '">' + k + '</button>';
-        })
-        .join('') +
-      '</div><button class="btn y" data-act="check">Kiểm tra và thêm</button><button data-act="demo" style="min-height:44px;font-size:14px;font-weight:600;color:#6B5110;text-decoration:underline">Thử một số đã có người chăm</button>';
+    return o + '</div></div>';
+  }
+  var areas = commonAreas(),
+    typedArea = areas.indexOf(A.area) < 0 ? A.area : '';
+  o +=
+    '<label class="lbl" for="add-phone">Số điện thoại</label><input id="add-phone" class="inp" inputmode="tel" placeholder="10 số" value="' +
+    escapeHtml(A.phone) +
+    '"><label class="lbl" for="add-name">Tên khách</label><input id="add-name" class="inp" placeholder="Ví dụ: Chị Hương" value="' +
+    escapeHtml(A.name) +
+    '"><div class="lbl">Khách cần gì?</div><div class="seg" role="group">' +
+    LINES.map(function (x) {
+      return '<button data-quick="line|' + x[0] + '" class="' + (A.line === x[0] ? 'on' : '') + '">' + x[1] + '</button>';
+    }).join('') +
+    '</div><div class="lbl">Khách đồng ý liên lạc qua</div><div class="seg" role="group">' +
+    ['Gọi', 'Zalo', 'Gặp']
+      .map(function (k) {
+        return '<button data-consent="' + k + '" class="' + (A.consentChannel === k ? 'on' : '') + '">' + k + '</button>';
+      })
+      .join('') +
+    '</div><div class="quick-more"><b>Bấm nhanh, không bắt buộc</b><span>Ghi bây giờ, lần sau gọi là nhớ ngay.</span></div>' +
+    '<div class="lbl">' +
+    (A.line === 'HS' ? 'Nhà của chủ' : 'Loại nhà') +
+    '</div>' +
+    quickPills('kind', KINDS[A.line]) +
+    (BUDGETS[A.line].length ? '<div class="lbl">Ngân sách</div>' + quickPills('budget', BUDGETS[A.line]) : '') +
+    '<div class="lbl">Khu vực</div>' +
+    quickPills('area', areas) +
+    '<input id="add-area" class="inp" aria-label="Khu vực khác" placeholder="Khu khác, ví dụ: Quận 3" value="' +
+    escapeHtml(typedArea) +
+    '"><div class="lbl">' +
+    (A.line === 'HS' ? 'Khi nào giao nhà?' : 'Cần nhà khi nào?') +
+    '</div>' +
+    quickPills('when', WHEN[A.line]) +
+    '<label class="lbl" for="add-note">Một câu khách nói</label><textarea id="add-note" placeholder="Ví dụ: Muốn gần trường cho con">' +
+    escapeHtml(A.note || '') +
+    '</textarea><button class="btn y" data-act="check">Lưu khách vào sổ</button><button data-act="demo" style="min-height:44px;font-size:14px;font-weight:600;color:#6B5110;text-decoration:underline">Thử một số đã có người chăm</button>';
   return o + '</div></div>';
 }
-export { addCustomerSheet };
+
+/* A new draft. Everything starts empty except the line. */
+function emptyDraft() {
+  return { phone: '', name: '', line: 'MB', dup: null, consentChannel: '', kind: '', budget: '', area: '', when: '', note: '' };
+}
+
+/* A press on a quick choice. Pressing the chosen one again clears it. Changing the line clears what belonged to the old line. */
+function pressQuick(value) {
+  var cut = value.indexOf('|'),
+    field = value.slice(0, cut),
+    option = value.slice(cut + 1);
+  if (field === 'line') {
+    if (state.add.line !== option) state.add.kind = state.add.budget = state.add.when = '';
+    state.add.line = option;
+    return;
+  }
+  state.add[field] = state.add[field] === option ? '' : option;
+}
+
+/* Keeps what was typed in the sheet when it is drawn again. A district picked from the pills is kept while the box stays empty. */
+function keepAddText() {
+  var area = document.getElementById('add-area'),
+    note = document.getElementById('add-note');
+  if (area && (area.value.trim() || commonAreas().indexOf(state.add.area) < 0)) state.add.area = area.value.trim();
+  if (note) state.add.note = note.value;
+}
+export { addCustomerSheet, emptyDraft, keepAddText, pressQuick, storyOf };

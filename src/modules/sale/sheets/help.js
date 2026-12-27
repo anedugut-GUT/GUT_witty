@@ -1,3 +1,6 @@
+import { icon } from '../format.js';
+import { state } from '../state.js';
+
 /* How the book works, and the welcome sheet */
 function helpSheet() {
   var st = [
@@ -23,24 +26,38 @@ function helpSheet() {
   return o;
 }
 
+/* The first look at the book: three short screens about what the agent gets out of it. */
+var WELCOME = [
+  { picture: 'phone', title: 'Không quên khách nào', text: 'Mở sổ là biết hôm nay gọi ai trước.' },
+  { picture: 'star', title: 'Biết khách nào sắp chốt', text: 'Khách cần gọi gấp nằm trên cùng, có nhãn màu.' },
+  { picture: 'coin', title: 'Thấy hoa hồng của bạn', text: 'Khách ký là sổ tính ngay tiền tạm tính cho bạn.' },
+];
+
 function welcomeSheet() {
-  var b = [
-    ['Hôm nay gọi ai?', 'Sổ xếp sẵn. Bạn chỉ cần gọi.'],
-    ['Gọi xong, ghi lại', 'Bấm nút vàng. Sổ ghi tên bạn.'],
-    ['Khách ký, có hoa hồng', 'Sổ tính giúp bạn.'],
-  ];
-  var o =
-    '<div class="sheet-bg"><div class="sheet" role="dialog" aria-label="Chào bạn" style="gap:14px"><div class="grab"></div><div style="text-align:center"><div style="width:64px;height:64px;border-radius:18px;background:#C9A54A;margin:0 auto 10px;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:800">S</div><b style="font-size:22px">Sổ khách</b><div class="sub" style="margin-top:4px">Sổ giúp bạn chăm khách</div></div>';
-  b.forEach(function (x) {
-    o +=
-      '<div class="card row" style="padding:12px 14px;align-items:flex-start"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0f766e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:0 0 22px;margin-top:2px"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><div><b>' +
-      x[0] +
-      '</b><div style="font-size:14px;line-height:1.5;color:#2C3A5E">' +
-      x[1] +
-      '</div></div></div>';
-  });
-  o +=
-    '<div class="sub" style="text-align:center">Nhớ 1 việc: <b>gọi xong, bấm nút vàng.</b></div><button class="btn y" data-act="tour">Chỉ tôi cách dùng (1 phút)</button><button class="btn w" data-act="go">Tôi tự xem</button></div></div>';
-  return o;
+  var at = state.welcomeStep || 0,
+    page = WELCOME[at],
+    isLast = at === WELCOME.length - 1;
+  return (
+    '<div class="sheet-bg"><div class="sheet welcome" role="dialog" aria-label="Chào bạn"><div class="row" style="justify-content:flex-end"><button data-act="go" class="welcome-skip">Bỏ qua</button></div>' +
+    '<div class="welcome-picture">' +
+    icon(page.picture, 56) +
+    '</div><b class="welcome-title">' +
+    page.title +
+    '</b><p class="welcome-text">' +
+    page.text +
+    '</p><div class="welcome-dots" aria-label="Màn ' +
+    (at + 1) +
+    ' trên ' +
+    WELCOME.length +
+    '">' +
+    WELCOME.map(function (_, i) {
+      return '<i class="' + (i === at ? 'on' : '') + '"></i>';
+    }).join('') +
+    '</div>' +
+    (isLast
+      ? '<button class="btn y" data-act="go">Bắt đầu</button><button class="btn w" data-act="tour">Chỉ tôi cách dùng (5 bước)</button>'
+      : '<button class="btn y" data-act="welcomeNext">Tiếp</button>') +
+    '</div></div>'
+  );
 }
 export { helpSheet, welcomeSheet };
