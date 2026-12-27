@@ -87,8 +87,8 @@ const staffDetailScreen = (n) => {
       `<div class="body">${header}
  <div class="cd warn" style="border:none"><b>Nghỉ từ ${formatDay(p.leftOn)} · đã làm ${book.daysWorked(p)} ngày</b><br>Lý do: ${escapeHtml(p.leftReason || 'chưa ghi')}. Tài khoản đã khóa, không xem được khách nữa.</div>
  <div class="g2"><div class="cd st"><b>${active.length}</b><span class="lb">khách chờ người nhận</span></div><div class="cd st"><b>${line.length}</b><span class="lb">khách đã giao lại</span></div></div>
- ${active.length ? `<button class="go" data-go="handover">Giao ${active.length} khách cho người khác</button>` + `<div class="cd" style="padding:2px 12px">${active.map(customerRow).join('')}</div>` : ''}
- ${line.length ? `<div class="sec">Khách đã giao lại</div><div class="cd" style="padding:2px 12px">${line.map(customerRow).join('')}</div>` : ''}
+ ${active.length ? `<button class="go" data-go="handover">Giao ${active.length} khách cho người khác</button>` + `<div class="cd" style="padding:2px 12px">${active.map((c) => customerRow(c)).join('')}</div>` : ''}
+ ${line.length ? `<div class="sec">Khách đã giao lại</div><div class="cd" style="padding:2px 12px">${line.map((c) => customerRow(c)).join('')}</div>` : ''}
  ${homesWithoutAgent().some((home) => home.agent === n) ? `<button class="go" data-go="handover">Giao ${homesWithoutAgent().filter((home) => home.agent === n).length} căn nhà cho người khác</button>` : ''}
  <button class="go ghost" style="text-align:center" data-come-back="${n}">Bấm nhầm? Cho ${n} làm lại</button>
  <div class="sec">Hoa hồng</div><div class="cd"><b style="font-size:19px">${book.formatMoney(sum(yearCommissions))}</b><br><span class="lb">từ ${yearCommissions.length} căn trong năm. Khách đã giao mà ký sau này: ${n} hưởng một nửa.</span></div>${chart}</div>`
@@ -107,7 +107,7 @@ const staffDetailScreen = (n) => {
      .join('') || '<div class="lb" style="padding:12px 0">Chưa phụ trách căn nào.</div>'
  }</div>
  <div class="sec">Dặn ${n}</div><div class="cd"><input id="note-input" aria-label="Lời dặn" placeholder="Ví dụ: Sáng mai gọi khách mới trước" style="width:100%;min-height:48px;border:1px solid var(--edge);border-radius:12px;padding:0 12px;font:inherit"><button class="go" style="margin-top:8px;text-align:center" data-note-to="${n}">Gửi lời dặn</button></div>
- <div class="sec">Khách đang chăm · ${active.length}</div><div class="cd" style="padding:2px 12px">${active.map(customerRow).join('') || '<div class="lb" style="padding:12px 0">Chưa có khách.</div>'}</div>
+ <div class="sec">Khách đang chăm · ${active.length}</div><div class="cd" style="padding:2px 12px">${active.map((c) => customerRow(c)).join('') || '<div class="lb" style="padding:12px 0">Chưa có khách.</div>'}</div>
  <button class="go ghost" style="text-align:center;color:var(--redText)" data-go="leaving:${n}">Cho ${n} nghỉ</button></div>`
   );
 };

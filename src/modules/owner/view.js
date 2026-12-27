@@ -36,7 +36,7 @@ function render(to, anim) {
         .map((p) => staffRow(p.name));
       const b = book.CUSTOMERS.filter((c) => t && fold(c.name).includes(t))
         .slice(0, 15)
-        .map(customerRow);
+        .map((c) => customerRow(c));
       res.innerHTML = a.concat(b).join('') || '<div class="lb">Không thấy tên này</div>';
     };
     q.addEventListener('input', draw);

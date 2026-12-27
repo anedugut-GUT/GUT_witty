@@ -27,7 +27,7 @@ const homeDetailScreen = (id) => {
        `<div class="cd"><b>${g[0]}</b>${i ? '' : '<span class="lb"> · thiếu là không lưu được</span>'}${g[1].map((r) => `<div style="display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--line)"><span class="lb">${r[0]}</span><b style="text-align:right">${r[1] === '' || r[1] == null ? '<span class="lb">Chưa ghi</span>' : escapeHtml(r[1])}</b></div>`).join('')}</div>`,
    )
    .join('')}
- <div class="sec">${x.line === 'HS' ? 'Chủ nhà' : 'Khách của căn này'} · ${customers.length}</div><div class="cd" style="padding:2px 12px">${customers.map(customerRow).join('') || '<div class="lb" style="padding:12px 0">Chưa có khách.</div>'}</div>
+ <div class="sec">${x.line === 'HS' ? 'Chủ nhà' : 'Khách của căn này'} · ${customers.length}</div><div class="cd" style="padding:2px 12px">${customers.map((c) => customerRow(c)).join('') || '<div class="lb" style="padding:12px 0">Chưa có khách.</div>'}</div>
  <div class="cd"><b>Lịch sử căn</b>${x.history
    .slice()
    .reverse()
@@ -100,7 +100,12 @@ const lineDetailScreen = (id) => {
    .join(
      '',
    )}${x.staff.length > 6 ? `<button class="go ghost" style="text-align:center" data-show-all>${ui.filters.showAll ? 'Thu gọn' : 'Xem cả ' + x.staff.length + ' người'}</button>` : ''}
- <div class="sec">Khách cần gọi lại · ${g.length}</div><div class="cd" style="padding:2px 12px">${g.slice(0, 5).map(customerRow).join('') || '<div class="lb" style="padding:12px 0">Không ai bị bỏ quên.</div>'}</div></div>`
+ <div class="sec">Khách cần gọi lại · ${g.length}</div><div class="cd" style="padding:2px 12px">${
+   g
+     .slice(0, 5)
+     .map((c) => customerRow(c))
+     .join('') || '<div class="lb" style="padding:12px 0">Không ai bị bỏ quên.</div>'
+ }</div></div>`
   );
 };
 export { homeDetailScreen, lineDetailScreen, homesScreen, assignHomeScreen };

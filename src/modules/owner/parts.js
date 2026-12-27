@@ -1,5 +1,5 @@
 import { SALE_STAGES, book, THIS_MONTH, escapeHtml, formatDay, chevron, formatNumber } from './format.js';
-import { compareRisk, isReminded } from './company-state.js';
+import { compareRisk, daysWithoutAgent, isReminded } from './company-state.js';
 import { doneTasks } from './state.js';
 
 const taskButton = (id, label, done, feed, lead, extra = '') =>
@@ -18,7 +18,7 @@ const remindButton = (c, label) =>
   );
 
 /* Without a line it reminds about every late customer. */
-const remindAllButton = (lineId, count) =>
+const remindAllButton = (lineId, count, limit = '') =>
   count
     ? taskButton(
         'remindAll',
@@ -26,7 +26,7 @@ const remindAllButton = (lineId, count) =>
         'Đã nhắc sale',
         `Chủ công ty nhắc sale gọi ${count} khách trễ hẹn`,
         '',
-        `data-remind-all="${lineId || 'all'}"`,
+        `data-remind-all="${lineId || 'all'}" data-limit="${limit}"`,
       )
     : '<div class="done-note">Đã nhắc sale</div>';
 
@@ -44,22 +44,23 @@ const staffRow = (n) => {
 
 const customerStatus = (c) =>
   book.needsNewAgent(c)
-    ? ['sos', 'Chờ người nhận']
+    ? ['sos', `Chờ bạn giao ${daysWithoutAgent(c.carer)} ngày`]
     : book.justReceived(c)
       ? ['warn', 'Vừa nhận']
       : book.stageOf(c) >= 5
         ? ['inf', 'Đã ký']
         : !book.lastContact(c)
           ? book.isOverdue(c)
-            ? ['sos', 'Chưa ai gọi']
+            ? ['sos', 'Chưa ghi lần nào']
             : ['warn', 'Khách mới']
           : book.isOverdue(c)
-            ? ['sos', book.quietDays(c) + ' ngày chưa gọi']
+            ? ['sos', book.quietDays(c) + ' ngày chưa ghi']
             : ['inf', 'Đang chăm tốt'];
 
-const customerRow = (c) => {
+/* `detail` replaces the stage, for example with a price. */
+const customerRow = (c, detail = '') => {
   const z = customerStatus(c);
-  return `<button class="customer-row" data-go="customer:${c.id}"><span style="min-width:0"><b>${escapeHtml(c.name)}</b><br><span class="lb">${book.stageName(c, book.stageOf(c))} · ${c.carer} chăm${isReminded(c) && book.isOverdue(c) ? ' · đã nhắc' : ''}</span></span><span style="display:flex;align-items:center;gap:6px;flex:none"><span class="pill ${z[0]}">${z[1]}</span>${chevron}</span></button>`;
+  return `<button class="customer-row" data-go="customer:${c.id}"><span style="min-width:0"><b>${escapeHtml(c.name)}</b><br><span class="lb">${detail || book.stageName(c, book.stageOf(c))} · ${c.carer} chăm${isReminded(c) && book.isOverdue(c) ? ' · đã nhắc' : ''}</span></span><span style="display:flex;align-items:center;gap:6px;flex:none"><span class="pill ${z[0]}">${z[1]}</span>${chevron}</span></button>`;
 };
 
 const needsAttention = (list) => list.filter((c) => book.isOverdue(c) || book.needsNewAgent(c)).sort(compareRisk);

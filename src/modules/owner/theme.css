@@ -91,6 +91,8 @@
   gap: 8px;
 }
 .situation-numbers button {
+  display: flex;
+  flex-direction: column;
   container-type: inline-size;
   border: 0;
   min-width: 0;
@@ -212,6 +214,12 @@ button.alarm-box {
 .task-text {
   flex: 1;
   min-width: 0;
+}
+.task-text small {
+  display: block;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--redText);
 }
 .task-answer {
   padding-bottom: 14px;
