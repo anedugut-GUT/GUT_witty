@@ -103,7 +103,7 @@ async function addPhotos(place, files) {
 
 document.getElementById('phone').addEventListener('click', function (e) {
   var t = e.target.closest(
-    '[data-open],[data-tab],[data-filter],[data-act],[data-pick],[data-channel],[data-mood],[data-signal],[data-to],[data-ease],[data-quick-reply],[data-home],[data-sale-home-line],[data-call],[data-callback],[data-dial],[data-log-home],[data-choice],[data-consent],[data-quick],[data-visit],[data-link],[data-remind],[data-card]',
+    '[data-open],[data-tab],[data-filter],[data-act],[data-pick],[data-channel],[data-mood],[data-signal],[data-to],[data-ease],[data-quick-reply],[data-home],[data-sale-home-line],[data-call],[data-callback],[data-dial],[data-section],[data-log-home],[data-choice],[data-consent],[data-quick],[data-visit],[data-link],[data-remind],[data-card]',
   );
   if (!t) return;
   var d = t.dataset;
@@ -125,7 +125,13 @@ document.getElementById('phone').addEventListener('click', function (e) {
     pressVisit(d);
     return;
   }
+  if (d.section) {
+    state.section = state.section === d.section ? '' : d.section;
+    render();
+    return;
+  }
   if (d.dial) {
+    state.section = '';
     state.add = null;
     state.current = d.dial;
     state.tab = 'customers';
@@ -142,6 +148,7 @@ document.getElementById('phone').addEventListener('click', function (e) {
       return;
     }
     state.add = null;
+    state.section = '';
     state.current = d.open;
     state.tab = 'customers';
     screenEl.scrollTop = 0;

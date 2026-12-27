@@ -1,6 +1,7 @@
 import { stageBar, escapeHtml, moodFace, formatDay, icon, channelIcon, moodChart } from '../format.js';
 import { findCustomers } from '../find-customers.js';
 import { customerDealCard } from '../after-deposit.js';
+import { readDeal } from '../../../shared/book/after-deposit.js';
 import { remindersCard } from '../reminders.js';
 import { commissionInReach, needsToday, shortLabel, todayPlan } from '../today.js';
 import { homeStepChip } from './homes.js';
@@ -321,7 +322,7 @@ function customerScreen() {
     icon('back') +
     '</button><span class="sub" style="flex:1">' +
     c.id +
-    '</span><span class="chip" style="background:#1B2A4E;color:#fff">Của công ty</span></div>';
+    '</span></div>';
   o +=
     '<div class="card" style="padding:16px;display:flex;flex-direction:column;gap:10px"><div class="row"><h1 class="h1" style="flex:1">' +
     escapeHtml(c.name) +
@@ -340,74 +341,51 @@ function customerScreen() {
         '</div>'
       : '') +
     '<div class="sub">' +
-    escapeHtml(c.carer) +
-    ' đang chăm · ' +
+    (c.carer === CURRENT_AGENT ? '' : escapeHtml(c.carer) + ' đang chăm · ') +
     book.lineOf(c.line).name +
     (c.homeId ? ' · căn ' + c.homeId : '') +
     (c.price ? ' · ' + book.formatPrice(c) : '') +
-    ' · khách đến từ ' +
-    escapeHtml(c.from) +
     '</div>' +
     contactButtons +
-    '<div class="sub">' +
-    icon('lock', 14) +
-    ' Số khách: <b>' +
-    (state.shownPhone === c.id ? escapeHtml(c.phone) : book.maskPhone(c.phone)) +
-    '</b></div>' +
-    (function () {
-      var f = null;
-      for (var i = 0; i < c.hist.length; i++) {
-        if (c.hist[i].who && c.hist[i].who !== 'Hệ thống') {
-          f = c.hist[i];
-          break;
-        }
-      }
-      if (!f) return '';
-      var d = f.date;
-      return (
-        '<div style="background:#E6F0FA;color:#12406B;border-radius:10px;padding:8px 10px;font-size:13px;line-height:1.4"><b>Người ghi đầu tiên: ' +
-        escapeHtml(f.who) +
-        ' · ' +
-        d.getDate() +
-        '/' +
-        (d.getMonth() + 1) +
-        '</b><br>Ghi trước thì giữ khách. Hoa hồng thuộc sale đang chăm khi bán được.</div>'
-      );
-    })() +
+    // After pressing Gọi the number stays in sight; before that it waits under "Số điện thoại, nguồn khách".
+    (state.shownPhone === c.id ? '<div class="sub">' + icon('lock', 14) + ' Số khách: <b>' + escapeHtml(c.phone) + '</b></div>' : '') +
     '</div>';
   o += lastTimeCard(c, n);
-  if (c.homeId) {
-    var kc = book.findHome(c.homeId);
-    o +=
-      '<button data-home="' +
-      kc.id +
-      '" class="card" style="text-align:left;padding:12px 16px;display:flex;align-items:center;gap:10px;width:100%;min-height:56px">' +
-      icon('home', 20) +
-      '<span style="flex:1"><span class="sub" style="display:block">' +
-      (c.line === 'HS' ? 'Nhà của khách' : 'Căn khách xem') +
-      '</span><b>' +
-      escapeHtml(kc.name) +
-      '</b></span>' +
-      homeStepChip(kc) +
-      '</button>';
+  /* The rest folds away: one short row each, opened one at a time, so the page fits on one screen. */
+  var sections = [];
+  var visitCard = customerVisitCard(c);
+  if (visitCard) sections.push(['visit', 'Lịch xem nhà', c.viewingAt ? book.visits.formatMoment(c.viewingAt) : 'Chưa hẹn', visitCard]);
+  var dealCard = customerDealCard(c);
+  if (dealCard) {
+    var steps = readDeal(c);
+    sections.push([
+      'deal',
+      'Sau khi cọc',
+      steps.filter(function (step) {
+        return step.state === 'done' || step.state === 'skipped';
+      }).length +
+        '/' +
+        steps.length +
+        ' bước',
+      dealCard,
+    ]);
   }
-  o += customerVisitCard(c) + customerDealCard(c);
-  var blocker = blockerOf(c);
-  if (blocker)
-    o +=
-      '<div class="card" style="padding:12px 16px;display:flex;gap:12px;align-items:flex-start"><span class="chip" style="background:' +
-      BLOCKER_COLORS[blocker.kind][0] +
-      ';color:' +
-      BLOCKER_COLORS[blocker.kind][1] +
-      ';margin-top:2px">' +
-      blocker.text +
-      '</span><div style="font-size:13px;line-height:1.5;color:#2C3A5E">' +
-      {
-        forgotten: 'Khách không chê, chỉ là chưa ai hỏi lại. Hỏi thăm hôm nay là vừa.',
-        notReady: 'Khách chưa vội. Ép là mất. Gửi thông tin nhẹ, hẹn hỏi lại.',
-        stuck: 'Khách muốn nhưng đang kẹt một chỗ. Gỡ đúng chỗ đó.',
-      }[blocker.kind] +
-      '</div></div>';
+  var blocker = blockerOf(c),
+    blockerCard = blocker
+      ? '<div class="card" style="padding:12px 16px;display:flex;gap:12px;align-items:flex-start"><span class="chip" style="background:' +
+        BLOCKER_COLORS[blocker.kind][0] +
+        ';color:' +
+        BLOCKER_COLORS[blocker.kind][1] +
+        ';margin-top:2px">' +
+        blocker.text +
+        '</span><div style="font-size:13px;line-height:1.5;color:#2C3A5E">' +
+        {
+          forgotten: 'Khách không chê, chỉ là chưa ai hỏi lại. Hỏi thăm hôm nay là vừa.',
+          notReady: 'Khách chưa vội. Ép là mất. Gửi thông tin nhẹ, hẹn hỏi lại.',
+          stuck: 'Khách muốn nhưng đang kẹt một chỗ. Gỡ đúng chỗ đó.',
+        }[blocker.kind] +
+        '</div></div>'
+      : '';
   var signs =
       c.line === 'HS'
         ? [
@@ -426,56 +404,65 @@ function customerScreen() {
       return x[1];
     }).length;
   if (st < 5)
-    o +=
-      '<div id="signs" class="score-card"><b>Dấu hiệu sắp chốt: ' +
-      signCount +
-      '/4</b>' +
-      signs
-        .map(function (x) {
-          return (
-            '<div class="score-row">' +
-            (x[1] ? PASS_ICON : FAIL_ICON) +
-            '<div>' +
-            x[0] +
-            '</div><div class="v"><b>' +
-            (x[1] ? escapeHtml(x[1]) : 'Chưa') +
-            '</b></div></div>'
-          );
-        })
-        .join('') +
-      '</div>';
+    sections.push([
+      'signs',
+      'Dấu hiệu sắp chốt',
+      signCount + '/4',
+      blockerCard +
+        '<div id="signs" class="score-card"><b>Dấu hiệu sắp chốt: ' +
+        signCount +
+        '/4</b>' +
+        signs
+          .map(function (x) {
+            return (
+              '<div class="score-row">' +
+              (x[1] ? PASS_ICON : FAIL_ICON) +
+              '<div>' +
+              x[0] +
+              '</div><div class="v"><b>' +
+              (x[1] ? escapeHtml(x[1]) : 'Chưa') +
+              '</b></div></div>'
+            );
+          })
+          .join('') +
+        '</div>',
+    ]);
   var split = book.commissionSplit(c),
     cn = Object.keys(split);
   if (c.price)
-    o +=
+    sections.push([
+      'money',
+      'Hoa hồng tạm tính',
+      book.formatMoney(book.commissionOf(c, CURRENT_AGENT)),
       '<div class="score-card"><b>Hoa hồng tạm tính' +
-      (st < 5 ? ' nếu khách ký' : '') +
-      '</b>' +
-      cn
-        .map(function (n) {
-          return (
-            '<div class="score-row"><div>' +
-            (n === CURRENT_AGENT ? 'Bạn' : escapeHtml(n)) +
-            ' · ' +
-            Math.round(split[n] * 100) +
-            '%</div><div class="v"><b>' +
-            book.formatMoney(book.commissionOf(c, n)) +
-            '</b><br>' +
-            ESTIMATE +
-            '</div></div>'
-          );
-        })
-        .join('') +
-      (st >= 4 ? moneySteps(c) : '') +
-      ((c.previousAgents || []).length
-        ? '<p>Khách đã qua tay sale khác. Sale đang chăm khi bán được nhà nhận hết phần của sale.</p>'
-        : '') +
-      '</div>';
+        (st < 5 ? ' nếu khách ký' : '') +
+        '</b>' +
+        cn
+          .map(function (n) {
+            return (
+              '<div class="score-row"><div>' +
+              (n === CURRENT_AGENT ? 'Bạn' : escapeHtml(n)) +
+              ' · ' +
+              Math.round(split[n] * 100) +
+              '%</div><div class="v"><b>' +
+              book.formatMoney(book.commissionOf(c, n)) +
+              '</b><br>' +
+              ESTIMATE +
+              '</div></div>'
+            );
+          })
+          .join('') +
+        (st >= 4 ? moneySteps(c) : '') +
+        ((c.previousAgents || []).length
+          ? '<p>Khách đã qua tay sale khác. Sale đang chăm khi bán được nhà nhận hết phần của sale.</p>'
+          : '') +
+        '</div>',
+    ]);
   /* everything that happened, by stage */
   var moods = c.hist.filter(function (x) {
     return x.mood;
   });
-  o +=
+  var history =
     '<div id="journey" class="card" style="padding:14px 16px"><div class="row" style="justify-content:space-between"><b style="font-size:16px">Hành trình của ' +
     escapeHtml(c.name.split(' ').slice(-1)[0]) +
     '</b>' +
@@ -493,10 +480,10 @@ function customerScreen() {
     }
     if (phaseOf(es) !== currentPhase) {
       currentPhase = phaseOf(es);
-      o += '<div class="stg" style="color:' + PHASE_COLORS[currentPhase] + '">' + book.phaseName(c, currentPhase) + '</div>';
+      history += '<div class="stg" style="color:' + PHASE_COLORS[currentPhase] + '">' + book.phaseName(c, currentPhase) + '</div>';
     }
     var col = e.mood === 3 ? '#0f766e' : e.mood === 1 ? '#B42318' : e.mood === 2 ? '#C9A54A' : '#C3C8D0';
-    o +=
+    history +=
       '<div class="ev"><span class="dot" style="background:' +
       col +
       '"></span><div class="row" style="gap:8px"><span class="sub" style="min-width:40px">' +
@@ -526,9 +513,83 @@ function customerScreen() {
         : '') +
       '</div>';
   });
-  o += '</div></div>';
-  if (c.carer === CURRENT_AGENT)
-    o += '<button class="btn w" data-act="handover">' + icon('swap', 18) + 'Xin chuyển khách cho bạn khác</button>';
+  history += '</div></div>';
+  sections.push([
+    'history',
+    'Lịch sử chăm',
+    c.hist.filter(function (entry) {
+      return entry.channel !== 'Tự động';
+    }).length + ' lần',
+    history,
+  ]);
+  var firstRecorder = (function () {
+    var f = null;
+    for (var i = 0; i < c.hist.length; i++) {
+      if (c.hist[i].who && c.hist[i].who !== 'Hệ thống') {
+        f = c.hist[i];
+        break;
+      }
+    }
+    if (!f) return '';
+    var d = f.date;
+    return (
+      '<div style="background:#E6F0FA;color:#12406B;border-radius:10px;padding:8px 10px;font-size:13px;line-height:1.4"><b>Người ghi đầu tiên: ' +
+      escapeHtml(f.who) +
+      ' · ' +
+      d.getDate() +
+      '/' +
+      (d.getMonth() + 1) +
+      '</b><br>Ghi trước thì giữ khách. Hoa hồng thuộc sale đang chăm khi bán được.</div>'
+    );
+  })();
+  sections.push([
+    'more',
+    'Số điện thoại, nguồn khách',
+    '',
+    '<div class="card" style="padding:14px 16px;display:flex;flex-direction:column;gap:10px"><div class="sub">' +
+      icon('lock', 14) +
+      ' Số khách: <b>' +
+      (state.shownPhone === c.id ? escapeHtml(c.phone) : book.maskPhone(c.phone)) +
+      '</b></div><div class="sub">Khách đến từ ' +
+      escapeHtml(c.from) +
+      '</div>' +
+      firstRecorder +
+      (c.carer === CURRENT_AGENT
+        ? '<button class="btn w" data-act="handover">' + icon('swap', 18) + 'Xin chuyển khách cho bạn khác</button>'
+        : '') +
+      '</div>',
+  ]);
+  if (c.homeId) {
+    var kc = book.findHome(c.homeId);
+    o +=
+      '<button data-home="' +
+      kc.id +
+      '" class="card more-row">' +
+      icon('home', 20) +
+      '<span class="more-name">' +
+      (c.line === 'HS' ? 'Nhà của khách' : 'Căn khách xem') +
+      '<b>' +
+      escapeHtml(kc.name) +
+      '</b></span>' +
+      homeStepChip(kc) +
+      '</button>';
+  }
+  sections.forEach(function (section) {
+    var isOpen = state.section === section[0];
+    o +=
+      '<button class="card more-row" data-section="' +
+      section[0] +
+      '" aria-expanded="' +
+      isOpen +
+      '"><span class="more-name"><b>' +
+      section[1] +
+      '</b></span>' +
+      (section[2] ? '<span class="more-value">' + escapeHtml(section[2]) + '</span>' : '') +
+      '<span class="more-arrow">' +
+      icon(isOpen ? 'up' : 'down', 18) +
+      '</span></button>' +
+      (isOpen ? section[3] : '');
+  });
   return o;
 }
 
