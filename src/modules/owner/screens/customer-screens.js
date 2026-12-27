@@ -34,9 +34,9 @@ function openRequestsCard() {
   if (!open.length) return '';
   return `<div class="sec">Xin sửa hoặc xóa thông tin · ${open.length}</div>${open
     .map(
-      ({ target, row: { name }, words, date, isHome }) =>
+      ({ target, row: { name }, words, date, day, isHome }) =>
         `<div class="cd own-list"><b>${escapeHtml(name)}</b><p>${isHome ? 'Chủ nhà' : 'Khách'} ${words}. ${dayName(date)}.</p>
-  <div class="own-foot"><button class="go ghost" data-go="${target}">Xem hồ sơ</button><button class="go ghost" data-handled="${target}|${words}">Đã xử lý xong</button></div></div>`,
+  <div class="own-foot"><button class="go ghost" data-go="${target}">Xem hồ sơ</button><button class="go ghost" data-handled="${target}|${words}|${day}">Đã xử lý xong</button></div></div>`,
     )
     .join('')}`;
 }

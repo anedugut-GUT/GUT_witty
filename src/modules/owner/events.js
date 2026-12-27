@@ -1,6 +1,6 @@
 import { closeAnswers, loadAnswers, pressAnswer } from './answers.js';
 import { book } from './format.js';
-import { handleHandover } from './handover.js';
+import { handleHandover, homeMessage } from './handover.js';
 import { CUSTOMER_REQUESTS } from './parts.js';
 import { doneTasks, ui } from './state.js';
 import { startTour } from './tour.js';
@@ -53,10 +53,10 @@ document.getElementById('shell').addEventListener('click', (e) => {
     return;
   }
   if (b.dataset.handled) {
-    const [target, words] = b.dataset.handled.split('|'),
+    const [target, words, day] = b.dataset.handled.split('|'),
       [kind, id] = target.split(':');
     if (!confirm('Đã làm xong yêu cầu "' + words + '" chưa? Bấm đồng ý thì dòng này rời danh sách.')) return;
-    book.requests.markHandled(kind === 'home' ? book.findHome(id) : book.findCustomer(id), words, 'Chủ công ty');
+    book.requests.markHandled(kind === 'home' ? book.findHome(id) : book.findCustomer(id), words, 'Chủ công ty', day);
     refresh();
     toast('Đã ghi vào lịch sử');
     return;
@@ -83,7 +83,7 @@ document.getElementById('shell').addEventListener('click', (e) => {
       oldAgent = x.agent;
     x.agent = n;
     x.history.push({ date: book.TODAY, who: 'Chủ công ty', text: 'Giao căn từ ' + oldAgent + ' cho ' + n });
-    inbox.sale.push({ to: n, kind: 'reminder', text: 'Chủ công ty giao cho bạn căn ' + x.name + ' (' + x.id + ').', seen: false });
+    inbox.sale.push({ to: n, kind: 'reminder', text: homeMessage(x), seen: false });
     try {
       parent.FEED.unshift({ text: 'Giao căn ' + x.name + ' cho ' + n, who: 'Chủ công ty' });
     } catch (_) {}

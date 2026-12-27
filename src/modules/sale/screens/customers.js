@@ -423,7 +423,9 @@ function customerScreen() {
       '</span>' +
       (e.mood ? '<span style="margin-left:auto">' + moodFace(e.mood, 20) + '</span>' : '') +
       '</div>' +
-      (e.guess ? '<div class="sub" style="margin-top:3px">Đoán trước: ' + escapeHtml(e.guess) + '</div>' : '') +
+      (e.guess && !book.visits.pressedBy(e)
+        ? '<div class="sub" style="margin-top:3px">Đoán trước: ' + escapeHtml(e.guess) + '</div>'
+        : '') +
       (e.said ? '<div style="font-size:14px;line-height:1.45;margin-top:3px">“' + escapeHtml(e.said) + '”</div>' : '') +
       (e.ces ? '<div class="sub">Khách thấy đi xem dễ: ' + e.ces + '/5</div>' : '') +
       (e.note ? '<div class="sub" style="margin-top:3px">' + escapeHtml(book.visits.ownPress(e) || e.note) + '</div>' : '') +

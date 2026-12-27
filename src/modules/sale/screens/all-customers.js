@@ -1,6 +1,7 @@
 import { escapeHtml, moodFace, formatDay } from '../format.js';
 import { infoBox, stageAtEntry } from './customers.js';
 import {
+  book,
   CUSTOMERS,
   CURRENT_AGENT,
   STAGES,
@@ -111,7 +112,7 @@ function overviewScreen() {
     easeScores = [];
   CUSTOMERS.forEach(function (c) {
     c.hist.forEach(function (e) {
-      if (e.guess) {
+      if (e.guess && !book.visits.pressedBy(e)) {
         guessCount++;
       }
       if (e.ces) easeScores.push(e.ces);
