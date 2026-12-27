@@ -21,7 +21,7 @@ const overviewScreen = () => {
       .map((p) => p.name),
     list = linesByStaff(),
     weakest = needHelp.includes('Hùng') ? 'Hùng' : needHelp[0];
-  return `<div class="hero" style="padding-bottom:16px"><div class="hl"><span class="who">Chủ công ty</span><span style="display:flex;gap:8px"><button class="hbtn" data-tour aria-label="Xem hướng dẫn">?</button><button class="hbtn" data-logout>Đổi vai</button></span></div><div class="period-tabs" role="group" aria-label="Xem theo">${Object.keys(
+  return `<div class="hero" style="padding-bottom:16px"><div class="hl"><span class="who">Chủ công ty</span><span style="display:flex;gap:8px"><button class="hbtn" data-tour aria-label="Xem hướng dẫn">?</button><button class="hbtn" data-logout>${parent.person ? 'Đăng xuất' : 'Đổi vai'}</button></span></div><div class="period-tabs" role="group" aria-label="Xem theo">${Object.keys(
     book.PERIODS,
   )
     .map(

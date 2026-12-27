@@ -2,7 +2,7 @@
    Every second it compares the book on screen with the rows last saved, and sends the rows that changed.
    A row is { cells, version }. The *_FIELDS lists below say what each cell means. New fields go at the end. */
 import { sharedBook as book } from '../../shared/book/index.js';
-import { BOOK_URL } from '../../shared/config.js';
+import { BOOK_URL, needsSignIn } from '../../shared/config.js';
 
 const EDITABLE_TABLES = ['customers', 'care', 'homes', 'tasks', 'commission'];
 const TABLES = [...EDITABLE_TABLES, 'staff'];
@@ -100,6 +100,7 @@ let isBusy = false;
 let isLoaded = false;
 let failures = 0;
 let retryAt = 0;
+let signInScreen; // what the first page does once someone signed in, or has to
 
 const rowKey = (table, id) => `${table}|${id}`;
 const sameCells = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -497,9 +498,44 @@ function redrawFrames() {
 }
 
 async function callServer(body) {
-  const options = { signal: AbortSignal.timeout(30_000) };
+  // The header asks Cloudflare Access for a plain 401 when nobody is signed in, instead of its sign-in page.
+  const options = {
+    signal: AbortSignal.timeout(30_000),
+    ...(needsSignIn && { redirect: 'manual', headers: { 'X-Requested-With': 'XMLHttpRequest' } }),
+  };
   const response = await fetch(BOOK_URL, body ? { ...options, method: 'POST', body: JSON.stringify(body) } : options);
+  if (response.type === 'opaqueredirect' || response.status === 401) return { ok: false, signIn: 'needed', error: 'Đăng nhập để mở sổ.' };
   return response.json();
+}
+
+/** Another person signed in on this phone. What is on screen belongs to the first one, so start again. */
+function isSomeoneElse(answer) {
+  const email = window.person?.email;
+  if (!isLoaded || !email || !answer.person || answer.person.email === email) return false;
+  isLoaded = false;
+  location.reload();
+  return true;
+}
+
+/** True when the server wants a sign-in. Someone who was locked out loses the page at once, with everything on it. */
+function isTurnedAway(answer) {
+  if (!answer.signIn) return false;
+  if (!isLoaded) signInScreen.askToSignIn(answer.signIn, answer.error);
+  else if (answer.signIn === 'needed') {
+    // What was typed stays here and is sent after signing in on the other tab.
+    showStatus('', 'failed');
+    const link = Object.assign(document.createElement('a'), {
+      href: '/staff/sign-in',
+      target: '_blank',
+      textContent: 'Hết phiên. Bấm để đăng nhập lại, đừng đóng trang',
+    });
+    document.getElementById('save-status').append(link);
+    retryAt = Date.now() + 5000;
+  } else {
+    isLoaded = false;
+    location.reload();
+  }
+  return true;
 }
 
 function markSaved(sent, answer) {
@@ -522,8 +558,9 @@ async function save() {
   isBusy = true;
   showStatus('Đang lưu…', 'busy');
   try {
-    const answer = await callServer({ rows: sent });
+    const answer = await callServer({ rows: sent, typedBy: window.person?.email });
     failures = 0;
+    if (isTurnedAway(answer)) return;
     if (answer.ok) {
       markSaved(sent, answer.data);
       if (!changedRows().length) {
@@ -558,7 +595,12 @@ async function load() {
   isBusy = true;
   try {
     const answer = await callServer();
+    if (isTurnedAway(answer)) {
+      if (!isLoaded) showStatus('', '');
+      return;
+    }
     if (!answer.ok) throw new Error(answer.error);
+    if (isSomeoneElse(answer)) return;
     if (isLoaded && changedRows().length) return;
     const newDay = answer.data.today !== toIsoDay(book.TODAY) && toIsoDay(new Date()) !== toIsoDay(book.TODAY);
     if (isLoaded && newDay) {
@@ -570,6 +612,7 @@ async function load() {
       showBook(answer.data);
       isLoaded = true;
       document.getElementById('login').classList.remove('locked');
+      if (answer.person) signInScreen.welcome(answer.person);
       redrawFrames();
     }
     showStatus('Sổ chung · ' + clockText(), 'saved');
@@ -582,7 +625,8 @@ async function load() {
   }
 }
 
-export function startSync() {
+export function startSync(screen) {
+  signInScreen = screen;
   document.body.classList.add('connected');
   showStatus('Đang mở sổ…', 'busy');
   load();

@@ -1,6 +1,7 @@
 /* Runs the screens for a real link: loads the view, sends each press, shows the new view that comes back. */
+import { downloadCalendar, shareVisit } from './calendar.js';
 import { createFrame, element, focusOn } from './app-frame.js';
-import { formatTime } from './moments.js';
+import { formatDate, formatMoment, formatTime } from './moments.js';
 import { openLink, readLinkCode, sendAction } from './link.js';
 import { maxOwn, moveLoanSlider, toggle } from './parts.js';
 import {
@@ -50,7 +51,6 @@ const state = {
   guideStep: -1,
   isJourneyOpen: false,
   reply: '',
-  company: '',
   textSize: TEXT_SIZES.includes(savedTextSize()) ? savedTextSize() : TEXT_SIZES[0],
   offerPrice: null,
 };
@@ -60,6 +60,15 @@ let isClosed = false;
 let lastRequest = 0; // an older answer that comes in late is dropped
 let refreshedAt = 0;
 
+/** For the calendar and the family. The place is read back from the screen, where it is plain text again. */
+const chosenVisit = () => ({
+  title: 'Lịch xem nhà',
+  time: formatMoment(view.viewing.at),
+  date: formatDate(view.viewing.at),
+  startsAt: view.viewing.at,
+  place: view.viewing.place ? element('visit-place').textContent : '',
+});
+
 const frame = createFrame(app, state, () => ({
   greeting: greet(view),
   topPhoto: TOP_PHOTOS[view.role],
@@ -67,6 +76,7 @@ const frame = createFrame(app, state, () => ({
   isFirstTab: state.tab === 'visit',
   screen: drawSafely(),
   guides: guidesOf(view),
+  company: '',
   tools: `<button id="text-size" data-text-size aria-label="Cỡ chữ đang ${TEXT_SIZE_NAMES[state.textSize]}. Bấm để đổi"><span aria-hidden="true">Aa</span></button>`,
 }));
 
@@ -205,9 +215,15 @@ app.addEventListener('click', async (event) => {
   else if (expand) {
     toggle(state.open, expand);
     frame.showApp({ keepScroll: true });
+    if (state.open.has(expand)) frame.bringIntoView(expand);
   } else if (ask) {
     Object.assign(state, { asking: state.asking === ask ? '' : ask, offerPrice: null });
     frame.showApp({ keepScroll: true });
+    if (state.asking && element(`${ask}-yes`)) frame.bringIntoView(ask);
+  } else if ('calendar' in button.dataset) frame.showReply(downloadCalendar(chosenVisit()));
+  else if ('family' in button.dataset) {
+    const reply = await shareVisit(chosenVisit());
+    if (reply) frame.showReply(reply);
   } else if ('textSize' in button.dataset) changeTextSize();
   else if ('journey' in button.dataset) {
     state.isJourneyOpen = !state.isJourneyOpen;

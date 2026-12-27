@@ -1,6 +1,6 @@
 /* Talks to the server for the person holding a link. The code sits after # so it never reaches a log,
    and travels only in the body of a request. */
-import { API } from '../../shared/config.js';
+import { CUSTOMER_API } from '../../shared/config.js';
 import { escapeHtml } from '../../shared/escape-html.js';
 
 /** The code of a link, empty when it was cut off, or null when the page was opened without a link. */
@@ -23,7 +23,7 @@ async function callServer(path, body) {
   const stop = new AbortController(); // AbortSignal.timeout is missing on older phones
   const timer = setTimeout(() => stop.abort(), WAIT_MILLISECONDS);
   try {
-    const response = await fetch(`${API}${path}`, { method: 'POST', body: JSON.stringify(body), signal: stop.signal });
+    const response = await fetch(`${CUSTOMER_API}${path}`, { method: 'POST', body: JSON.stringify(body), signal: stop.signal });
     const answer = await response.json().catch((error) => {
       if (stop.signal.aborted) throw error;
       return { error: NOT_READABLE }; // a page of the network or the host instead of an answer

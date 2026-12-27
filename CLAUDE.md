@@ -46,4 +46,7 @@ Everything in the code is English: names of variables, functions, fields, files,
 - Anything a person typed must go through `escapeHtml()` before it is put in HTML, also inside an attribute such as `data-reply`. The customer screens do this once for the whole answer in `link.js`.
 - `src/modules/shell/sync.js` compares the book with the last saved version every second and sends the rows that changed. The `*_FIELDS` lists at the top say what each cell of a row means.
 - To add a field to a customer, home or care entry: first raise `cells` in the backend repo (its `CLAUDE.md` explains how) and merge that. Then add the name at the **end** of the matching `*_FIELDS` list, fill it in the `...Cells` function if it is not plain text, and read it back in the `show...` function. Never insert or reorder.
+- Live, the website asks `/staff/book` on its own address. `worker/index.js` passes it to the server of the book. Cloudflare Access guards `/staff` and sends the email code; the server decides who may come in. The website never decides that.
+- `window.person` is who signed in, or `null` while the lock is off. An agent works under `person.name`, never a fixed name.
+- `privacy.html` and `terms.html` are drafts. Yellow words (`<mark>`) wait for the company. Do not promise there what the server does not do yet.
 - Local runs use sample data and save nothing (`src/shared/config.js`).

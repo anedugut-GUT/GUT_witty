@@ -8,6 +8,8 @@
   --done: #146c40;
   --waiting: #8a5200;
   --needed: #b3261e;
+  /* Only for big text. Small text stays in Be Vietnam Pro, which is easier to read at that size. */
+  --display: 'Source Serif 4', Georgia, serif;
 }
 * {
   box-sizing: border-box;
@@ -182,11 +184,13 @@ p {
 }
 h1 {
   margin: 0;
-  font-size: 1.22em;
+  font-size: min(1.22em, 25px);
   line-height: 1.25;
 }
 .app header small {
-  font-size: 16px;
+  display: block;
+  font-size: clamp(16px, 0.9em, 18px);
+  white-space: nowrap;
   color: #e6edfa;
 }
 .app header button {
@@ -198,9 +202,15 @@ h1 {
   border-radius: 10px;
   border: 1px solid #ffffff80;
   background: #0a1f4599;
-  font-size: 16px;
+  font-size: clamp(16px, 0.9em, 18px);
   font-weight: 600;
   white-space: nowrap;
+}
+.app h1,
+.app h2,
+#loan-result b {
+  font-family: var(--display);
+  font-weight: 600;
 }
 .app h2 {
   margin: 2px 0 6px;
@@ -209,9 +219,41 @@ h1 {
   letter-spacing: -0.015em;
   text-wrap: balance;
 }
+/* Three sizes of information: the number or answer, what it is, and the rest. */
+.number {
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.amount {
+  white-space: nowrap;
+}
+.amount small {
+  font-size: 0.82em;
+  font-weight: 400;
+}
+.app h2 .amount {
+  white-space: normal;
+}
+.app h2 .number {
+  font-size: 1.5em;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+.app h2 .amount small {
+  font-size: 0.62em;
+  font-weight: 600;
+}
+.app h2 .day {
+  display: block;
+  font-size: 0.68em;
+  letter-spacing: 0;
+}
+.app h2 .hour {
+  display: block;
+  margin: 2px 0 4px;
+}
 .app h3 {
   margin: 4px 2px -6px;
-  font-size: 1em;
+  font-size: 1.05em;
 }
 .soft,
 .updated,
@@ -220,7 +262,7 @@ h1 {
 }
 .updated {
   margin-top: 12px;
-  font-size: 16px;
+  font-size: max(16px, 0.9em);
 }
 
 .card {
@@ -309,7 +351,7 @@ h1 {
   min-height: 46px;
   background: none;
   color: var(--action);
-  font-size: 16px;
+  font-size: max(16px, 0.9em);
   font-weight: 600;
 }
 .call {
@@ -327,7 +369,7 @@ h1 {
 .place {
   display: flex;
   gap: 8px;
-  font-weight: 500;
+  font-weight: 400;
 }
 .place svg {
   margin-top: 2px;
@@ -338,7 +380,7 @@ h1 {
   gap: 6px;
   align-items: center;
   margin-top: 3px;
-  font-size: 16px;
+  font-size: max(16px, 0.9em);
   font-weight: 600;
 }
 .status.done {
@@ -352,7 +394,7 @@ h1 {
 }
 .status.later {
   color: var(--soft-ink);
-  font-weight: 500;
+  font-weight: 400;
 }
 
 .row {
@@ -402,7 +444,17 @@ h1 {
   align-items: center;
 }
 .facts svg {
+  color: #8a6d2f;
+}
+.facts span {
   color: var(--soft-ink);
+  line-height: 1.25;
+}
+.facts b {
+  display: block;
+  color: var(--ink);
+  font-size: 1.2em;
+  font-variant-numeric: lining-nums;
 }
 .expandable + .expandable {
   border-top: 1px solid #f0eadd;
@@ -434,7 +486,7 @@ h1 {
   transform: rotate(-90deg);
 }
 .expandable .body {
-  padding: 0 16px 18px 78px;
+  padding: 0 16px 18px;
 }
 .expandable ul {
   margin: 0;
@@ -451,15 +503,28 @@ h1 {
   padding: 7px 0;
   border-top: 1px solid #f0eadd;
 }
+.bill dt {
+  flex: 1 1 8em;
+  line-height: 1.35;
+}
 .bill dd {
   flex: none;
   margin: 0 0 0 auto;
   font-weight: 600;
   text-align: right;
 }
+.bill dd .number {
+  font-size: 1.1em;
+}
+/* The total stands out from the lines above it. */
+.bill .total {
+  margin-top: 4px;
+  border-top: 2px solid var(--ink);
+  font-weight: 700;
+}
 .bill + .soft {
   margin-top: 6px;
-  font-size: 16px;
+  font-size: max(16px, 0.9em);
 }
 .chips {
   display: grid;
@@ -477,9 +542,12 @@ h1 {
   font-weight: 600;
   line-height: 1.25;
 }
+.chips .number {
+  font-size: 1.25em;
+}
 .chips small {
   display: block;
-  font-size: 16px;
+  font-size: max(16px, 0.9em);
   font-weight: 400;
   color: var(--soft-ink);
 }
@@ -487,6 +555,9 @@ h1 {
   border-color: var(--done);
   background: #e8f5ed;
   color: var(--done);
+}
+.main-button + .chips {
+  margin-top: 12px;
 }
 .picker-title {
   margin: 14px 0 8px;
@@ -514,27 +585,59 @@ h1 {
   background: #f3ede1;
 }
 #loan-result b {
-  font-size: 1.15em;
+  display: block;
+  font-size: 1.7em;
+  line-height: 1.2;
 }
 .matches {
   display: grid;
-  grid-template-columns: 1fr 1fr;
   gap: 12px;
 }
-.matches figure {
-  margin: 0;
+.matches article {
   overflow: hidden;
 }
 .matches img {
-  height: 104px;
+  height: 150px;
 }
-.matches figcaption {
-  padding: 10px 12px 13px;
-  line-height: 1.3;
+.matches article > div {
+  padding: 14px 16px 10px;
 }
 .matches b,
 .matches .soft {
   display: block;
+}
+.matches b {
+  font-size: 1.25em;
+}
+.matches .chips {
+  margin-top: 12px;
+}
+#offer-form input {
+  display: block;
+  width: 100%;
+  min-height: 56px;
+  margin: 6px 0;
+  padding: 0 14px;
+  border: 1px solid #8a919e;
+  border-radius: 10px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  font-size: 1.3em;
+  font-weight: 600;
+}
+#offer-form [aria-invalid='true'] {
+  border: 2px solid var(--needed);
+}
+.problem {
+  color: var(--needed);
+  font-weight: 600;
+}
+.offer {
+  margin: 4px 0;
+  font-family: var(--display);
+  font-size: 1.9em;
+  font-weight: 600;
 }
 
 .gallery {
@@ -616,8 +719,19 @@ h1 {
   border: 2px solid #cfc4ae;
   background: #fff;
   font-style: normal;
-  font-size: 16px;
+  font-size: max(16px, 0.9em);
   font-weight: 600;
+}
+#journey li b,
+#journey li .soft {
+  display: block;
+  line-height: 1.35;
+}
+#journey li .soft {
+  font-weight: 400;
+}
+#journey li b {
+  color: inherit;
 }
 #journey li.current {
   color: var(--ink);
@@ -637,8 +751,8 @@ h1 {
   border: 0;
   background: none;
   color: var(--soft-ink);
-  font-size: 16px;
-  font-weight: 500;
+  font-size: clamp(16px, 0.9em, 18px);
+  font-weight: 400;
   line-height: 1.2;
 }
 .app nav svg {
@@ -657,6 +771,8 @@ h1 {
 }
 
 .reply {
+  /* It must not catch a tap meant for the button below it. */
+  pointer-events: none;
   position: absolute;
   z-index: 3;
   left: 14px;
@@ -672,6 +788,7 @@ h1 {
   display: flex;
   gap: 10px;
   background: #8f1d14;
+  color: #fff;
 }
 .guide {
   position: absolute;

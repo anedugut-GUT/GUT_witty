@@ -1,6 +1,9 @@
 /*
   X-Robots-Tag: noindex
   X-Content-Type-Options: nosniff
+  X-Frame-Options: SAMEORIGIN
+/assets/*
+  Cache-Control: public, max-age=31556952, immutable
 /customer*
   Content-Security-Policy: script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'
   Referrer-Policy: no-referrer

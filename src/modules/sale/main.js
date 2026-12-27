@@ -3,7 +3,7 @@ import '../../shared/shared.css';
 import './homes.css';
 import '../../shared/widgets/home-photos.js';
 import './events.js';
-import { book, state, screenEl } from './state.js';
+import { book, state, screenEl, workAs } from './state.js';
 import { tour } from './tour.js';
 import { render } from './view.js';
 
@@ -14,6 +14,11 @@ window.redraw = function () {
   if (state.homeId && !book.findHome(state.homeId).id) state.homeId = null;
   var q = document.activeElement;
   if (q && /^(INPUT|SELECT)$/.test(q.tagName)) return;
+  render();
+};
+
+window.signInAs = function (name) {
+  workAs(name);
   render();
 };
 
