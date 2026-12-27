@@ -5,15 +5,23 @@ import { book, CURRENT_AGENT, TODAY, nextTask, stageOf, warmth, lastContact, day
 
 const todayText = () => book.visits.dayText(TODAY);
 
+/** True when the agent may call or message this customer: their own, and the customer has not asked to be left alone or to be deleted. */
+export const isCallable = (customer) => customer.carer === CURRENT_AGENT && !book.wantsNoContact(customer) && !book.askedToDelete(customer);
+
 /** True when the agent talked with this customer today. A line written by the system does not count. */
 export const isCaredToday = (customer) =>
+  !isWaitingForAnswer(customer) &&
   customer.hist.some(
     (entry) => entry.who === CURRENT_AGENT && entry.channel !== 'Tự động' && book.visits.dayText(entry.date) === todayText(),
   );
 
+/** The customer wrote and waits for an answer. That comes before a call promised for later, also after a talk earlier today. */
+const isWaitingForAnswer = (customer) => nextTask(customer).text === 'Nhắn lại khách';
+
 /** True when this customer needs the agent today. A call promised for a later day waits for that day. */
 export function needsToday(customer) {
   if (customer.carer !== CURRENT_AGENT || book.wantsNoContact(customer)) return false;
+  if (isWaitingForAnswer(customer)) return true;
   const isLooking = stageOf(customer) < 5;
   if (customer.callbackAt && isLooking) return customer.callbackAt.slice(0, 10) <= todayText();
   return Boolean(nextTask(customer).urgent) || (stageOf(customer) >= 4 && afterDepositTasks(customer, todayText()).length > 0);

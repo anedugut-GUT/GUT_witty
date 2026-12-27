@@ -2,7 +2,7 @@ import { formatDay, formatCallback } from './format.js';
 import { quickReplies } from './sheets/chat.js';
 import { book, CUSTOMERS, CURRENT_AGENT, colleagues, state, TODAY, currentCustomer, isConnected, screenEl, stageOf } from './state.js';
 import { redrawCustomerCards } from './screens/customers.js';
-import { todayPlan } from './today.js';
+import { isCallable, todayPlan } from './today.js';
 import { careSuggestion, passSuggestion } from './suggest.js';
 import { emptyDraft, pressQuick, storyOf } from './sheets/add-customer.js';
 import { tour, placeTour } from './tour.js';
@@ -54,11 +54,16 @@ document.getElementById('phone').addEventListener('change', function (e) {
 
 /* Shows the number to call and writes down who looked at it. */
 function callCustomer(customer) {
-  if (!customer || customer.carer !== CURRENT_AGENT || book.wantsNoContact(customer)) return render();
+  if (!customer || !isCallable(customer)) return render();
   book.viewPhone(customer, CURRENT_AGENT);
-  state.shownPhone = customer.id;
-  addToFeed(CURRENT_AGENT + ' xem số ' + customer.name + ' để gọi', 'Sale ' + CURRENT_AGENT);
-  toast('Bản mẫu: gọi ' + customer.phone + '. Gọi xong, bấm "Ghi lại lần chăm".');
+  addToFeed(CURRENT_AGENT + ' gọi ' + customer.name, 'Sale ' + CURRENT_AGENT);
+  // The full number never shows on the screen: the phone's own dialer gets it. On sample data nothing is dialled.
+  if (isConnected()) {
+    var dialler = document.createElement('a');
+    dialler.href = 'tel:' + customer.phone;
+    dialler.click();
+    toast('Đang mở cuộc gọi. Gọi xong, bấm "Ghi lại".');
+  } else toast('Bản mẫu: trên máy thật, nút này mở cuộc gọi luôn. Gọi xong, bấm "Ghi lại".');
 }
 
 /* place: the form of a new home, or a home that is already in the book */
@@ -348,31 +353,10 @@ document.getElementById('phone').addEventListener('click', function (e) {
           toast('Gõ tin hoặc chọn một câu mẫu');
           return;
         }
-        chatCustomer.hist.push({
-          date: TODAY,
-          who: chatCustomer.carer,
-          channel: 'Zalo',
-          said: '',
-          mood: 0,
-          signals: [],
-          sale: m,
-          note: 'Sale nhắn: ' + m,
-        });
+        chatCustomer.hist.push(book.messages.newMessage(chatCustomer.carer, m, TODAY));
         addToFeed(chatCustomer.carer + ' nhắn ' + chatCustomer.name + ': “' + m + '”', 'Sale ' + chatCustomer.carer);
         state.chatText = '';
         render();
-        setTimeout(function () {
-          var title = chatCustomer.name.split(' ')[0].toLowerCase();
-          chatCustomer.hist.push({
-            date: TODAY,
-            who: chatCustomer.carer,
-            channel: 'Zalo',
-            said: 'Ok em, cuối tuần ' + title + ' sắp xếp được.',
-            mood: 3,
-            signals: [],
-          });
-          if (state.chat) render();
-        }, 1300);
         return;
       case 'close':
       case 'closebg':

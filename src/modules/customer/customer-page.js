@@ -1,5 +1,7 @@
 /* The page of one buyer or renter, from the first viewing to the keys. `view` is what the server sent for this link, already safe.
    Nothing about money, papers or free times is worked out here: the server decides, this file only shows. */
+import { chatButton } from './chat.js';
+import { icon } from './icons.js';
 import { photo } from './parts.js';
 import { BUYING_STEP, dealNow, homeNow, livingParts } from './after-deposit.js';
 import { addressPart, myDataParts, peopleParts } from './shared-parts.js';
@@ -9,9 +11,11 @@ import {
   NOTHING_YET,
   askTwice,
   bill,
+  compareTable,
   factsOf,
   firstOwn,
   gallery,
+  homeThumbs,
   lowerFirst,
   main,
   nowCard,
@@ -60,13 +64,6 @@ const otherHomes = (state, view) =>
 function comparePart(state, view) {
   const other = view.otherHomes?.[state.compareWith] ?? view.otherHomes?.[0];
   if (!other || view.deal) return [];
-  const rows = [
-    ['Giá', ({ price }) => (price ? exactMoney(price) : '')],
-    ['Diện tích', ({ area }) => area && `${area} m²`],
-    ['Phòng ngủ', ({ rooms }) => rooms],
-    ['Hướng', ({ direction }) => direction],
-    ['Đường vào', ({ frontage }) => frontage],
-  ].map(([name, read]) => [name, read(view.home), read(other)]);
   const picker =
     view.otherHomes.length > 1
       ? `<div class="times two">${view.otherHomes.map((home, index) => `<button type="button" id="compare-${index}" data-compare="${index}" aria-pressed="${home === other}">${priceText(home.price, isRenter(view))}</button>`).join('')}</div>`
@@ -77,12 +74,7 @@ function comparePart(state, view) {
       iconName: 'map',
       title: 'So với căn khác',
       value: `${view.otherHomes.length} căn`,
-      body: `${picker}<table><thead><tr><th scope="col"><span class="unseen">So gì</span></th><th scope="col">Căn này</th><th scope="col">${other.district || 'Căn kia'}</th></tr></thead><tbody>${rows
-        .filter(([, mine, theirs]) => mine || theirs)
-        .map(
-          ([name, mine, theirs]) => `<tr><th scope="row">${name}</th><td>${mine || 'Chưa ghi'}</td><td>${theirs || 'Chưa ghi'}</td></tr>`,
-        )
-        .join('')}</tbody></table>${chooseHome(state, view, other, 'choose-compared')}`,
+      body: `${picker}${compareTable(view.home, other)}${chooseHome(state, view, other, 'choose-compared')}`,
     },
   ];
 }
@@ -265,6 +257,8 @@ const checksPart = (state) => ({
     .join('')}</div><p class="soft">Chỉ lưu trên máy này, không gửi cho ai.</p>`,
 });
 
+const SHARE_ROW = `<div class="parts"><button id="share-home" type="button" data-share><span class="round">${icon('message', 22)}</span><b>Gửi người nhà xem</b>${icon('next', 18)}</button></div>`;
+
 /* ---- The page ---- */
 
 function whatNow(state, view) {
@@ -287,9 +281,13 @@ function withoutHome(state, view) {
       text: 'Chọn xong là thấy ảnh, giá, giấy tờ và giờ xem.',
       more: otherHomes(state, view),
     }),
+    action: talkButton(view),
     rest: parts(state, peopleParts(view)) + myDataParts(state, view),
   });
 }
+
+/** An older server knows no messages yet. */
+const talkButton = (view) => (view.messages ? chatButton(view) : '');
 
 /** "Chị Mỹ Quế" is greeted as "chị Mỹ Quế". */
 export const greet = (view) => `Chào ${view.person ? lowerFirst(view.person) : 'bạn'}`;
@@ -311,8 +309,8 @@ export function customerPage(state, view) {
       priceCard({ price: priceText(home.price, isRenter(view)), name: home.name, facts: factsOf(home), steps: stepLine(current) }) +
       offerNews(view) +
       card,
-    action,
-    rest: `${isLiving && view.deal ? livingParts(state, view) : ''}${parts(state, [
+    action: talkButton(view) + (action ?? ''),
+    rest: `${homeThumbs(home)}${isLiving && view.deal ? livingParts(state, view) : ''}${parts(state, [
       ...(isGoing ? [checksPart(state)] : []),
       addressPart(home),
       moneyPart(state, view),
@@ -322,6 +320,6 @@ export function customerPage(state, view) {
         : [{ id: 'price-offer', iconName: 'edit', title: 'Trả giá', value, kind, body: offerBody(state, view) }]),
       ...comparePart(state, view),
       ...peopleParts(view),
-    ])}${myDataParts(state, view)}${photoCredits(home)}<p class="soft updated">Cập nhật <span id="read-at">${formatTime(view.now)}</span>. Link của riêng bạn, đừng gửi cho ai.</p>`,
+    ])}${isOver || home.isTaken ? '' : SHARE_ROW}${myDataParts(state, view)}${photoCredits(home)}<p class="soft updated">Cập nhật <span id="read-at">${formatTime(view.now)}</span>. Link của riêng bạn, đừng gửi cho ai.</p>`,
   });
 }
