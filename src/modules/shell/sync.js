@@ -3,10 +3,10 @@
    A row is { cells, version }. The *_FIELDS lists below say what each cell means. New fields go at the end. */
 import { sharedBook as book } from '../../shared/book/index.js';
 import { API, BOOK_URL, needsSignIn } from '../../shared/config.js';
+import { TABLES, applyChanges, listNewRows } from './book-changes.js';
 import { sendNextPhoto, showPhotos, waitingPhotos } from './home-photos.js';
 
 const EDITABLE_TABLES = ['customers', 'care', 'homes', 'tasks', 'commission'];
-const TABLES = [...EDITABLE_TABLES, 'staff'];
 const UNDONE = -1; // version of a row that a person has undone
 const YES = 'x';
 const DONE = 'done';
@@ -209,14 +209,17 @@ function taskCells(task, type) {
 const commissionCells = ({ id }) =>
   toCells(COMMISSION_FIELDS, { line: id, rate: book.COMMISSION_RATES[id], status: book.COMMISSION_CONFIRMED[id] ? CONFIRMED : 'Mức thử' });
 
-function rowsOnScreen() {
+/** isSavedCare: a line of the history that is saved never changes again, so for those only the key is needed. They are most of the book. */
+function rowsOnScreen(isSavedCare = () => false) {
   const oldestFirst = (list) => list.slice().reverse();
   const row = (table, cells) => ({ table, cells });
   return [
     ...book.HOMES.map((home) => row('homes', homeCells(home))),
     ...book.CUSTOMERS.flatMap((customer) => [
       row('customers', customerCells(customer)),
-      ...customer.hist.map((entry) => row('care', careCells(entry, customer))),
+      ...customer.hist.map((entry) =>
+        isSavedCare(entry) ? { table: 'care', key: rowKey('care', entry._id) } : row('care', careCells(entry, customer)),
+      ),
     ]),
     ...inbox.sale.map((task) => row('tasks', taskCells(task, 'sale'))),
     ...inbox.lead.map((task) => row('tasks', taskCells(task, 'lead'))),
@@ -423,15 +426,17 @@ function showBook(answer) {
 function changedRows() {
   const onScreen = new Set();
   const changed = [];
-  for (const { table, cells } of rowsOnScreen()) {
-    const key = rowKey(table, cells[0]);
+  const isSavedCare = ({ _id }) => Boolean(_id) && rowKey('care', _id) in savedRows;
+  for (const { table, cells, key = rowKey(table, cells[0]) } of rowsOnScreen(isSavedCare)) {
     onScreen.add(key);
+    if (!cells) continue;
     if (!sameCells(savedRows[key], cells)) changed.push({ table, cells, version: versions[key] || 0 });
   }
   // Care entries and tasks that left the screen were undone.
-  for (const [key, cells] of Object.entries(savedRows)) {
+  for (const key in savedRows) {
+    if (onScreen.has(key)) continue;
     const [table] = key.split('|');
-    if (!onScreen.has(key) && (table === 'care' || table === 'tasks')) changed.push({ table, cells, undo: true });
+    if (table === 'care' || table === 'tasks') changed.push({ table, cells: savedRows[key], undo: true });
   }
   return changed;
 }
@@ -593,15 +598,17 @@ function applyMerged(answer, mine, refusedId) {
 /** True when nobody else changed anything and the server kept my rows as they are. The screen is then left alone, so the undo button still works. */
 function onlyMyChanges(answer, mine) {
   const sentCells = Object.fromEntries(mine.map((change) => [rowKey(change.table, change.cells[0]), change.cells]));
-  const known = new Set(TABLES.flatMap((table) => lastAnswer[table].map((row) => table + JSON.stringify(row))));
-  return TABLES.every((table) =>
-    answer[table].every((row) => known.has(table + JSON.stringify(row)) || sameCells(sentCells[rowKey(table, row.cells[0])], row.cells)),
-  );
+  return listNewRows(lastAnswer, answer).every(({ table, row }) => sameCells(sentCells[rowKey(table, row.cells[0])], row.cells));
 }
 
+const hasSamePhotos = (answer) => JSON.stringify(answer.photos) === JSON.stringify(lastAnswer.photos);
+
 function showIfNew(answer) {
-  const content = (a) => JSON.stringify([...TABLES, 'photos'].map((part) => a[part]));
-  if (content(answer) === content(lastAnswer)) return;
+  const isSameLength = TABLES.every((table) => answer[table].length === lastAnswer[table].length);
+  if (hasSamePhotos(answer) && isSameLength && !listNewRows(lastAnswer, answer).length) {
+    lastAnswer = answer; // the same book, only a newer revision to ask from
+    return;
+  }
   showBook(answer);
   redrawFrames();
 }
@@ -629,6 +636,7 @@ function redrawFrames() {
 }
 
 async function callServer(body, url = BOOK_URL) {
+  const held = lastAnswer;
   // The header asks Cloudflare Access for a plain 401 when nobody is signed in, instead of its sign-in page.
   const options = {
     signal: AbortSignal.timeout(30_000),
@@ -637,7 +645,9 @@ async function callServer(body, url = BOOK_URL) {
   const response = await fetch(url, body ? { ...options, method: 'POST', body: JSON.stringify(body) } : options);
   if (response.type === 'opaqueredirect' || response.status === 401) return { ok: false, signIn: 'needed', error: 'Đăng nhập để mở sổ.' };
   const answer = { ...(await response.json()), status: response.status };
-  // Only opening the book lists the photos. Other answers carry the rows alone.
+  // Only the rows that changed since the revision this page holds. Every other answer about the book holds all of it.
+  if (answer.changes) answer.data = applyChanges(held, answer.changes);
+  // The server lists the photos when the book is opened and when one was added or taken off.
   if (answer.data) answer.data.photos = answer.photos ?? lastAnswer.photos;
   return answer;
 }
@@ -685,20 +695,39 @@ function markSaved(sent, answer) {
   }
 }
 
+/* Comparing the whole book every second makes a phone warm. The book on screen changes when somebody touches it, so it is compared
+   for a few seconds after that, and now and then in case something changed by itself. */
+const AFTER_A_TOUCH = 4000;
+const NOW_AND_THEN = 10_000;
+let touchedAt = 0;
+let comparedAt = 0;
+let compareCost = 0; // how long the last time took: a slow phone with a big book compares less often
+function isWorthComparing() {
+  const waited = Date.now() - comparedAt;
+  return waited >= compareCost * 10 && (touchedAt > comparedAt - AFTER_A_TOUCH || waited >= NOW_AND_THEN);
+}
+function listenForTouches() {
+  for (const page of [window, ...['f-owner', 'f-sale'].map((id) => document.getElementById(id).contentWindow)]) {
+    for (const event of ['click', 'input', 'change', 'keyup']) page.addEventListener(event, () => (touchedAt = Date.now()), true);
+  }
+}
+
 async function save() {
-  if (!isLoaded || isBusy || Date.now() < retryAt) return;
+  if (!isLoaded || isBusy || Date.now() < retryAt || !isWorthComparing()) return;
+  comparedAt = Date.now();
   const sent = changedRows().slice(0, 300);
+  compareCost = Date.now() - comparedAt;
   if (!sent.length) return;
   isBusy = true;
   showStatus('Đang lưu…', 'busy');
   try {
-    const answer = await callServer({ rows: sent, typedBy: window.person?.email });
+    const answer = await callServer({ rows: sent, typedBy: window.person?.email, since: lastAnswer.revision });
     failures = 0;
     if (isTurnedAway(answer)) return;
     if (answer.ok) {
       markSaved(sent, answer.data);
       if (!changedRows().length) {
-        if (onlyMyChanges(answer.data, sent)) lastAnswer = answer.data;
+        if (hasSamePhotos(answer.data) && onlyMyChanges(answer.data, sent)) lastAnswer = answer.data;
         else showIfNew(answer.data);
       }
       showStatus('Đã lưu · ' + clockText(), 'saved');
@@ -730,7 +759,9 @@ async function load() {
   if (isBusy || (isLoaded && changedRows().length)) return;
   isBusy = true;
   try {
-    const answer = await callServer();
+    // An answer that was merged or refused has no revision. Then everything is read again.
+    const { revision } = lastAnswer;
+    const answer = await callServer(undefined, Number.isInteger(revision) ? `${BOOK_URL}?since=${revision}` : BOOK_URL);
     if (isTurnedAway(answer)) {
       if (!isLoaded) showStatus('', '');
       return;
@@ -823,6 +854,7 @@ export function startSync(screen) {
   document.body.classList.add('connected');
   showStatus('Đang mở sổ…', 'busy');
   load();
+  listenForTouches();
   setInterval(save, 1000);
   setInterval(() => isLoaded && sendNextPhoto(photoTools), 1000);
   setInterval(() => !document.hidden && load(), 30_000);
