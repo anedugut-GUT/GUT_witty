@@ -77,18 +77,17 @@ function photoGallery(x) {
     '</div>' +
     areaBadge(x) +
     '<span data-photo-count style="position:absolute;right:8px;bottom:8px;background:rgba(27,42,78,.82);color:#fff;font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px">1/' +
-    Math.min(n, 4) +
-    '</span></div><div style="display:flex;gap:6px;margin-top:6px">' +
+    n +
+    '</span></div><div style="display:flex;gap:6px;margin-top:6px;overflow-x:auto">' +
     x.photos
-      .slice(0, 4)
       .map(function (h, i) {
         return (
           '<button data-photo="' +
           i +
           '" aria-label="Xem ảnh ' +
           (i + 1) +
-          '" style="flex:1;min-width:0;border:0;background:none;padding:0;font:inherit;text-align:center"><span style="display:block;height:54px;border-radius:10px;overflow:hidden">' +
-          homePicture(x, i) +
+          '" style="flex:1 0 22%;min-width:0;border:0;background:none;padding:0;font:inherit;text-align:center"><span style="display:block;height:54px;border-radius:10px;overflow:hidden">' +
+          homePicture(x, i, true) +
           '</span><span style="font-size:12px;color:#5E6573">' +
           (h.url ? 'Ảnh ' + (i + 1) : PICTURE_NAMES[i % 4]) +
           '</span></button>'

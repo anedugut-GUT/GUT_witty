@@ -1,5 +1,5 @@
 import { escapeHtml, formatDay, icon } from '../format.js';
-import { book, CURRENT_AGENT, state, stageOf } from '../state.js';
+import { book, CURRENT_AGENT, isConnected, state, stageOf } from '../state.js';
 import { homeGridWithFilters } from '../../../shared/widgets/home-grid.js';
 
 /* Homes: list and detail */
@@ -80,6 +80,18 @@ function homeDetailScreen() {
     escapeHtml(x.agent) +
     ' phụ trách</div>' +
     book.photoGallery(x) +
+    (x.agent === CURRENT_AGENT
+      ? '<div class="row" style="gap:8px"><label class="btn w" style="flex:1;position:relative;cursor:pointer">' +
+        icon('camera', 18) +
+        'Thêm ảnh<input id="more-photos-input" type="file" accept="image/*" multiple aria-label="Thêm ảnh" style="position:absolute;inset:0;opacity:0"></label>' +
+        (x.photos.some(function (photo) {
+          return photo.url;
+        })
+          ? '<button class="btn w" data-act="removePhoto" style="flex:1">Bỏ ảnh đang xem</button>'
+          : '') +
+        '</div>' +
+        (isConnected() && !parent.person ? '<div class="sub">Bản thử chưa có khóa, ai cũng xem được. Chỉ dùng ảnh thử.</div>' : '')
+      : '') +
     '<div style="display:flex;gap:4px">' +
     book.HOME_STEPS.map(function (t, i) {
       return (
