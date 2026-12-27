@@ -1,6 +1,7 @@
 import { TODAY } from './clock.js';
 import { commissionSplit } from './commission.js';
 import { findHome } from './homes.js';
+import { findUnanswered } from './messages.js';
 import { PHONE_VIEWS, BUSINESS_LINES, CUSTOMERS, STAFF_BY_NAME } from './records.js';
 import { SIGNAL_STAGE } from './steps.js';
 
@@ -123,6 +124,8 @@ function askedToDelete(c) {
 function nextTask(c) {
   if (askedToDelete(c)) return { text: 'Báo chủ công ty: khách xin xóa thông tin', why: 'Khách tự bấm trên màn của họ', urgent: true };
   if (wantsNoContact(c)) return { text: 'Đừng gọi, đừng nhắn', why: 'Khách xin ngừng liên hệ. Chờ khách tự bấm' };
+  const unanswered = findUnanswered(c, isReached);
+  if (unanswered) return { text: 'Nhắn lại khách', why: `Khách vừa hỏi: “${unanswered}”`, urgent: true };
   if (c.callbackAt && stageOf(c) < 5) {
     var lastEntry = c.hist[c.hist.length - 1] || {};
     return {

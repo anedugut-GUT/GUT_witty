@@ -81,6 +81,7 @@ function drawScreen() {
   if (name === 'mine') return drawMine({ homes: state.homes, mine: readMyHomes(), people: listTryPeople() });
   const home = findHome(homeId);
   if (!home) return drawGone(wish);
+  if (name === 'time' && !home.freeTimes.length) state.time = OTHER_TIME; // the only answer there is
   return name === 'home'
     ? drawHome({ home, homes: state.homes, isSaved: isMine(homeId), own: ownFor(home), pay: state.pay, reply: state.reply })
     : drawTime(state, home);

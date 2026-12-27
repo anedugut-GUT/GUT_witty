@@ -92,11 +92,13 @@ import {
   phaseName,
   signalName,
 } from './steps.js';
+import { messagesOf, newMessage } from './messages.js';
 import { visits } from './visits.js';
 
 /* Every screen reads the book through this one object. */
 export const sharedBook = {
   visits,
+  messages: { messagesOf, newMessage },
   monthStart: monthStart,
   stageName: stageName,
   signalName: signalName,
