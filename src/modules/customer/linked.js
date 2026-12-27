@@ -3,6 +3,7 @@ import { downloadCalendar, shareVisit } from './calendar.js';
 import { createFrame, element, focusOn } from './app-frame.js';
 import { formatDate, formatMoment, formatTime } from './moments.js';
 import { openLink, readLinkCode, sendAction } from './link.js';
+import { loadPhotos } from './link-photos.js';
 import { maxOwn, moveLoanSlider, toggle } from './parts.js';
 import {
   BROKEN_SCREEN,
@@ -32,6 +33,7 @@ const REPLIES = {
   openTime: 'Đã mở giờ. Khách thấy ngay.',
   closeTime: 'Đã đóng giờ.',
   answerOffer: 'Đã trả lời khách.',
+  askAboutMyData: 'Công ty đã nhận yêu cầu.',
 };
 
 const code = readLinkCode();
@@ -69,16 +71,21 @@ const chosenVisit = () => ({
   place: view.viewing.place ? element('visit-place').textContent : '',
 });
 
-const frame = createFrame(app, state, () => ({
-  greeting: greet(view),
-  topPhoto: TOP_PHOTOS[view.role],
-  tabs: describeTabs(view),
-  isFirstTab: state.tab === 'visit',
-  screen: drawSafely(),
-  guides: guidesOf(view),
-  company: '',
-  tools: `<button id="text-size" data-text-size aria-label="Cỡ chữ đang ${TEXT_SIZE_NAMES[state.textSize]}. Bấm để đổi"><span aria-hidden="true">Aa</span></button>`,
-}));
+const frame = createFrame(
+  app,
+  state,
+  () => ({
+    greeting: greet(view),
+    topPhoto: TOP_PHOTOS[view.role],
+    tabs: describeTabs(view),
+    isFirstTab: state.tab === 'visit',
+    screen: drawSafely(),
+    guides: guidesOf(view),
+    company: '',
+    tools: `<button id="text-size" data-text-size aria-label="Cỡ chữ đang ${TEXT_SIZE_NAMES[state.textSize]}. Bấm để đổi"><span aria-hidden="true">Aa</span></button>`,
+  }),
+  () => loadPhotos(app, code),
+);
 
 /** One cell nobody expected must not take the other tabs down with it. */
 function drawSafely() {
@@ -183,8 +190,8 @@ function stepPrice(direction) {
 }
 
 /** The details an action needs, read from the button that was pressed. */
-function readDetails({ at, opinion, price, offer, answer, nextHome, sure }) {
-  const details = { homeId: view.home?.id ?? '', at, opinion, offer, answer, nextHomeId: nextHome, isSure: sure === 'true' };
+function readDetails({ at, opinion, price, offer, answer, nextHome, sure, request }) {
+  const details = { homeId: view.home?.id ?? '', at, opinion, offer, answer, nextHomeId: nextHome, request, isSure: sure === 'true' };
   if (price) details.price = +price;
   return details;
 }

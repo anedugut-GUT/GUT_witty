@@ -797,6 +797,19 @@ export async function saveDeparture(name, change) {
   showStaff(answer.data.staff);
 }
 
+/** A link that opens the screens of one customer or home owner. Returns { address } or { error }. */
+export async function makeLink(target) {
+  const answer = await callServer(target, `${API}/links`).catch(() => ({ error: 'Mất mạng. Thử lại nhé.' }));
+  if (answer.ok) return { address: answer.address, expiresAt: answer.expiresAt };
+  return { error: isTurnedAway(answer) ? 'Đăng nhập lại nhé.' : answer.error };
+}
+
+/** Closes every link of one customer or home owner. Returns what went wrong, or nothing. */
+export async function closeLinks(target) {
+  const answer = await callServer(target, `${API}/links/lock`).catch(() => ({ error: 'Mất mạng. Thử lại nhé.' }));
+  if (!answer.ok) return isTurnedAway(answer) ? 'Đăng nhập lại nhé.' : answer.error;
+}
+
 export function startSync(screen) {
   signInScreen = screen;
   document.body.classList.add('connected');

@@ -16,6 +16,7 @@ import {
 } from './state.js';
 import { tour, placeTour } from './tour.js';
 import { addToFeed, keepText, render, toast } from './view.js';
+import { pressLink } from './links.js';
 import { pressVisit } from './visits.js';
 import { inbox } from '../../shared/frame.js';
 import { homeGrid } from '../../shared/widgets/home-grid.js';
@@ -80,12 +81,16 @@ async function addPhotos(place, files) {
 
 document.getElementById('phone').addEventListener('click', function (e) {
   var t = e.target.closest(
-    '[data-open],[data-tab],[data-filter],[data-act],[data-pick],[data-channel],[data-mood],[data-signal],[data-to],[data-ease],[data-quick-reply],[data-home],[data-sale-home-line],[data-call],[data-log-home],[data-choice],[data-consent],[data-visit]',
+    '[data-open],[data-tab],[data-filter],[data-act],[data-pick],[data-channel],[data-mood],[data-signal],[data-to],[data-ease],[data-quick-reply],[data-home],[data-sale-home-line],[data-call],[data-log-home],[data-choice],[data-consent],[data-visit],[data-link]',
   );
   if (!t) return;
   var d = t.dataset;
   keepText();
   if (d.act === 'closebg' && e.target !== t) return;
+  if (d.link) {
+    pressLink(d.link);
+    return;
+  }
   if (d.visit) {
     pressVisit(d);
     return;

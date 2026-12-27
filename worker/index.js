@@ -2,7 +2,7 @@
    Cloudflare Access guards /staff and sends a code to the email. This passes the request on to the server of the book,
    together with the token that proves the email. The server checks that token again, so nothing here decides who may see what. */
 const STAFF = '/staff';
-const PASSED_ON = /^\/(book|people|departures|photos|photos\/remove|photos\/[0-9a-f-]{36})$/;
+const PASSED_ON = /^\/(book|people|departures|photos|photos\/remove|photos\/[0-9a-f-]{36}|links|links\/lock)$/;
 
 export default {
   async fetch(request, env) {
