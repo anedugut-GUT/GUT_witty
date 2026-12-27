@@ -452,7 +452,7 @@ const OPINION_NAMES = { wantsHome: 'Muốn lấy căn này', needsTime: 'Cần n
 function ownerOffer(state, view, offer) {
   const isAnswering = state.asking === 'counter';
   return raised(
-    `${status('needed', 'Bạn cần trả lời')}<span class="soft">Khách trả</span><h2>${amount(exactMoney(offer.price))}</h2><p class="soft">Giá đang chào ${priceText(view, view.home.price)}. Đồng ý ở đây chưa phải nhận cọc.</p>
+    `${status('needed', 'Bạn cần trả lời')}<h2><span class="day">Khách trả</span> ${amount(exactMoney(offer.price))}</h2><p class="soft">Giá đang chào ${priceText(view, view.home.price)}. Đồng ý ở đây chưa phải nhận cọc.</p>
     ${isAnswering ? priceStepper(view, state, 'send-counter', { action: 'answerOffer', offer: offer.key, answer: 'counter' }) : main('accept-offer', 'Đồng ý mức này', { action: 'answerOffer', offer: offer.key, answer: 'accept' })}
     ${quiet('counter', isAnswering ? 'Không trả giá khác nữa' : 'Trả lời một mức khác', { ask: 'counter' })}
     ${isAnswering ? '' : askTwice(state, 'refuse-offer', 'Không nhận mức này', 'Trả lời khách là không nhận mức này?', 'Không nhận', { action: 'answerOffer', offer: offer.key, answer: 'refuse' })}`,
