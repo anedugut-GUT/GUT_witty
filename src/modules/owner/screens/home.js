@@ -1,5 +1,13 @@
 import { book, chevron, escapeHtml } from '../format.js';
-import { activeCustomers, findCompanyState, isReminded, lateCustomers, lateDeposits } from '../company-state.js';
+import {
+  activeCustomers,
+  daysWithoutAgent,
+  findCompanyState,
+  signedByLine,
+  isReminded,
+  lateCustomers,
+  lateDeposits,
+} from '../company-state.js';
 import { feedCard, linesByStaff, remindButton } from '../parts.js';
 import { inbox } from '../../../shared/frame.js';
 import { icon } from '../../customer/icons.js';
@@ -15,7 +23,8 @@ const loginScreen =
 const findOwnerTasks = () => {
   const deposits = lateDeposits(),
     [worstDeposit, ...otherDeposits] = deposits.filter((customer) => !isReminded(customer));
-  const withoutAgent = book.CUSTOMERS.filter(book.needsNewAgent).length,
+  const withoutAgent = book.CUSTOMERS.filter(book.needsNewAgent),
+    longestWait = Math.max(...withoutAgent.map((customer) => daysWithoutAgent(customer.carer))),
     papersToCheck = book.HOMES.filter((home) => home.step === 1).length,
     needHelp = book.activeStaff().filter((person) => book.levelOf(person.name).kind === 'help').length;
   const requests = inbox.lead
@@ -31,7 +40,14 @@ const findOwnerTasks = () => {
       button: 'Xem khách',
       action: 'data-go="customerList:lateDeposit"',
     },
-    { tone: 'sos', count: withoutAgent, words: 'khách cần giao sale', button: 'Giao sale ngay', action: 'data-go="handover"' },
+    {
+      tone: 'sos',
+      count: withoutAgent.length,
+      words: 'khách chờ bạn giao',
+      detail: `Lâu nhất ${longestWait} ngày`,
+      button: 'Giao sale ngay',
+      action: 'data-go="handover"',
+    },
     {
       tone: 'sos',
       count: lateCustomers().length,
@@ -58,11 +74,13 @@ const decisionButtons = (task) =>
 
 /* A customer who paid a deposit and waits: the red part opens the customer, the green one acts at once. */
 const lateDepositCard = (customer) =>
-  `<div class="first-task alarm"><button class="alarm-box" data-go="customer:${customer.id}"><strong>${book.quietDays(customer)}</strong><span><small>ngày chưa gọi</small>${escapeHtml(customer.name)}<small>${book.stageName(customer, book.stageOf(customer))}${customer.price ? ' · ' + book.formatPrice(customer) : ''}</small></span></button>${
+  `<div class="first-task alarm"><button class="alarm-box" data-go="customer:${customer.id}"><strong>${book.quietDays(customer)}</strong><span><small>ngày chưa ghi</small>${escapeHtml(customer.name)}<small>${book.stageName(customer, book.stageOf(customer))}${customer.price ? ' · ' + book.formatPrice(customer) : ''}</small></span></button>${
     book.needsNewAgent(customer)
       ? `<button class="go" data-go="changeAgent:${customer.id}">Giao sale ngay</button>`
       : remindButton(customer, `Nhắc ${customer.carer} gọi ngay`)
   }</div>`;
+
+const taskDetail = ({ detail }) => (detail ? `<small>${detail}</small>` : '');
 
 /* The whole card is one button: red box with the number, green strip that says what a press does. */
 const firstTaskCard = (task) =>
@@ -70,20 +88,25 @@ const firstTaskCard = (task) =>
     ? lateDepositCard(task.customer)
     : task.request
       ? `<div class="first-task"><span class="pill warn">Chờ bạn trả lời</span><h2>${task.words}</h2>${decisionButtons(task)}</div>`
-      : `<button class="first-task alarm ${task.tone}-task" ${task.action}><span class="alarm-box"><strong>${task.count}</strong><span>${task.words}</span></span><span class="go">${task.button}</span></button>`;
+      : `<button class="first-task alarm ${task.tone}-task" ${task.action}><span class="alarm-box"><strong>${task.count}</strong><span>${task.words}${taskDetail(task)}</span></span><span class="go">${task.button}</span></button>`;
 
 const taskRow = (task) => {
-  const content = `<span class="round ${task.tone}">${task.request ? icon('message', 22) : task.count}</span><b class="task-text">${task.words}</b>`;
+  const content = `<span class="round ${task.tone}">${task.request ? icon('message', 22) : task.count}</span><b class="task-text">${task.words}${taskDetail(task)}</b>`;
   return task.request
     ? `<div class="task-row">${content}</div><div class="task-answer">${decisionButtons(task)}</div>`
     : `<button class="task-row" ${task.action}>${content}${chevron}</button>`;
 };
 
+const SHORT_LINE_NAMES = { MB: 'bán', CT: 'thuê', HS: 'homestay' };
+
 /* Is the company well? One sentence and two numbers. Each number opens the customers it counts. */
 const situationCard = () => {
-  const { words, tone, signed, goal, late, active } = findCompanyState();
+  const { words, tone, signed, goal, late, active } = findCompanyState(),
+    signedWords = signedByLine()
+      .map(({ line, customers }) => `${customers.length} ${SHORT_LINE_NAMES[line.id]}`)
+      .join(', ');
   return `<div class="situation ${tone}" id="situation"><h2>${words}</h2><div class="situation-numbers">
- <button id="signed-count" data-go="customerList:signed"><b>${signed}/${goal}</b><span>căn chốt tháng này</span></button>
+ <button id="signed-count" data-go="customerList:signed"><b>${signed}/${goal}</b><span>chốt tháng này${signedWords ? `<br>${signedWords}` : ''}</span></button>
  <button data-go="customerList:late"><b>${late}/${active}</b><span>khách trễ hẹn</span></button></div></div>`;
 };
 

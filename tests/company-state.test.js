@@ -2,7 +2,7 @@ import { expect, test, vi } from 'vitest';
 import { sharedBook as book } from '../src/shared/book/index.js';
 
 vi.mock('../src/shared/frame.js', async () => ({ sharedBook: (await import('../src/shared/book/index.js')).sharedBook }));
-const { customersToRemind, describeCompany, lateCustomers, lateDeposits, onTimeCustomers } =
+const { MOST_URGENT, customersToRemind, daysWithoutAgent, describeCompany, signedByLine, lateCustomers, lateDeposits, onTimeCustomers } =
   await import('../src/modules/owner/company-state.js');
 const { doneTasks } = await import('../src/modules/owner/state.js');
 const describe = (numbers) => describeCompany({ signed: 3, goal: 3, day: 15, daysInMonth: 30, late: 0, active: 30, ...numbers });
@@ -33,4 +33,23 @@ test('nobody is reminded twice, and nobody who left is reminded', () => {
   expect(customersToRemind()).toEqual(others);
   expect(others.some(book.needsNewAgent)).toBe(false);
   delete doneTasks[first.id];
+});
+
+test('after the deposits, the longest silence comes first', () => {
+  const quietDays = lateCustomers()
+    .filter((customer) => book.stageOf(customer) !== 4)
+    .map(book.quietDays);
+  expect(quietDays).toEqual(quietDays.toSorted((a, b) => b - a));
+  expect(customersToRemind('', MOST_URGENT).length).toBeLessThanOrEqual(MOST_URGENT);
+});
+
+test('a waiting customer counts the days since the agent left', () => {
+  const customer = book.CUSTOMERS.find(book.needsNewAgent),
+    { leftOn } = book.STAFF_BY_NAME[customer.carer];
+  expect(daysWithoutAgent(customer.carer)).toBe(Math.round((book.TODAY - leftOn) / 864e5));
+});
+
+test('homes closed this month are split by line and still add up', () => {
+  const count = signedByLine().reduce((total, { customers }) => total + customers.length, 0);
+  expect(count).toBe(book.signedSince(book.PERIODS.month[1]).length);
 });
