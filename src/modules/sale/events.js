@@ -1,20 +1,9 @@
 import { formatDay, formatCallback } from './format.js';
 import { quickReplies } from './sheets/chat.js';
-import {
-  book,
-  CUSTOMERS,
-  CURRENT_AGENT,
-  colleagues,
-  state,
-  TODAY,
-  currentCustomer,
-  nextTask,
-  isConnected,
-  screenEl,
-  stageOf,
-} from './state.js';
+import { book, CUSTOMERS, CURRENT_AGENT, colleagues, state, TODAY, currentCustomer, isConnected, screenEl, stageOf } from './state.js';
 import { redrawCustomerCards } from './screens/customers.js';
 import { todayPlan } from './today.js';
+import { careSuggestion, passSuggestion } from './suggest.js';
 import { emptyDraft, pressQuick, storyOf } from './sheets/add-customer.js';
 import { tour, placeTour } from './tour.js';
 import { addToFeed, keepText, render, toast } from './view.js';
@@ -297,6 +286,9 @@ document.getElementById('phone').addEventListener('click', function (e) {
       case 'go':
         state.welcome = false;
         break;
+      case 'suggestMessage':
+        passSuggestion(currentCustomer());
+        return;
       case 'welcomeNext':
         state.welcomeStep = (state.welcomeStep || 0) + 1;
         break;
@@ -755,7 +747,9 @@ document.getElementById('phone').addEventListener('click', function (e) {
             '/' +
             plan.total +
             ' khách. ' +
-            (before !== after ? customer.name + ' chuyển sang "' + after + '".' : 'Tiếp theo: ' + nextTask(customer).text),
+            (before !== after ? customer.name + ' chuyển sang "' + after + '". ' : '') +
+            'Lần sau: ' +
+            careSuggestion(customer).advice,
         );
         return;
     }

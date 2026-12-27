@@ -4,6 +4,7 @@ import { customerDealCard } from '../after-deposit.js';
 import { readDeal } from '../../../shared/book/after-deposit.js';
 import { remindersCard } from '../reminders.js';
 import { commissionInReach, needsToday, shortLabel, todayPlan } from '../today.js';
+import { careSuggestion } from '../suggest.js';
 import { homeStepChip } from './homes.js';
 import {
   book,
@@ -253,6 +254,23 @@ function customerListScreen() {
   return o;
 }
 
+/* What the book suggests for this time, from what was written down. The ready message shows only on a press. */
+function suggestionPart(c) {
+  var suggestion = careSuggestion(c),
+    isOpen = state.section === 'suggestion';
+  return (
+    '<div class="suggest"><span>Lần này nên</span><b>' +
+    escapeHtml(suggestion.advice) +
+    '</b>' +
+    (isOpen
+      ? '<p class="suggest-message">' +
+        escapeHtml(suggestion.message) +
+        '</p><button class="btn y" data-act="suggestMessage">Chép tin gửi Zalo</button>'
+      : '<button class="link-button" data-section="suggestion">Xem tin nhắn mẫu</button>') +
+    '</div>'
+  );
+}
+
 /* What to keep in mind before calling: the customer's own words last time, what they need, and what a deal brings the agent. */
 function rememberCard(c, st) {
   var last = null,
@@ -281,6 +299,7 @@ function rememberCard(c, st) {
         return '<div class="remember-row"><span>' + row[0] + '</span><b>' + escapeHtml(row[1]) + '</b></div>';
       })
       .join('') +
+    (c.carer === CURRENT_AGENT && !book.wantsNoContact(c) ? suggestionPart(c) : '') +
     (mine
       ? '<button class="remember-money" data-section="money">' +
         icon('coin', 18) +

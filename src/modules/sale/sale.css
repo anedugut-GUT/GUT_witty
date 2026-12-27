@@ -939,3 +939,151 @@ textarea {
   display: flex;
   color: var(--mut);
 }
+
+/* What the book suggests for this time */
+.suggest {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #e6f4f1;
+}
+.suggest span {
+  font-size: 13px;
+  font-weight: 700;
+  color: #0f5f58;
+}
+.suggest b {
+  font-size: 15px;
+  line-height: 1.4;
+}
+.suggest .link-button {
+  min-height: 36px;
+  color: #0f5f58;
+}
+.suggest-message {
+  margin: 6px 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #fff;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* The potential tab: a score you can see at a glance */
+.potential-hero {
+  padding-bottom: 18px;
+}
+.potential-hero .level {
+  font-size: 13px;
+}
+.potential-score {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin-top: 6px;
+}
+.potential-score b {
+  font-size: 54px;
+  line-height: 1;
+  font-weight: 800;
+  color: #f3d98e;
+}
+.potential-score span {
+  font-size: 18px;
+  color: #c9d0de;
+}
+.potential-dots {
+  display: flex;
+  gap: 6px;
+  margin-top: 10px;
+}
+.potential-dots i {
+  flex: 1 1 0;
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+}
+.potential-dots i.on {
+  background: var(--y);
+}
+.close-deals,
+.sign-list {
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.close-deals > .row b,
+.sign-list > b {
+  font-size: 17px;
+}
+.close-money {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 800;
+  color: #5c4300;
+  background: #f5ecd3;
+  border-radius: 999px;
+  padding: 4px 10px;
+}
+.close-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 56px;
+  text-align: left;
+  border-top: 1px solid var(--line);
+}
+.close-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.close-value {
+  font-weight: 800;
+  white-space: nowrap;
+}
+.sign-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  font-size: 15px;
+}
+.sign-row span {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 4px;
+}
+.sign-row.ok span {
+  color: #0f5f58;
+}
+.sign-row b {
+  white-space: nowrap;
+}
+.sign-row small {
+  font-weight: 400;
+  color: var(--mut);
+}
+.sign-bar {
+  height: 8px;
+  border-radius: 999px;
+  background: #f2f3f5;
+  overflow: hidden;
+}
+.sign-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: #e2a33b;
+}
+.sign-row.ok .sign-bar i {
+  background: var(--teal);
+}
