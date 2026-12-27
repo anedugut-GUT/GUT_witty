@@ -153,7 +153,7 @@ function showReply(reply) {
 
 /* Inside the first page this goes back to the choice of roles. Opened on its own, it goes to the first page. */
 element('change-role').addEventListener('click', () => {
-  if (window.parent !== window) window.parent.showLogin();
+  if (window.parent !== window) window.parent.showLogin(true);
   else location.assign('/');
 });
 

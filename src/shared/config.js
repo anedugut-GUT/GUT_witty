@@ -2,6 +2,8 @@
 // so trying things on your own machine never touches the book the customer is looking at.
 const LIVE = 'https://so-khach-chung-api.hoangkim02-nlt.workers.dev';
 
-export const API = import.meta.env.VITE_API_URL ?? (import.meta.env.DEV ? '' : LIVE);
+// Live, the website asks its own address. worker/index.js passes it on together with the sign-in.
+export const API = import.meta.env.VITE_API_URL ?? (import.meta.env.DEV ? '' : '/staff');
+export const needsSignIn = API.startsWith('/');
 export const BOOK_URL = API && `${API}/book`;
-export const FEEDBACK_PAGE = `${API || LIVE}/gop-y`;
+export const FEEDBACK_PAGE = `${API.startsWith('http') ? API : LIVE}/gop-y`;

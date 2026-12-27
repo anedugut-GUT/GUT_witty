@@ -53,9 +53,14 @@ function customerListScreen() {
   });
   var lights = Math.min(today, 6);
   var o =
-    '<div class="hero"><div class="hl"><span class="who">Sale · Minh (ví dụ)</span><span class="row" style="gap:8px"><button aria-label="Sổ này hoạt động thế nào" data-act="help" class="hbtn" style="padding:0">' +
+    '<div class="hero"><div class="hl"><span class="who">Sale · ' +
+    escapeHtml(CURRENT_AGENT) +
+    (parent.person ? '' : ' (ví dụ)') +
+    '</span><span class="row" style="gap:8px"><button aria-label="Sổ này hoạt động thế nào" data-act="help" class="hbtn" style="padding:0">' +
     icon('help') +
-    '</button><button data-act="logout" class="hbtn">Đổi vai</button></span></div>' +
+    '</button><button data-act="logout" class="hbtn">' +
+    (parent.person ? 'Đăng xuất' : 'Đổi vai') +
+    '</button></span></div>' +
     '<div class="hb"><div><h1>' +
     (today >= 6
       ? 'Cả tòa nhà sáng đèn rồi!'

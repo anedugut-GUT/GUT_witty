@@ -1,0 +1,73 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #f4efe6;
+  color: #1c2430;
+  font:
+    18px/1.6 'Be Vietnam Pro',
+    system-ui,
+    sans-serif;
+}
+header {
+  padding: 28px 20px 24px;
+  background: #0f1f3d;
+  color: #fff;
+}
+header > div,
+main {
+  max-width: 720px;
+  margin: 0 auto;
+}
+header a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #fff;
+}
+h1,
+h2 {
+  font-family: 'Source Serif 4', Georgia, serif;
+  line-height: 1.25;
+}
+h1 {
+  margin: 8px 0 4px;
+  font-size: 1.9em;
+}
+h2 {
+  margin: 0 0 8px;
+  font-size: 1.3em;
+}
+main {
+  padding: 16px 16px 48px;
+}
+section {
+  margin-bottom: 14px;
+  padding: 20px;
+  border-radius: 14px;
+  background: #fff;
+}
+.draft {
+  border: 2px solid #8a5a00;
+}
+p,
+ul {
+  margin: 0 0 10px;
+}
+ul {
+  padding-left: 22px;
+}
+li {
+  margin-bottom: 6px;
+}
+main a {
+  color: #0b57d0;
+}
+/* Words the company still has to fill in or agree to. */
+mark {
+  padding: 0 4px;
+  border-radius: 4px;
+  background: #ffe9b0;
+  color: inherit;
+}
