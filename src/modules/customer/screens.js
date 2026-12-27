@@ -379,7 +379,7 @@ export const CUSTOMER_TYPES = {
           iconName: 'bank',
           title: 'Nhà tương tự quanh đây',
           detail: 'Từ 8 tới 10 triệu',
-          body: 'Giá của chú nằm ở giữa. Muốn đổi giá thì báo ở mục Hỏi đáp.',
+          body: 'Giá của chú nằm ở giữa. Muốn đổi giá, gọi Hà ở cuối mục Hỏi đáp.',
         },
         {
           id: 'free-times',
