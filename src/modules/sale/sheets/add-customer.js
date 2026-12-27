@@ -124,7 +124,7 @@ function addCustomerSheet() {
     (A.line === 'HS' ? 'Khi nào giao nhà?' : 'Cần nhà khi nào?') +
     '</div>' +
     quickPills('when', WHEN[A.line]) +
-    '<label class="lbl" for="add-note">Một câu khách nói</label><textarea id="add-note" placeholder="Ví dụ: Muốn gần trường cho con">' +
+    '<label class="lbl" for="add-note">Một câu khách nói</label><textarea id="add-note" placeholder="Ví dụ: Muốn gần trường cho con. Không ghi số giấy tờ, tài khoản.">' +
     escapeHtml(A.note || '') +
     '</textarea><button class="btn y" data-act="check">Lưu khách vào sổ</button><button data-act="demo" style="min-height:44px;font-size:14px;font-weight:600;color:#6B5110;text-decoration:underline">Thử một số đã có người chăm</button>';
   return o + '</div></div>';

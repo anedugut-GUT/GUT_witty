@@ -1,6 +1,7 @@
 /* What to try next time with a customer, worked out from what the agent wrote down: the stage, the signs, the last words and the mood.
    One line of advice and one short message the agent can send as it is or change. */
-import { book, CURRENT_AGENT, stageOf, hasSignal, blockerOf, lastContact } from './state.js';
+import { CURRENT_AGENT, stageOf, hasSignal, blockerOf, lastContact } from './state.js';
+import { isCallable } from './today.js';
 import { pass } from './links.js';
 import { toast } from './view.js';
 
@@ -111,7 +112,7 @@ export function careSuggestion(customer) {
 
 /** Sends the ready message to Zalo or copies it. Nothing is sent by itself. */
 export async function passSuggestion(customer) {
-  if (book.wantsNoContact(customer)) return;
+  if (!isCallable(customer)) return;
   const reply = await pass(careSuggestion(customer).message, 'Đã chép tin mẫu. Dán vào Zalo của khách, sửa cho hợp rồi gửi');
   toast(reply || 'Máy này không chép tự động được. Giữ vào tin để chép');
 }

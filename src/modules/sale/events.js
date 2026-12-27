@@ -2,7 +2,7 @@ import { formatDay, formatCallback } from './format.js';
 import { quickReplies } from './sheets/chat.js';
 import { book, CUSTOMERS, CURRENT_AGENT, colleagues, state, TODAY, currentCustomer, isConnected, screenEl, stageOf } from './state.js';
 import { redrawCustomerCards } from './screens/customers.js';
-import { todayPlan } from './today.js';
+import { isCallable, todayPlan } from './today.js';
 import { careSuggestion, passSuggestion } from './suggest.js';
 import { emptyDraft, pressQuick, storyOf } from './sheets/add-customer.js';
 import { tour, placeTour } from './tour.js';
@@ -54,7 +54,7 @@ document.getElementById('phone').addEventListener('change', function (e) {
 
 /* Shows the number to call and writes down who looked at it. */
 function callCustomer(customer) {
-  if (!customer || customer.carer !== CURRENT_AGENT || book.wantsNoContact(customer)) return render();
+  if (!customer || !isCallable(customer)) return render();
   book.viewPhone(customer, CURRENT_AGENT);
   state.shownPhone = customer.id;
   addToFeed(CURRENT_AGENT + ' xem số ' + customer.name + ' để gọi', 'Sale ' + CURRENT_AGENT);
@@ -121,6 +121,7 @@ document.getElementById('phone').addEventListener('click', function (e) {
   }
   if (d.dial) {
     state.section = '';
+    if (state.current !== d.dial) state.shownPhone = '';
     state.add = null;
     state.current = d.dial;
     state.tab = 'customers';
@@ -138,6 +139,7 @@ document.getElementById('phone').addEventListener('click', function (e) {
     }
     state.add = null;
     state.section = '';
+    if (state.current !== d.open) state.shownPhone = '';
     state.current = d.open;
     state.tab = 'customers';
     screenEl.scrollTop = 0;
@@ -181,6 +183,7 @@ document.getElementById('phone').addEventListener('click', function (e) {
     switch (d.act) {
       case 'back':
         state.current = null;
+        state.shownPhone = '';
         break;
       case 'add':
         state.add = emptyDraft();
