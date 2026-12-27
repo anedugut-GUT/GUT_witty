@@ -23,6 +23,10 @@ const NAMES = {
 };
 const NOT_CHECKED = ['Chưa', 'Chưa hỏi', 'Chưa rõ', 'Đang chờ kết quả'];
 
+const LAST_YEAR = 2100; // a slip such as 20277 is caught here, with the sheet still open
+const isDay = (day) => /^20\d\d-\d\d-\d\d$/.test(day);
+const isMoment = (moment) => isDay(moment.slice(0, 10)) && +moment.slice(0, 4) < LAST_YEAR;
+
 const close = (message) => {
   state.visitForm = null;
   toast(message);
@@ -35,16 +39,35 @@ function openHomeForm() {
   render();
 }
 
+/** A sheet about a customer. It remembers what the agent saw, because the customer can press something meanwhile. */
+function openCustomerForm(kind, more) {
+  const customer = currentCustomer();
+  state.visitForm = { kind, customerId: customer.id, seen: visits.visitKey(customer), ...more };
+  render();
+}
+
+/** The customer of the open sheet, or null when something changed since. The sheet then closes, so the agent looks again. */
+function sameCustomer() {
+  const { customerId, seen } = state.visitForm;
+  const customer = book.findCustomer(customerId);
+  if (customer && customer.carer !== CURRENT_AGENT) close('Khách này vừa được giao cho người khác.');
+  else if (!customer || visits.visitKey(customer) !== seen) close('Khách hoặc chủ nhà vừa bấm trên màn của họ. Xem lại rồi làm lại nhé.');
+  else if (!visits.isOnOffer(book.findHome(customer.homeId), customer)) close('Căn này chưa nhận khách, hoặc đã có người cọc.');
+  else return customer;
+  return null;
+}
+
 /** Returns false when there was a time that could not be added. */
 function addTime() {
   const form = state.visitForm;
   const moment = form.newTime.slice(0, 16);
-  if (!moment || visits.isPast(moment)) {
-    toast(moment ? 'Giờ này đã qua. Chọn giờ khác nhé.' : 'Chọn ngày và giờ trước nhé.');
+  if (!isMoment(moment) || visits.isPast(moment)) {
+    toast(isMoment(moment) ? 'Giờ này đã qua. Chọn giờ khác nhé.' : 'Chọn ngày và giờ trước nhé.');
     return false;
   }
   form.removed = form.removed.filter((other) => other !== moment);
-  if (!form.added.includes(moment)) form.added.push(moment);
+  const isOpen = visits.openTimesOf(book.findHome(form.homeId)).includes(moment);
+  if (!isOpen && !form.added.includes(moment)) form.added.push(moment);
   form.newTime = '';
   return true;
 }
@@ -54,15 +77,23 @@ function saveHome() {
   if (form.newTime && !addTime()) return; // a time that was typed but not added yet still counts
   const home = book.findHome(form.homeId);
   const today = visits.dayText(book.TODAY);
-  if (Object.values(DAY_OF).some((name) => form[name] > today)) {
-    toast('Ngày kiểm giấy không thể sau hôm nay.');
+  const isWrongDay = (name) => form[name] !== form.before[name] && form[name] && (!isDay(form[name]) || form[name] > today);
+  if (Object.values(DAY_OF).some(isWrongDay)) {
+    toast('Ngày kiểm giấy chưa đúng. Chọn hôm nay hoặc một ngày trước đó.');
     return;
+  }
+  if (home.agent !== CURRENT_AGENT) return close('Căn này vừa được giao cho người khác.');
+  const booked = form.removed.find((moment) => visits.visitorAt(home, moment));
+  if (booked) {
+    form.removed = form.removed.filter((moment) => moment !== booked);
+    toast(`${visits.visitorAt(home, booked).name} vừa hẹn ${visits.formatMoment(booked)}. Đổi giờ với khách trước rồi mới đóng.`);
+    return render();
   }
   const changed = HOME_FORM_FIELDS.filter((name) => form[name].trim() !== form.before[name]);
   for (const name of changed) home[name] = form[name].trim();
   if (form.added.length || form.removed.length) visits.changeOpenTimes(home, form.added, form.removed);
   const words = [
-    ...changed.map((name) => NAMES[name]).filter(Boolean),
+    ...changed.filter((name) => NAMES[name]).map((name) => NAMES[name] + (DAY_OF[name] ? ` (${form[name]})` : '')),
     ...(form.added.length || form.removed.length ? ['giờ mở cửa'] : []),
   ];
   if (!changed.length && !words.length) return close('Chưa có gì đổi.');
@@ -72,12 +103,11 @@ function saveHome() {
 }
 
 function saveViewing() {
-  const { customerId } = state.visitForm;
   const at = state.visitForm.at.slice(0, 16);
-  const customer = book.findCustomer(customerId);
-  const home = book.findHome(customer.homeId);
-  if (!at || visits.isPast(at)) return toast(at ? 'Giờ này đã qua. Chọn giờ khác nhé.' : 'Chọn một giờ trước nhé.');
-  const visitor = visits.visitorAt(home, at);
+  if (!isMoment(at) || visits.isPast(at)) return toast(isMoment(at) ? 'Giờ này đã qua. Chọn giờ khác nhé.' : 'Chọn một giờ trước nhé.');
+  const customer = sameCustomer();
+  if (!customer) return;
+  const visitor = visits.visitorAt(book.findHome(customer.homeId), at);
   if (visitor && visitor !== customer) return toast(`${visitor.name} đã hẹn giờ này rồi. Chọn giờ khác nhé.`);
   if (at === customer.viewingAt && visits.hasViewing(customer)) return close('Vẫn là giờ cũ, không đổi gì.');
   visits.setViewing(customer, at, CURRENT_AGENT);
@@ -85,22 +115,23 @@ function saveViewing() {
   close('Đã lưu. Khách bấm nhận trên màn của họ.');
 }
 
-function answer(customer, offerState, reply = '') {
-  visits.answerOffer(customer, offerState, reply, CURRENT_AGENT);
+function saveAnswer() {
+  const { answer, reply = '' } = state.visitForm;
+  const customer = sameCustomer();
+  if (!customer) return;
+  visits.answerOffer(customer, answer, reply, CURRENT_AGENT);
   addToFeed(`${CURRENT_AGENT} ghi chủ nhà trả lời mức giá của ${customer.name}`, `Sale ${CURRENT_AGENT}`);
   close('Đã lưu. Khách thấy câu trả lời ngay.');
 }
 
 function saveCounter() {
-  const customer = book.findCustomer(state.visitForm.customerId);
-  const reply = Math.round(book.parsePrice(state.visitForm.reply, customer.line) * 1000) / 1000;
-  const offered = +customer.offerPrice;
-  if (!(reply > 0) || reply > offered * 3 || reply < offered / 3) return toast('Chưa đọc được mức này. Ghi số, ví dụ 3,35.');
-  answer(customer, 'countered', reply);
-}
-
-function askSure(offerState) {
-  state.visitForm = { kind: 'sure', customerId: currentCustomer().id, answer: offerState };
+  const form = state.visitForm;
+  const customer = book.findCustomer(form.customerId);
+  const reply = /-/.test(form.typed) ? NaN : Math.round(book.parsePrice(form.typed, customer?.line) * 1000) / 1000;
+  if (!customer || !(reply > 0) || !visits.isLikelyPrice(book.findHome(customer.homeId), reply))
+    return toast('Mức này lệch quá nhiều so với giá đang chào. Ghi số, ví dụ 3,35.');
+  if (reply <= +customer.offerPrice) return toast('Mức này không cao hơn mức khách trả. Bấm "Chủ nhà đồng ý" thì đúng hơn.');
+  Object.assign(form, { kind: 'sure', answer: 'countered', reply });
   render();
 }
 
@@ -112,29 +143,26 @@ const ACTIONS = {
   addTime: () => addTime() && render(),
   removeTime({ at }) {
     const form = state.visitForm;
-    form.added = form.added.filter((moment) => moment !== at);
-    form.removed.push(at);
+    if (form.added.includes(at)) form.added = form.added.filter((moment) => moment !== at);
+    else form.removed.push(at);
     render();
   },
   choose({ name, value }) {
     const form = state.visitForm;
+    if (form[name] === value) return; // pressed again: the day of the check stays
     form[name] = value;
     // The day of the check goes with the state: today for a new result, none while nothing is known.
     if (DAY_OF[name]) form[DAY_OF[name]] = NOT_CHECKED.includes(value) ? '' : visits.dayText(book.TODAY);
     render();
   },
   editViewing() {
-    const customer = currentCustomer();
-    state.visitForm = { kind: 'viewing', customerId: customer.id, at: visits.isPast(customer.viewingAt || '') ? '' : customer.viewingAt };
-    render();
+    const { viewingAt } = currentCustomer();
+    openCustomerForm('viewing', { at: visits.isPast(viewingAt || '') ? '' : viewingAt });
   },
-  counterOffer() {
-    state.visitForm = { kind: 'counter', customerId: currentCustomer().id, reply: '' };
-    render();
-  },
-  acceptOffer: () => askSure('accepted'),
-  refuseOffer: () => askSure('refused'),
-  saveAnswer: () => answer(book.findCustomer(state.visitForm.customerId), state.visitForm.answer),
+  counterOffer: () => openCustomerForm('counter', { typed: '' }),
+  acceptOffer: () => openCustomerForm('sure', { answer: 'accepted' }),
+  refuseOffer: () => openCustomerForm('sure', { answer: 'refused' }),
+  saveAnswer,
 };
 
 export const pressVisit = (data) => ACTIONS[data.visit](data);

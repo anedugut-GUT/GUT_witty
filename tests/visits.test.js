@@ -69,3 +69,31 @@ test('missing papers are the ones the customer still waits for', () => {
   expect(visits.missingPapers({ line: 'MB' })).toEqual(['Sổ hồng', 'Quy hoạch', 'Thế chấp']);
   expect(visits.missingPapers({ line: 'CT', papersSeen: 'Có' })).toEqual([]);
 });
+
+test('a press of the home owner is not shown as one of the customer', () => {
+  const line = pressed('Chủ nhà tự bấm: đồng ý mức 3,4 tỷ');
+  expect([visits.pressedBy(line), visits.ownPress(line)]).toEqual(['Chủ nhà', 'chủ nhà đồng ý mức 3,4 tỷ']);
+  expect(visits.pressedBy(pressed('Hẹn xem lúc 9:30'))).toBe('');
+});
+
+test('after the agent called, the task of the last press is done', () => {
+  const customer = withHome();
+  Object.assign(customer, { opinion: 'Muốn lấy căn này', offerState: '', viewingState: '', callbackAt: '' });
+  customer.hist.push(pressed('Khách tự bấm: muốn lấy căn này'));
+  expect(sharedBook.nextTask(customer).text).toBe('Chốt giá với khách');
+  customer.hist.push({ ...pressed('chưa vội'), channel: 'Gọi', who: 'Lan' });
+  expect(sharedBook.nextTask(customer).text).not.toBe('Chốt giá với khách');
+});
+
+test('a paper with a problem is told apart from one nobody checked', () => {
+  const open = visits.openPapers({ line: 'MB', papersSeen: 'Có', planningStatus: 'Chưa hỏi', mortgage: 'Đang thế chấp' });
+  expect(open.map(({ name, isProblem }) => [name, Boolean(isProblem)])).toEqual([
+    ['Quy hoạch', false],
+    ['Thế chấp', true],
+  ]);
+});
+
+test('a price far from the asking price is a slip of the finger', () => {
+  const isLikely = (price) => visits.isLikelyPrice({ price: 3.4 }, price);
+  expect([1.1, 3.35, 5, 9, NaN].map(isLikely)).toEqual([false, true, true, false, false]);
+});

@@ -1,7 +1,7 @@
 /* The part of the book a customer sees and changes from their own link: viewings, opinions, offers.
    A viewing starts as a moment such as "2027-01-02T09:30". The words below are the ones saved in the book. */
 import { TODAY } from './clock.js';
-import { stageOf } from './customers.js';
+import { depositHolder, stageOf } from './customers.js';
 import { advanceHome, customersOfHome, findHome } from './homes.js';
 import { HOMES } from './records.js';
 
@@ -14,7 +14,8 @@ export const OFFER_STATES = {
 };
 export const PLANNING_STATES = ['Chưa hỏi', 'Đang chờ kết quả', 'Không vướng', 'Vướng quy hoạch'];
 const ABOUT_ONE_HOME = ['viewingAt', 'viewingState', 'opinion', 'offerPrice', 'offerState', 'offerReply'];
-const OWN_PRESS = /^(?:Khách|Chủ nhà) tự bấm: /;
+const OWN_PRESS = /^(Khách|Chủ nhà) tự bấm: /;
+const AGENT_LINE = /^(?:Hẹn xem lúc |Khách trả )/;
 const RECENT_DAYS = 3;
 
 const twoDigits = (number) => String(number).padStart(2, '0');
@@ -28,8 +29,18 @@ export function formatMoment(moment) {
   return year ? `${+hour}:${minute}, ${WEEKDAYS[new Date(+year, month - 1, +day).getDay()]} ${day}/${month}` : '';
 }
 
-/** What the customer pressed, without the words in front, or an empty text when a person of the company wrote the line. */
-export const ownPress = (entry) => (OWN_PRESS.test(entry.note ?? '') ? entry.note.replace(OWN_PRESS, '') : '');
+/** "Khách" or "Chủ nhà" for a line they pressed themselves, or an empty text when a person of the company wrote it. */
+export const pressedBy = (entry) => OWN_PRESS.exec(entry.note ?? '')?.[1] ?? '';
+
+/** What was pressed, without the words in front. A press of the home owner says so. */
+export function ownPress(entry) {
+  const who = pressedBy(entry);
+  const text = who && entry.note.replace(OWN_PRESS, '');
+  return who === 'Chủ nhà' ? `chủ nhà ${text}` : text;
+}
+
+/** A line that setViewing or answerOffer wrote. It has to go when the change itself could not be saved. */
+export const isAgentVisitLine = (entry) => entry.channel === 'Tự động' && AGENT_LINE.test(entry.note ?? '');
 
 /** The newest press of each customer in the last days, newest first. */
 export const recentPresses = (customers) =>
@@ -49,6 +60,12 @@ export const hasViewing = (customer) =>
 /** The customer who comes at this moment, if any. */
 export const visitorAt = (home, moment) =>
   customersOfHome(home.id).find((customer) => hasViewing(customer) && customer.viewingAt === moment);
+
+/** The home still takes visitors and offers: papers approved, not closed, no deposit of someone else. */
+export const isOnOffer = (home, customer) => home.step >= 2 && home.step < 4 && !depositHolder(home.id, customer?.id);
+
+/** Changes when the customer or the home owner pressed something about this home. A sheet opened before that is out of date. */
+export const visitKey = (customer) => JSON.stringify([customer.homeId, ...ABOUT_ONE_HOME.map((field) => String(customer[field] ?? ''))]);
 
 /** Adds and removes single times, so a time the home owner opened in the meantime stays. */
 export function changeOpenTimes(home, added, removed) {
@@ -87,12 +104,21 @@ export function answerOffer(customer, state, reply, agent) {
   systemLine(customer, agent, `Khách trả ${price}. ${answer}`);
 }
 
-/** Papers nobody has finished checking, for the homes that customers can already see. */
-export const missingPapers = (home) => [
-  ...(home.papersSeen === 'Có' ? [] : ['Sổ hồng']),
-  ...(home.line === 'MB' && home.planningStatus !== 'Không vướng' ? ['Quy hoạch'] : []),
-  ...(home.line === 'MB' && !/^(Không|Đã giải chấp)$/.test(home.mortgage ?? '') ? ['Thế chấp'] : []),
-];
+/** The most and the least a home owner can answer, against slips of the finger. The server uses the same range for offers. */
+export const isLikelyPrice = (home, price) => price > 0 && (!home.price || (price >= home.price * 0.5 && price <= home.price * 1.5));
+
+/** Papers that still keep the customer from a safe deposit. isProblem: checked, and something is wrong. */
+export const openPapers = (home) =>
+  [
+    { name: 'Sổ hồng', isDone: home.papersSeen === 'Có' },
+    ...(home.line === 'MB'
+      ? [
+          { name: 'Quy hoạch', isDone: home.planningStatus === 'Không vướng', isProblem: home.planningStatus === 'Vướng quy hoạch' },
+          { name: 'Thế chấp', isDone: /^(Không|Đã giải chấp)$/.test(home.mortgage ?? ''), isProblem: home.mortgage === 'Đang thế chấp' },
+        ]
+      : []),
+  ].filter(({ isDone }) => !isDone);
+export const missingPapers = (home) => openPapers(home).map(({ name }) => name);
 
 export const visits = {
   VIEWING_STATES,
@@ -105,12 +131,20 @@ export const visits = {
   formatMoment,
   formatOffer,
   hasViewing,
+  isAgentVisitLine,
+  isLikelyPrice,
+  isOnOffer,
   missingPapers,
   moveToHome,
+  openPapers,
+  openTimesOf,
   ownPress,
+  pressedBy,
   recentPresses,
   setViewing,
+  visitKey,
   visitorAt,
   isPast: (moment) => moment <= nowText(),
   homesOnOffer: () => HOMES.filter((home) => home.line !== 'HS' && home.step < 4),
+  VISIT_FIELDS: ABOUT_ONE_HOME,
 };
