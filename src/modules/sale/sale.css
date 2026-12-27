@@ -502,3 +502,17 @@ textarea {
   font-weight: 600;
   color: #5e6573;
 }
+.link-part {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.link-part .link-text {
+  padding: 12px;
+  border-radius: 12px;
+  background: #f2f3f5;
+  overflow-wrap: anywhere;
+  user-select: all;
+}

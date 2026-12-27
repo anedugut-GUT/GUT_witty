@@ -658,6 +658,22 @@ h1 {
   overflow: hidden;
   scroll-snap-align: center;
 }
+/* A photo on its way, or one that did not come: a calm surface instead of a broken picture. */
+.gallery figure:has([data-photo]),
+.other-home figure {
+  background: #e4ddd0;
+}
+.gallery .no-photo::before {
+  content: 'Ảnh chưa tải được';
+  position: absolute;
+  inset: 40% 0 auto;
+  text-align: center;
+}
+.other-home figure {
+  height: 150px;
+  margin: -14px -16px 12px;
+  overflow: hidden;
+}
 .gallery figcaption {
   position: absolute;
   inset: auto 0 0;

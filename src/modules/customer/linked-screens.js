@@ -1,6 +1,7 @@
 /* The screens of one real customer, renter or home owner. `view` is what the server sent for this link, already escaped.
    Nothing about money, papers or free times is worked out here: the server decides, this file only shows.
    What nobody has written down is shown as "Chưa có thông tin này". */
+import { linkPhoto } from './link-photos.js';
 import { amount, answer, bill, chips, expandableList, facts, journey, loanCalculator, photo, status, visitTime } from './parts.js';
 import { exactMoney } from './rules.js';
 import { addDays, dayOf, formatDate, formatMoment, formatTime, formatWeekday } from './moments.js';
@@ -72,7 +73,7 @@ function otherHomes(state, view) {
   return `<h3>Căn khác còn trống</h3>${view.otherHomes
     .map(
       (home, index) =>
-        `<div class="card other-home"><b>${amount(priceText(view, home.price))}</b><span class="soft">${homeLine(view, home)}${home.rooms ? `, ${home.rooms} phòng` : ''}</span>
+        `<div class="card other-home">${home.photos?.length ? `<figure>${linkPhoto(home.photos[0], 'small', 'Ảnh chụp tại nhà')}</figure>` : ''}<b>${amount(priceText(view, home.price))}</b><span class="soft">${homeLine(view, home)}${home.rooms ? `, ${home.rooms} phòng` : ''}</span>
         ${choose(home, index)}</div>`,
     )
     .join('')}`;
@@ -221,7 +222,16 @@ const homeFacts = (home) =>
     ].filter(([, value]) => value),
   );
 
-/* The book keeps no photos yet, only how many there are. A borrowed picture must say so. */
+/* Photos the agent took at this home. Until there are any, a borrowed picture stands in, and says so. */
+const homePhotos = (home, borrowed) =>
+  home.photos?.length
+    ? `<div class="gallery" id="gallery" tabindex="0" aria-label="Ảnh nhà, vuốt ngang">${home.photos
+        .map(
+          (id, index) =>
+            `<figure>${linkPhoto(id, 'full', `Ảnh nhà ${index + 1}`)}<figcaption>Ảnh chụp tại nhà · ${index + 1}/${home.photos.length}</figcaption></figure>`,
+        )
+        .join('')}</div>`
+    : borrowedPhoto(borrowed);
 const borrowedPhoto = (name) =>
   `<div class="gallery" id="gallery"><figure>${photo(name, '')}<figcaption>Ảnh minh họa, chưa phải nhà thật</figcaption></figure></div>`;
 
@@ -322,7 +332,7 @@ function customerHome(state, view) {
   const perSquareMetre = !isRenter(view) && home.price && home.area ? `, ${exactMoney(Math.round(home.price / home.area))} một m²` : '';
   const canOffer = view.step === 'before' || view.step === 'viewed';
   return (
-    borrowedPhoto(isRenter(view) ? 'living' : 'house') +
+    homePhotos(view.home, isRenter(view) ? 'living' : 'house') +
     raised(
       answer(home.price ? priceText(view, home.price) : 'Chưa ghi giá', `${homeLine(view, home)}${perSquareMetre}`) + homeFacts(home),
       'facts',
@@ -423,6 +433,41 @@ function customerPapers(state, view) {
   return top + expandableList(state, 'papers-list', [...paperItems(view.papers), ...contract]);
 }
 
+/* ---- What the person may ask about their own data ---- */
+
+function myData(state, { requests }) {
+  if (!requests) return '';
+  const ask = (request) => ({ action: 'askAboutMyData', request });
+  const sent = (day, text) => `${status('done', `Đã gửi ngày ${formatDate(day)}`)}<p class="soft">${text}</p>`;
+  const contact = requests.stopContact
+    ? `${status('done', 'Công ty sẽ không gọi và nhắn nữa')}<p class="soft">Link này vẫn dùng được. Lịch hẹn không đổi.</p>${quiet('allow-contact', 'Cho công ty liên hệ lại', ask('allowContact'))}`
+    : `<p>Sale sẽ không gọi hay nhắn cho bạn. Bạn vẫn xem được mọi thứ ở link này.</p>${second('stop-contact', 'Đừng gọi và nhắn cho tôi', ask('stopContact'))}`;
+  const correct = requests.correct
+    ? sent(requests.correct, 'Công ty sẽ hỏi bạn chỗ nào cần sửa.')
+    : `<p>Tên, số điện thoại hay nhu cầu bị ghi sai.</p>${second('correct-data', 'Xin sửa thông tin', ask('correct'))}`;
+  const remove = requests.delete
+    ? sent(requests.delete, 'Công ty xem lại rồi xóa. Giấy tờ luật buộc giữ thì công ty nói rõ lý do.')
+    : askTwice(
+        state,
+        'delete-data',
+        'Xin xóa thông tin của tôi',
+        'Xóa xong, công ty không giúp bạn tìm nhà tiếp được. Gửi yêu cầu xóa?',
+        'Gửi yêu cầu xóa',
+        ask('delete'),
+      );
+  return `<h3>Dữ liệu của bạn</h3>${expandableList(state, 'my-data', [
+    {
+      id: 'data-contact',
+      iconName: 'phone',
+      title: 'Không muốn nhận cuộc gọi',
+      detail: requests.stopContact ? 'Đang tắt liên hệ' : '',
+      body: contact,
+    },
+    { id: 'data-correct', iconName: 'edit', title: 'Thông tin ghi sai', detail: requests.correct ? 'Đã gửi yêu cầu' : '', body: correct },
+    { id: 'data-delete', iconName: 'eye', title: 'Xóa thông tin của tôi', detail: requests.delete ? 'Đã gửi yêu cầu' : '', body: remove },
+  ])}<p class="soft"><a href="/privacy">Công ty giữ gì và ai xem được</a></p>`;
+}
+
 /* ---- Questions ---- */
 
 function support(state, view) {
@@ -442,6 +487,7 @@ function support(state, view) {
     'questions-answer',
   )}
   ${list.length ? expandableList(state, 'questions', list) : ''}${people}
+  ${myData(state, view)}
   <p class="soft">Link này là của riêng bạn. Ai có link đều xem được, nên đừng gửi cho người khác.</p>`;
 }
 
@@ -567,7 +613,7 @@ function openTimesBody(state, view) {
 function ownerHome(state, view) {
   const { home } = view;
   return (
-    borrowedPhoto('garden-house') +
+    homePhotos(view.home, 'garden-house') +
     raised(
       answer(
         home.price ? priceText(view, home.price) : 'Chưa ghi giá',

@@ -309,3 +309,27 @@ test('every message screen says what to do next', () => {
   expect(MESSAGE_SCREENS.closed).toContain('link mới');
   for (const screen of Object.values(MESSAGE_SCREENS)) expect(count(screen, /<h2>/g)).toBe(1);
 });
+
+test('a person can stop the calls, ask for a correction or deletion, and sees what was sent', () => {
+  const none = { stopContact: '', correct: '', delete: '' };
+  const draw = (requests, fields) =>
+    drawScreen(newState({ tab: 'support', open: new Set(['data-contact', 'data-correct', 'data-delete']), ...fields }), {
+      ...buyer,
+      requests,
+    });
+  const first = draw(none);
+  for (const request of ['stopContact', 'correct']) expect(first).toContain(`data-request="${request}"`);
+  expect(first).not.toContain('data-request="delete"'); // deletion asks once more
+  expect(draw(none, { asking: 'delete-data' })).toContain('data-request="delete"');
+  const sent = draw({ stopContact: '2026-12-27', correct: '2026-12-27', delete: '2026-12-27' });
+  expect(sent).toContain('data-request="allowContact"');
+  expect(sent).not.toMatch(/data-request="(stopContact|correct|delete)"/);
+});
+
+test('real photos of the home take the place of the borrowed picture, which says that it is borrowed', () => {
+  const draw = (photos) => drawScreen(newState({ tab: 'home' }), { ...buyer, home: { ...home, photos } });
+  expect(draw([])).toContain('Ảnh minh họa, chưa phải nhà thật');
+  const real = draw(['0a1b2c3d-0000-4000-8000-000000000001', '0a1b2c3d-0000-4000-8000-000000000002']);
+  expect(real).not.toContain('Ảnh minh họa');
+  expect(count(real, /data-size="full"/g)).toBe(2);
+});
