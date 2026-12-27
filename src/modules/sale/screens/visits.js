@@ -27,7 +27,7 @@ export function ownPressesCard(customers) {
   return `<div id="own-presses" class="card visit-card"><h2>Khách vừa tự bấm</h2>${presses
     .map(
       ({ customer, entry }) =>
-        `<button class="visit-press" data-open="${customer.id}"><span><b>${escapeHtml(customer.name)}</b>${escapeHtml(visits.ownPress(entry))}</span><small>${entry.date === book.TODAY ? 'Hôm nay' : formatDay(entry.date)}</small></button>`,
+        `<button class="visit-press" data-open="${customer.id}"><span><b>${escapeHtml(customer.name)}</b>${escapeHtml(visits.pressText(entry))}</span><small>${entry.date === book.TODAY ? 'Hôm nay' : formatDay(entry.date)}</small></button>`,
     )
     .join('')}</div>`;
 }
@@ -73,7 +73,8 @@ export function customerVisitCard(customer) {
     return `<div id="customer-visit" class="card visit-card"><h2>Khách chưa chọn căn</h2><p>Link vẫn dùng được: khách thấy căn hợp mức giá và tự chọn.</p>${linkPart(customer, false)}</div>`;
   const viewing = customer.viewingAt ? `${visits.formatMoment(customer.viewingAt)} · ${customer.viewingState || 'Chờ khách trả lời'}` : '';
   const canAct = customer.carer === CURRENT_AGENT && visits.isOnOffer(book.findHome(customer.homeId), customer);
+  const clash = visits.clashOf(customer);
   return `<div id="customer-visit" class="card visit-card"><h2>Lịch xem và mức giá</h2>
-  ${line('Lịch xem', viewing)}${line('Khách nói sau khi xem', customer.opinion)}${offerPart(customer, canAct)}
+  ${line('Lịch xem', viewing)}${clash ? `<p class="visit-clash"><b>Trùng giờ.</b> ${escapeHtml(clash.name)} cũng xem lúc ${visits.formatMoment(clash.viewingAt)}. Đổi giờ một người.</p>` : ''}${line('Khách nói sau khi xem', customer.opinion)}${offerPart(customer, canAct)}
   ${canAct ? press('editViewing', customer.viewingAt ? 'Đổi giờ xem' : 'Hẹn giờ xem') : ''}${linkPart(customer, false)}</div>`;
 }

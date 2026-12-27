@@ -90,6 +90,12 @@ function saveHome() {
     return render();
   }
   const changed = HOME_FORM_FIELDS.filter((name) => form[name].trim() !== form.before[name]);
+  const newer = changed.filter((name) => String(home[name] ?? '') !== form.before[name] && String(home[name] ?? '') !== form[name].trim());
+  if (newer.length) {
+    for (const name of newer) form[name] = form.before[name] = String(home[name] ?? '');
+    toast('Có người vừa sửa căn này. Màn này đã theo bản mới, xem lại rồi lưu.');
+    return render();
+  }
   for (const name of changed) home[name] = form[name].trim();
   if (form.added.length || form.removed.length) visits.changeOpenTimes(home, form.added, form.removed);
   const words = [
@@ -111,7 +117,6 @@ function saveViewing() {
   if (visitor && visitor !== customer) return toast(`${visitor.name} đã hẹn giờ này rồi. Chọn giờ khác nhé.`);
   if (at === customer.viewingAt && visits.hasViewing(customer)) return close('Vẫn là giờ cũ, không đổi gì.');
   visits.setViewing(customer, at, CURRENT_AGENT);
-  addToFeed(`${CURRENT_AGENT} hẹn ${customer.name} xem nhà ${visits.formatMoment(at)}`, `Sale ${CURRENT_AGENT}`);
   close('Đã lưu. Khách bấm nhận trên màn của họ.');
 }
 
@@ -120,7 +125,6 @@ function saveAnswer() {
   const customer = sameCustomer();
   if (!customer) return;
   visits.answerOffer(customer, answer, reply, CURRENT_AGENT);
-  addToFeed(`${CURRENT_AGENT} ghi chủ nhà trả lời mức giá của ${customer.name}`, `Sale ${CURRENT_AGENT}`);
   close('Đã lưu. Khách thấy câu trả lời ngay.');
 }
 

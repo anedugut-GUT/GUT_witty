@@ -17,6 +17,7 @@ import {
 import { tour, placeTour } from './tour.js';
 import { addToFeed, keepText, render, toast } from './view.js';
 import { pressLink } from './links.js';
+import { pressReminder } from './reminders.js';
 import { pressVisit } from './visits.js';
 import { inbox } from '../../shared/frame.js';
 import { homeGrid } from '../../shared/widgets/home-grid.js';
@@ -81,12 +82,16 @@ async function addPhotos(place, files) {
 
 document.getElementById('phone').addEventListener('click', function (e) {
   var t = e.target.closest(
-    '[data-open],[data-tab],[data-filter],[data-act],[data-pick],[data-channel],[data-mood],[data-signal],[data-to],[data-ease],[data-quick-reply],[data-home],[data-sale-home-line],[data-call],[data-log-home],[data-choice],[data-consent],[data-visit],[data-link]',
+    '[data-open],[data-tab],[data-filter],[data-act],[data-pick],[data-channel],[data-mood],[data-signal],[data-to],[data-ease],[data-quick-reply],[data-home],[data-sale-home-line],[data-call],[data-log-home],[data-choice],[data-consent],[data-visit],[data-link],[data-remind]',
   );
   if (!t) return;
   var d = t.dataset;
   keepText();
   if (d.act === 'closebg' && e.target !== t) return;
+  if (d.remind) {
+    pressReminder(d.remind);
+    return;
+  }
   if (d.link) {
     pressLink(d.link);
     return;
@@ -126,7 +131,10 @@ document.getElementById('phone').addEventListener('click', function (e) {
     var pair = d.choice.split('|');
     state.homeForm[pair[0]] = pair[1];
   } else if (d.filter) state.filter = d.filter;
-  else if (d.pick) ((state.log.id = d.pick), (state.log.signals = []), (state.log.homeId = (book.findCustomer(d.pick) || {}).homeId || ''));
+  else if (d.pick)
+    ((state.log.id = d.pick),
+      (state.log.signals = []),
+      (state.log.homeId = state.log.homeSeen = (book.findCustomer(d.pick) || {}).homeId || ''));
   else if (d.channel) state.log.channel = d.channel;
   else if (d.mood) state.log.mood = +d.mood;
   else if (d.signal) {
@@ -300,7 +308,7 @@ document.getElementById('phone').addEventListener('click', function (e) {
           toast('Bạn chưa có khách nào. Bấm "Thêm khách mới" trước nhé.');
           return;
         }
-        state.log.homeId = (book.findCustomer(state.log.id) || {}).homeId || '';
+        state.log.homeId = state.log.homeSeen = (book.findCustomer(state.log.id) || {}).homeId || '';
         break;
       case 'chat':
         state.chat = true;
@@ -570,6 +578,15 @@ document.getElementById('phone').addEventListener('click', function (e) {
         if (!draft.said && !draft.signals.length) {
           toast('Ghi khách nói gì, hoặc bấm một điều mới');
           return;
+        }
+        // The customer moved to another home on their own screen while this sheet was open. The agent did not touch the home, so theirs stands.
+        if (draft.homeId === draft.homeSeen && draft.homeSeen !== (customer.homeId || '')) {
+          draft.homeId = draft.homeSeen = customer.homeId || '';
+          if (draft.offer || draft.signals.length) {
+            render();
+            toast(customer.name + ' vừa đổi sang ' + book.findHome(draft.homeId).name + '. Xem lại rồi lưu.');
+            return;
+          }
         }
         var isClosing = draft.signals.indexOf('deposit') >= 0 || draft.signals.indexOf('signed') >= 0;
         if (isClosing) {

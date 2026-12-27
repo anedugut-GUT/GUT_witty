@@ -2,8 +2,8 @@
    A viewing starts as a moment such as "2027-01-02T09:30". The words below are the ones saved in the book. */
 import { TODAY } from './clock.js';
 import { depositHolder, stageOf } from './customers.js';
-import { advanceHome, customersOfHome, findHome } from './homes.js';
-import { HOMES } from './records.js';
+import { customersOfHome } from './homes.js';
+import { CUSTOMERS, HOMES } from './records.js';
 
 export const VIEWING_STATES = { agreed: 'Khách đã nhận', cancelled: 'Khách đã hủy', homeOwnerBusy: 'Chủ nhà bận' };
 export const OFFER_STATES = {
@@ -21,6 +21,8 @@ const RECENT_DAYS = 3;
 const twoDigits = (number) => String(number).padStart(2, '0');
 export const dayText = (date) => `${date.getFullYear()}-${twoDigits(date.getMonth() + 1)}-${twoDigits(date.getDate())}`;
 const nowText = () => `${dayText(new Date())}T${new Date().toTimeString().slice(0, 5)}`;
+
+const isPast = (moment) => moment <= nowText();
 
 const WEEKDAYS = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
 /** "2027-01-02T09:30" becomes "9:30, Thứ Bảy 02/01". */
@@ -42,10 +44,14 @@ export function ownPress(entry) {
 /** A line that setViewing or answerOffer wrote. It has to go when the change itself could not be saved. */
 export const isAgentVisitLine = (entry) => entry.channel === 'Tự động' && AGENT_LINE.test(entry.note ?? '');
 
+/** Someone typed the number of this customer on the website. Nobody knows yet whether it was the customer. */
+const unproven = (entry) => (/^Web, chưa xác nhận: /.test(entry.note ?? '') ? entry.note.replace(/^Web, chưa xác nhận: c/, 'C') : '');
+export const pressText = (entry) => ownPress(entry) || unproven(entry);
+
 /** The newest press of each customer in the last days, newest first. */
 export const recentPresses = (customers) =>
   customers
-    .map((customer) => ({ customer, entry: customer.hist.findLast((entry) => ownPress(entry)) }))
+    .map((customer) => ({ customer, entry: customer.hist.findLast((entry) => pressText(entry)) }))
     .filter(({ entry }) => entry && (TODAY - entry.date) / 864e5 < RECENT_DAYS)
     .sort((a, b) => b.entry.date - a.entry.date);
 
@@ -66,6 +72,19 @@ export const isOnOffer = (home, customer) => home.step >= 2 && home.step < 4 && 
 
 /** Changes when the customer or the home owner pressed something about this home. A sheet opened before that is out of date. */
 export const visitKey = (customer) => JSON.stringify([customer.homeId, ...ABOUT_ONE_HOME.map((field) => String(customer[field] ?? ''))]);
+
+const HOUR = 36e5;
+/** Another customer of the same agent within the hour. It happens when customers are handed over. */
+export const clashOf = (customer) =>
+  hasViewing(customer) && !isPast(customer.viewingAt)
+    ? CUSTOMERS.find(
+        (other) =>
+          other !== customer &&
+          other.carer === customer.carer &&
+          hasViewing(other) &&
+          Math.abs(new Date(other.viewingAt) - new Date(customer.viewingAt)) < HOUR,
+      )
+    : undefined;
 
 /** Adds and removes single times, so a time the home owner opened in the meantime stays. */
 export function changeOpenTimes(home, added, removed) {
@@ -88,8 +107,6 @@ const systemLine = (customer, who, note, signals = []) =>
 export function setViewing(customer, moment, agent) {
   Object.assign(customer, { viewingAt: moment, viewingState: '' });
   systemLine(customer, agent, `Hẹn xem lúc ${formatMoment(moment)}`, stageOf(customer) < 2 ? ['appointment'] : []);
-  const home = findHome(customer.homeId);
-  if (home.step === 2) advanceHome(home, 3, agent, `Khách của ${agent} hẹn xem căn`);
 }
 
 /** Offers are kept in the unit of the floor price: billions for a sale, millions a month for a rental. */
@@ -126,6 +143,7 @@ export const visits = {
   PLANNING_STATES,
   answerOffer,
   changeOpenTimes,
+  clashOf,
   comingTimesOf,
   dayText,
   formatMoment,
@@ -139,12 +157,13 @@ export const visits = {
   openPapers,
   openTimesOf,
   ownPress,
+  pressText,
   pressedBy,
   recentPresses,
   setViewing,
   visitKey,
   visitorAt,
-  isPast: (moment) => moment <= nowText(),
+  isPast,
   homesOnOffer: () => HOMES.filter((home) => home.line !== 'HS' && home.step < 4),
   VISIT_FIELDS: ABOUT_ONE_HOME,
 };
