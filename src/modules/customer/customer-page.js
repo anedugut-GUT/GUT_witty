@@ -1,5 +1,6 @@
 /* The page of one buyer or renter, from the first viewing to the keys. `view` is what the server sent for this link, already safe.
    Nothing about money, papers or free times is worked out here: the server decides, this file only shows. */
+import { chatButton } from './chat.js';
 import { icon } from './icons.js';
 import { photo } from './parts.js';
 import { BUYING_STEP, dealNow, homeNow, livingParts } from './after-deposit.js';
@@ -280,9 +281,13 @@ function withoutHome(state, view) {
       text: 'Chọn xong là thấy ảnh, giá, giấy tờ và giờ xem.',
       more: otherHomes(state, view),
     }),
+    action: talkButton(view),
     rest: parts(state, peopleParts(view)) + myDataParts(state, view),
   });
 }
+
+/** An older server knows no messages yet. */
+const talkButton = (view) => (view.messages ? chatButton(view) : '');
 
 /** "Chị Mỹ Quế" is greeted as "chị Mỹ Quế". */
 export const greet = (view) => `Chào ${view.person ? lowerFirst(view.person) : 'bạn'}`;
@@ -304,7 +309,7 @@ export function customerPage(state, view) {
       priceCard({ price: priceText(home.price, isRenter(view)), name: home.name, facts: factsOf(home), steps: stepLine(current) }) +
       offerNews(view) +
       card,
-    action,
+    action: talkButton(view) + (action ?? ''),
     rest: `${homeThumbs(home)}${isLiving && view.deal ? livingParts(state, view) : ''}${parts(state, [
       ...(isGoing ? [checksPart(state)] : []),
       addressPart(home),

@@ -1,5 +1,6 @@
 /* The building blocks of every customer page. Each one returns HTML. What the server sent is already safe to show.
    One page holds everything: pictures, the price, the one thing to do now, and lines that open where they are. */
+import { escapeHtml } from '../../shared/escape-html.js';
 import { standInPictures } from '../../shared/book/stand-in-photos.js';
 import { icon } from './icons.js';
 import { linkPhoto } from './link-photos.js';
@@ -99,10 +100,14 @@ export const compareTable = (mine, other) =>
     .map(([name, one, two]) => `<tr><th scope="row">${name}</th><td>${one || 'Chưa ghi'}</td><td>${two || 'Chưa ghi'}</td></tr>`)
     .join('')}</tbody></table>`;
 
+/** One short line. A press shows who took the pictures: their licence asks for the name. */
+export function creditLine(pictures) {
+  const authors = new Map(pictures.map(({ credit, page }) => [credit, page]));
+  return `<details class="credit" id="picture-credits"><summary>Ảnh minh họa, chưa phải căn này</summary><p>Nguồn: ${[...authors].map(([credit, page]) => `<a href="${escapeHtml(page)}" target="_blank" rel="noopener">${escapeHtml(credit)}</a>`).join('; ')}</p></details>`;
+}
 export function photoCredits(home) {
   if (home.photos?.length) return '';
-  const credits = new Map(standInPictures(home).map(({ credit, page }) => [credit, page]));
-  return `<p class="soft credit">Ảnh minh họa, chưa phải căn này. Nguồn: ${[...credits].map(([credit, page]) => `<a href="${page}" target="_blank" rel="noopener">${credit}</a>`).join('; ')}</p>`;
+  return creditLine(standInPictures(home));
 }
 
 const STEPS = ['Tìm nhà', 'Xem nhà', 'Đặt cọc', 'Giấy tờ', 'Nhận nhà'];

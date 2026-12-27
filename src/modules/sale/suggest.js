@@ -1,6 +1,6 @@
 /* What to try next time with a customer, worked out from what the agent wrote down: the stage, the signs, the last words and the mood.
    One line of advice and one short message the agent can send as it is or change. */
-import { CURRENT_AGENT, stageOf, hasSignal, blockerOf, lastContact } from './state.js';
+import { book, CURRENT_AGENT, stageOf, hasSignal, blockerOf, lastContact } from './state.js';
 import { isCallable } from './today.js';
 import { pass } from './links.js';
 import { toast } from './view.js';
@@ -12,7 +12,8 @@ const titleOf = (customer) => TITLE.exec(customer.name)?.[1].toLowerCase() ?? 'a
 const capital = (word) => word[0].toUpperCase() + word.slice(1);
 
 function lastQuote(customer) {
-  for (let i = customer.hist.length - 1; i >= 0; i--) if (customer.hist[i].said) return customer.hist[i];
+  for (let i = customer.hist.length - 1; i >= 0; i--)
+    if (customer.hist[i].said && !book.messages.isFromCustomer(customer.hist[i])) return customer.hist[i];
   return null;
 }
 

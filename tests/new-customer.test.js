@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import { standInPictures } from '../src/shared/book/stand-in-photos.js';
 import { readScreen } from '../src/modules/start/form.js';
 import { findHomes, groupByDay, listChoices, picturesOf } from '../src/modules/start/homes.js';
 import { SAMPLE_HOMES } from '../src/modules/start/sample-homes.js';
@@ -90,7 +91,7 @@ test('borrowed pictures say they are only for show and name the author', () => {
   const pictures = picturesOf(small, 'small');
   expect(pictures).toHaveLength(4);
   for (const { address, credit } of pictures) expect([Boolean(address), Boolean(credit)]).toEqual([true, true]);
-  expect(listOf([small])).toContain(`Ảnh minh họa · ${pictures[0].credit}`);
+  expect(listOf([small])).toContain('Ảnh minh họa');
   const page = pageOf(small);
   expect(page).toContain('Ảnh minh họa, chưa phải căn này');
   for (const { credit } of pictures) expect(page).toContain(`>${credit}</a>`);
@@ -209,4 +210,11 @@ test('a home somebody asked about stays on their list after it left the offer, a
   expect(screen).toContain('Căn này không còn chào');
   expect(screen).toContain('Chờ sale gọi');
   expect(screen).not.toContain('Chờ sale chốt');
+});
+
+test('no two homes of one list share the picture of the front', () => {
+  const fronts = (ids) => ids.map((id) => standInPictures({ id, rooms: 3 })[0].address);
+  const toBuy = ['MB-01', 'MB-08', 'MB-11', 'MB-21', 'MB-22', 'MB-23', 'MB-24', 'MB-25', 'MB-26', 'MB-27', 'MB-28'];
+  const toRent = ['CT-02', 'CT-23', 'CT-24', 'CT-25', 'CT-26'];
+  for (const ids of [toBuy, toRent]) expect(new Set(fronts(ids)).size).toBe(ids.length);
 });

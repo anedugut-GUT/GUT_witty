@@ -1,5 +1,6 @@
 /* Runs the page of a real link: loads the view, sends each press, shows the new view that comes back. */
 import { HOME_BOOK_REPLIES, newHomeBook, typeHomeBook, typedDetails } from './after-deposit.js';
+import { chatPage, messageList, rememberSeen } from './chat.js';
 import { downloadCalendar, shareVisit } from './calendar.js';
 import { CHECKS, customerPage, offerStep } from './customer-page.js';
 import { listDecisions } from './decisions.js';
@@ -15,6 +16,7 @@ import { exactMoney } from './rules.js';
 
 const REFRESH_MILLISECONDS = 60_000;
 const SHORTEST_REFRESH_GAP = 10_000;
+const CHAT_REFRESH_MILLISECONDS = 12_000;
 const REPLY_MILLISECONDS = 3500;
 const REPLIES = {
   bookViewing: 'Đã đặt giờ xem nhà.',
@@ -41,6 +43,8 @@ const state = {
   pay: '', // how to pay: all at once or with a loan
   compareWith: 0,
   checks: new Set(),
+  isChatting: false,
+  message: '', // what is being typed to the agent
   ...newAnswers(), // asking: the one question that waits for a second press, such as 'cancel'
   ...newHomeBook(),
 };
@@ -73,8 +77,22 @@ function saveCheck(id, isChecked) {
 
 /* ---- Drawing ---- */
 
+/** Only the messages change, so what is being typed is never touched. */
+function showNewest() {
+  const list = element('messages');
+  list.innerHTML = messageList(view);
+  list.scrollTop = list.scrollHeight;
+  rememberSeen(view);
+}
+function drawChat(focusId) {
+  app.innerHTML = chatPage(state, view);
+  showNewest();
+  if (focusId) element(focusId)?.focus({ preventScroll: true });
+}
+
 /** Draws everything again and keeps the place, the pressed button and the pictures where they were. */
 function draw(focusId = document.activeElement?.id) {
+  if (state.isChatting) return drawChat(focusId);
   const [top, left] = [scrollY, element('gallery')?.scrollLeft ?? 0];
   app.innerHTML = view.role === 'homeOwner' ? ownerPage(state, view) : customerPage(state, view);
   loadPhotos(app, code);
@@ -144,6 +162,10 @@ async function load() {
       return true;
     }
     const isInterrupted = takeView(answer.view);
+    if (state.isChatting) {
+      showNewest();
+      return true;
+    }
     draw();
     if (isFirst && isNewStage(stageOf(view))) help(true);
     if (isInterrupted) showReply('Vừa có thay đổi, bạn xem lại rồi bấm nhé.', { isProblem: true });
@@ -166,9 +188,10 @@ async function send(action, details, focusId) {
   if (answer.view) {
     takeView(answer.view);
     Object.assign(state, newAnswers());
+    if (action === 'sendMessage' && state.message === details.text) state.message = '';
     if (action === 'reportRepair' || action === 'closeDays') Object.assign(state, newHomeBook());
     draw(focusId);
-    showReply(REPLIES[action]);
+    showReply(REPLIES[action] ?? '');
   } else if (answer.isClosed) {
     closeLink();
     showReply('');
@@ -184,6 +207,17 @@ async function send(action, details, focusId) {
     if (answer.isChanged) await load();
     if (view) showReply(answer.error, { isProblem: true });
   }
+}
+
+function sendMessage() {
+  const text = state.message;
+  if (text.trim() && !isSending) send('sendMessage', { homeId: view.home?.id ?? '', text }, 'message');
+}
+function chat(isOpen) {
+  state.isChatting = isOpen;
+  draw(null);
+  scrollTo(0, 0);
+  element(isOpen ? 'message' : 'open-chat')?.focus({ preventScroll: true });
 }
 
 function stepPrice(direction) {
@@ -250,6 +284,8 @@ document.addEventListener('click', async ({ target }) => {
   }
   if (pressThumb(button)) return;
   showReply('');
+  if ('sendMessage' in button.dataset) return sendMessage();
+  if (button.dataset.chat) return chat(button.dataset.chat === 'open');
   if ('share' in button.dataset) return showReply(await shareHome(view.home.id));
   const { action, ask, open, step, repairPlace, compare, pay } = button.dataset;
   if (action) return send(action, readDetails(button.dataset), button.id);
@@ -276,7 +312,8 @@ app.addEventListener(
 app.addEventListener('input', (event) => {
   const { target } = event;
   if (typeHomeBook(event, state)) return;
-  if (target.id === 'own') {
+  if (target.id === 'message') state.message = target.value;
+  else if (target.id === 'own') {
     state.own = +target.value;
     element('own-text').textContent = exactMoney(state.own);
     element('payment').textContent = paymentText(view.costs.price, state.own);
@@ -285,6 +322,8 @@ app.addEventListener('input', (event) => {
 
 addEventListener('keydown', (event) => {
   if (event.key === 'Escape' && element('help-done')) help(false);
+  // Enter also ends a word on a Vietnamese keyboard. Then nothing is sent yet.
+  if (event.key === 'Enter' && event.target.id === 'message' && !event.isComposing && !event.repeat) sendMessage();
   // Holding Enter on a button repeats the press many times a second. Only the first one counts.
   if (event.repeat && event.key === 'Enter' && event.target.closest?.('button')) event.preventDefault();
 });
@@ -292,6 +331,7 @@ addEventListener('keydown', (event) => {
 showMessage('loading');
 load();
 setInterval(refresh, REFRESH_MILLISECONDS);
+setInterval(() => state.isChatting && refresh(), CHAT_REFRESH_MILLISECONDS);
 document.addEventListener('visibilitychange', refresh);
 addEventListener('online', () => {
   if (view) refresh();

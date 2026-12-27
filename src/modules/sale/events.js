@@ -353,31 +353,10 @@ document.getElementById('phone').addEventListener('click', function (e) {
           toast('Gõ tin hoặc chọn một câu mẫu');
           return;
         }
-        chatCustomer.hist.push({
-          date: TODAY,
-          who: chatCustomer.carer,
-          channel: 'Zalo',
-          said: '',
-          mood: 0,
-          signals: [],
-          sale: m,
-          note: 'Sale nhắn: ' + m,
-        });
+        chatCustomer.hist.push(book.messages.newMessage(chatCustomer.carer, m, TODAY));
         addToFeed(chatCustomer.carer + ' nhắn ' + chatCustomer.name + ': “' + m + '”', 'Sale ' + chatCustomer.carer);
         state.chatText = '';
         render();
-        setTimeout(function () {
-          var title = chatCustomer.name.split(' ')[0].toLowerCase();
-          chatCustomer.hist.push({
-            date: TODAY,
-            who: chatCustomer.carer,
-            channel: 'Zalo',
-            said: 'Ok em, cuối tuần ' + title + ' sắp xếp được.',
-            mood: 3,
-            signals: [],
-          });
-          if (state.chat) render();
-        }, 1300);
         return;
       case 'close':
       case 'closebg':
