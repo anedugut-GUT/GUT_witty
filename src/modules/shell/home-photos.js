@@ -5,7 +5,7 @@ import { API } from '../../shared/config.js';
 
 const photoFrom = (id) => ({ id, url: `${API}/photos/${id}`, smallUrl: `${API}/photos/${id}?size=small` });
 
-/** Sets the photos of a home: the saved ones, then those still waiting to be sent. Without any, drawings take their place. */
+/** Sets the photos of a home: the saved ones, then those still waiting to be sent. Without any, photos from the internet take their place. */
 export function showPhotos(home, savedIds = [], count = 0) {
   const known = Object.fromEntries((home.photos || []).filter((photo) => photo.id).map((photo) => [photo.id, photo]));
   const waiting = Object.values(known).filter((photo) => photo.data && !savedIds.includes(photo.id));

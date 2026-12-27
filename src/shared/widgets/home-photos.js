@@ -6,7 +6,9 @@ document.addEventListener('click', function (e) {
   var b = a.closest('[data-gallery]');
   var g = b.querySelector('[data-main-photo]');
   g.dataset.index = a.dataset.photo;
-  g.innerHTML = sharedBook.homePicture(sharedBook.findHome(b.dataset.gallery), +a.dataset.photo);
+  var home = sharedBook.findHome(b.dataset.gallery);
+  g.innerHTML = sharedBook.homePicture(home, +a.dataset.photo);
+  b.querySelector('[data-photo-credit]').innerHTML = sharedBook.photoCredit(home, +a.dataset.photo);
   b.querySelector('[data-photo-count]').textContent = +a.dataset.photo + 1 + '/' + b.querySelectorAll('[data-photo]').length;
 });
 
