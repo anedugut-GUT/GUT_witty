@@ -41,7 +41,7 @@ function colleagues(carer) {
     });
 }
 
-var state = { tab: 'customers', current: null, filter: 'mine', log: null, toast: '', welcome: true };
+var state = { tab: 'customers', current: null, filter: 'mine', query: '', showAll: false, log: null, toast: '', welcome: true };
 
 var screenEl = document.getElementById('scr'),
   tabBar = document.getElementById('tab'),

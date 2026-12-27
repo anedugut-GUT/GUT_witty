@@ -173,15 +173,16 @@ function careLogSheet() {
   var isClosing = draft.signals.indexOf('deposit') >= 0 || draft.signals.indexOf('signed') >= 0,
     isHomestay = c.line === 'HS';
   if (draft.signals.indexOf('appointment') >= 0 || draft.signals.indexOf('viewed') >= 0 || isClosing) {
+    var HOMES_AT_FIRST = 5;
     var cs = book.HOMES.filter(function (x) {
       return (
         x.line === c.line && (x.id === draft.homeId || (x.step >= 2 && x.step < 4 && (!isHomestay || !book.customersOfHome(x.id).length)))
       );
-    })
-      .sort(function (a, b) {
-        return (b.id === draft.homeId) - (a.id === draft.homeId) || (b.agent === CURRENT_AGENT) - (a.agent === CURRENT_AGENT);
-      })
-      .slice(0, 5);
+    }).sort(function (a, b) {
+      return (b.id === draft.homeId) - (a.id === draft.homeId) || (b.agent === CURRENT_AGENT) - (a.agent === CURRENT_AGENT);
+    });
+    var hiddenHomes = draft.showAllHomes ? 0 : cs.length - HOMES_AT_FIRST;
+    if (hiddenHomes > 0) cs = cs.slice(0, HOMES_AT_FIRST);
     o +=
       '<div class="lbl">' +
       (isHomestay ? 'Nhà nào của chủ nhà?' : 'Căn nào?') +
@@ -205,6 +206,7 @@ function careLogSheet() {
           );
         })
         .join('') +
+      (hiddenHomes > 0 ? '<button data-act="allHomes">Xem thêm ' + hiddenHomes + ' căn</button>' : '') +
       '</div><button class="btn w" data-act="addHomeFromLog">' +
       icon('plus', 18) +
       'Căn mới, ghi ngay tại nhà</button>' +
