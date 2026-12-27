@@ -37,7 +37,9 @@ function customerListScreen() {
       return c.carer === CURRENT_AGENT && stageOf(c) >= 5;
     });
   var show = state.filter === 'mine' ? mine : state.filter === 'others' ? others : bought;
+  // A customer who signed long ago can still ask to be deleted.
   var urgent = mine
+    .concat(bought.filter(book.requests.hasOpenRequest))
     .filter(function (c) {
       return nextTask(c).urgent || warmth(c)[1] === 'hot';
     })

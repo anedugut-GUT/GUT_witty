@@ -28,6 +28,19 @@ const homePresses = () =>
     .sort((a, b) => b.entry.date - a.entry.date)
     .map(({ home, entry }) => row(`home:${home.id}`, home.name, visits.ownPress(entry), dayName(entry.date)));
 
+/** Wishes about their own data. They never leave this list by themselves: the law and the person both wait for an answer. */
+function openRequestsCard() {
+  const open = book.requests.listOpenRequests(book.CUSTOMERS, book.HOMES);
+  if (!open.length) return '';
+  return `<div class="sec">Xin sửa hoặc xóa thông tin · ${open.length}</div>${open
+    .map(
+      ({ target, row: { name }, words, date, isHome }) =>
+        `<div class="cd own-list"><b>${escapeHtml(name)}</b><p>${isHome ? 'Chủ nhà' : 'Khách'} ${words}. ${dayName(date)}.</p>
+  <div class="own-foot"><button class="go ghost" data-go="${target}">Xem hồ sơ</button><button class="go ghost" data-handled="${target}|${words}">Đã xử lý xong</button></div></div>`,
+    )
+    .join('')}`;
+}
+
 /** Homes a customer can already see whose papers are not done, the ones with a problem and the most customers first. */
 const homesWithOpenPapers = () =>
   visits
@@ -62,6 +75,7 @@ export function customerScreensScreen() {
   const isLong = Math.max(presses.length, ofHomeOwners.length, papers.length) > SHOWN;
   return `${topBar('Khách tự xem trên link')}<div class="body">
   <button class="go" data-go="answers">Duyệt câu trả lời cho khách</button>
+  ${openRequestsCard()}
   ${list('Khách vừa tự bấm', presses, 'Ba ngày qua chưa có khách nào tự bấm.')}
   ${list('Chủ nhà vừa tự bấm', ofHomeOwners, 'Ba ngày qua chưa có chủ nhà nào tự bấm.')}
   ${list(`Giấy chưa xong · ${papers.length} căn`, papers.map(paperRow), 'Căn nào cũng xong giấy.')}

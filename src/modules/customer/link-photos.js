@@ -21,7 +21,7 @@ async function fetchPhoto(code, id, size) {
 function fill(root, id, size, address) {
   for (const image of root.querySelectorAll(`img[data-photo="${id}"][data-size="${size}"]`)) {
     if (address) image.src = address;
-    else image.closest('figure')?.classList.add('no-photo');
+    image.closest('figure')?.classList.toggle('no-photo', !address);
   }
 }
 

@@ -10,14 +10,16 @@ const line = (name, value, emptyText = 'Chưa có') =>
 const UNKNOWN = 'Chưa có thông tin này';
 const press = (action, text, look = 'w', data = '') => `<button class="btn ${look}" data-visit="${action}" ${data}>${text}</button>`;
 
+const LOCK = '<button class="btn w" data-link="close">Khóa link đã gửi</button>';
+
 /** Sends the person the link to their own screens. */
 function linkPart(row, isHome) {
   if (!linkTarget(row, isHome)) return '';
   const who = isHome ? 'chủ nhà' : 'khách';
   if (state.link?.id !== row.id)
     return `<div class="link-part"><b>Màn riêng của ${who}</b><p>${isHome ? 'Chủ nhà tự mở giờ, trả lời giá.' : 'Khách tự xem giá, giấy tờ, tự đổi lịch.'} Không cần đăng nhập, dùng trong 30 ngày.</p>
-    <button class="btn y" data-link="make">Tạo link cho ${who}</button><button class="btn w" data-link="close">Khóa link đã gửi</button></div>`;
-  return `<div class="link-part"><b>Tin gửi ${who}</b><p class="link-text">${escapeHtml(state.link.text)}</p><button class="btn y" data-link="send">Gửi qua Zalo hoặc chép tin</button><p>Ai có link này cũng xem được. Chỉ gửi đúng người.</p></div>`;
+    <button class="btn y" data-link="make">Tạo link cho ${who}</button>${LOCK}</div>`;
+  return `<div class="link-part"><b>Tin gửi ${who}</b><p class="link-text">${escapeHtml(state.link.text)}</p><button class="btn y" data-link="send">Gửi qua Zalo hoặc chép tin</button><p>Ai có link này cũng xem được. Chỉ gửi đúng người. Gửi nhầm thì khóa ngay.</p>${LOCK}</div>`;
 }
 
 /** The newest presses of the agent's own customers. They are not calls by the agent, so no warning goes quiet because of them. */
@@ -30,6 +32,17 @@ export function ownPressesCard(customers) {
         `<button class="visit-press" data-open="${customer.id}"><span><b>${escapeHtml(customer.name)}</b>${escapeHtml(visits.ownPress(entry))}</span><small>${entry.date === book.TODAY ? 'Hôm nay' : formatDay(entry.date)}</small></button>`,
     )
     .join('')}</div>`;
+}
+
+/** What the home owner asked for on their link. Above everything else, so nobody calls before reading it. */
+export function homeOwnerNotice(home) {
+  const lines = [
+    ...(book.requests.homeOwnerWantsNoContact(home)
+      ? ['<b>Chủ nhà xin đừng gọi và nhắn</b><p>Chủ nhà vẫn tự mở giờ và trả lời giá trên link. Chờ chủ nhà tự mở liên hệ lại.</p>']
+      : []),
+    ...book.requests.openRequestsOfHome(home).map((words) => `<b>Chủ nhà ${words}</b><p>Chủ công ty đã có việc này trong danh sách.</p>`),
+  ];
+  return lines.length ? `<div id="home-owner-notice" class="card visit-card">${lines.join('')}</div>` : '';
 }
 
 export function homeVisitCard(home) {

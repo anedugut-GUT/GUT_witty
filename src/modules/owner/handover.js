@@ -36,12 +36,19 @@ const remember = (c) => {
   };
 };
 
+/* The link the agent before sent runs out three days after a hand-over. */
+const handoverMessage = (c) =>
+  'Chủ công ty giao cho bạn: ' +
+  c.name +
+  (book.wantsNoContact(c) ? '. Đọc lịch sử, đừng gọi hay nhắn vì khách xin vậy.' : '. Đọc lịch sử rồi gọi nhé.') +
+  (c.line === 'HS' || book.wantsNoContact(c) ? '' : ' Khách đang dùng link thì gửi link mới, link cũ hết hạn sau 3 ngày.');
+
 function assignCustomers(list, chooseAgent, t) {
   ui.lastHandover = { text: t, messageCount: inbox.sale.length, list: list.map(remember) };
   list.forEach((c, i) => {
     const to = chooseAgent(c, i);
     book.handOver(c, to);
-    inbox.sale.push({ to, kind: 'reminder', text: 'Chủ công ty giao cho bạn: ' + c.name + '. Đọc lịch sử rồi gọi nhé.', seen: false });
+    inbox.sale.push({ to, kind: 'reminder', text: handoverMessage(c), seen: false });
   });
   ui.pickedCustomer = '';
   try {
@@ -157,9 +164,11 @@ function handleHandover(b) {
 function decisionsCard() {
   const n = book.CUSTOMERS.filter(book.needsNewAgent).length,
     k = book.HOMES.filter((x) => x.step === 1).length,
+    asked = book.requests.listOpenRequests(book.CUSTOMERS, book.HOMES).length,
     list = inbox.lead.map((x, i) => [x, i + 1]).filter((a) => !a[0].done && (a[0].requested || a[0].transfer));
-  if (!n && !k && !list.length) return '<div class="done-note">Không còn việc nào chờ quyết định.</div>';
+  if (!n && !k && !asked && !list.length) return '<div class="done-note">Không còn việc nào chờ quyết định.</div>';
   return `<div class="sec" style="margin-top:0">Chờ chủ công ty quyết định</div>${list.map(([x, i]) => `<div class="cd"><b>${escapeHtml(x.text)}</b><div class="lb">Đồng ý thì hoa hồng chia 50/50.</div><button class="go" style="margin-top:8px;text-align:center" data-ok="${i}">Đồng ý</button><button class="go ghost" style="margin-top:8px;text-align:center" data-no="${i}">Giữ nguyên</button></div>`).join('')}
+ ${asked ? `<button class="row rs" data-go="customerScreens"><span><b>${asked} yêu cầu sửa hoặc xóa thông tin</b><br><span class="lb">Khách và chủ nhà tự bấm trên link. Xem rồi ghi đã xử lý.</span></span>${chevron}</button>` : ''}
  ${n ? `<button class="row rs" data-go="handover"><span><b>${n} khách chưa có người chăm</b><br><span class="lb">Sale cũ đã nghỉ. Bấm để giao.</span></span>${chevron}</button>` : ''}
  ${k ? `<button class="row rs" data-go="paperCheck"><span><b>${k} căn chờ kiểm giấy tờ</b><br><span class="lb">Xem sổ hồng bản gốc rồi mới cho chào</span></span>${chevron}</button>` : ''}`;
 }

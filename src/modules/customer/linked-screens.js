@@ -435,23 +435,25 @@ function customerPapers(state, view) {
 
 /* ---- What the person may ask about their own data ---- */
 
-function myData(state, { requests }) {
+function myData(state, { requests, role, now }) {
   if (!requests) return '';
   const ask = (request) => ({ action: 'askAboutMyData', request });
   const sent = (day, text) => `${status('done', `Đã gửi ngày ${formatDate(day)}`)}<p class="soft">${text}</p>`;
   const contact = requests.stopContact
     ? `${status('done', 'Công ty sẽ không gọi và nhắn nữa')}<p class="soft">Link này vẫn dùng được. Lịch hẹn không đổi.</p>${quiet('allow-contact', 'Cho công ty liên hệ lại', ask('allowContact'))}`
     : `<p>Sale sẽ không gọi hay nhắn cho bạn. Bạn vẫn xem được mọi thứ ở link này.</p>${second('stop-contact', 'Đừng gọi và nhắn cho tôi', ask('stopContact'))}`;
-  const correct = requests.correct
-    ? sent(requests.correct, 'Công ty sẽ hỏi bạn chỗ nào cần sửa.')
-    : `<p>Tên, số điện thoại hay nhu cầu bị ghi sai.</p>${second('correct-data', 'Xin sửa thông tin', ask('correct'))}`;
+  const askCorrect = `<p>Tên, số điện thoại hay nhu cầu bị ghi sai.</p>${second('correct-data', 'Xin sửa thông tin', ask('correct'))}`;
+  const canAskAgain = requests.correct !== dayOf(now); // one request a day, but a second mistake can be reported later
+  const correct = `${requests.correct ? sent(requests.correct, requests.stopContact ? 'Công ty xem lại những gì đã ghi. Bạn đang tắt liên hệ nên công ty không gọi hỏi.' : 'Công ty xem lại, chưa rõ chỗ nào thì hỏi bạn.') : ''}${canAskAgain ? askCorrect : ''}`;
   const remove = requests.delete
     ? sent(requests.delete, 'Công ty xem lại rồi xóa. Giấy tờ luật buộc giữ thì công ty nói rõ lý do.')
     : askTwice(
         state,
         'delete-data',
         'Xin xóa thông tin của tôi',
-        'Xóa xong, công ty không giúp bạn tìm nhà tiếp được. Gửi yêu cầu xóa?',
+        role === 'homeOwner'
+          ? 'Xóa xong, công ty không giúp bạn bán hay cho thuê nhà này tiếp được. Gửi yêu cầu xóa?'
+          : 'Xóa xong, công ty không giúp bạn tìm nhà tiếp được. Gửi yêu cầu xóa?',
         'Gửi yêu cầu xóa',
         ask('delete'),
       );

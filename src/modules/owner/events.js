@@ -39,7 +39,7 @@ async function changeDeparture(button) {
 
 document.getElementById('shell').addEventListener('click', (e) => {
   const b = e.target.closest(
-    '[data-go],[data-tab],[data-back],[data-toast],[data-funnel],[data-login],[data-logout],[data-tour],[data-period],[data-task],[data-show-all],[data-level],[data-staff-view],[data-need-help],[data-pick-agent],[data-assign],[data-assign-all],[data-undo],[data-ok],[data-no],[data-note-to],[data-approve],[data-mortgage],[data-request],[data-home-line],[data-assign-home],[data-answer],[data-lift],[data-assign-all-homes],[data-leaving-reason],[data-leave],[data-come-back]',
+    '[data-go],[data-tab],[data-back],[data-toast],[data-funnel],[data-login],[data-logout],[data-tour],[data-period],[data-task],[data-show-all],[data-level],[data-staff-view],[data-need-help],[data-pick-agent],[data-assign],[data-assign-all],[data-undo],[data-ok],[data-no],[data-note-to],[data-approve],[data-mortgage],[data-request],[data-home-line],[data-assign-home],[data-answer],[data-lift],[data-assign-all-homes],[data-leaving-reason],[data-leave],[data-come-back],[data-handled]',
   );
   if (!b) return;
   const refresh = () => {
@@ -50,6 +50,15 @@ document.getElementById('shell').addEventListener('click', (e) => {
   if ('showAll' in b.dataset) {
     ui.filters.showAll = !ui.filters.showAll;
     refresh();
+    return;
+  }
+  if (b.dataset.handled) {
+    const [target, words] = b.dataset.handled.split('|'),
+      [kind, id] = target.split(':');
+    if (!confirm('Đã làm xong yêu cầu "' + words + '" chưa? Bấm đồng ý thì dòng này rời danh sách.')) return;
+    book.requests.markHandled(kind === 'home' ? book.findHome(id) : book.findCustomer(id), words, 'Chủ công ty');
+    refresh();
+    toast('Đã ghi vào lịch sử');
     return;
   }
   if ('homeLine' in b.dataset) {

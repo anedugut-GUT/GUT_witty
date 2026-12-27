@@ -53,4 +53,5 @@ Everything in the code is English: names of variables, functions, fields, files,
 - An agent leaves through `window.saveDeparture`. Customers and homes are handed over afterwards on the "Giao khách và căn nhà" screen.
 - Photos on a customer's link are asked for with a POST and shown from memory (`src/modules/customer/link-photos.js`). Never put the code of a link into an address.
 - A customer who asked not to be called (`book.wantsNoContact`) is never on a list of calls, and has no call or message button.
+- Requests to correct or delete data (`src/shared/book/requests.js`) stay on the owner's list until someone marks them as dealt with. That adds a line; the request itself is never removed.
 - Local runs use sample data and save nothing (`src/shared/config.js`).

@@ -61,7 +61,7 @@ const customerDetailScreen = (id) => {
    )
    .join('')}</div>
  ${c.homeId ? `<button class="row rs" data-go="home:${c.homeId}"><span>${c.line === 'HS' ? 'Nhà của khách' : 'Căn khách xem'}: <b>${escapeHtml(book.findHome(c.homeId).name)}</b></span>${chevron}</button>` : ''}
- <div class="cd"><b>Bảo mật</b><div style="padding:4px 0">Khách đồng ý liên lạc qua <b>${c.consent.channel}</b> từ ${formatDay(c.consent.date)}</div><div class="lb">Ai đã xem số điện thoại</div>${
+ <div class="cd"><b>Bảo mật</b><div style="padding:4px 0">${book.wantsNoContact(c) ? '<b>Khách xin đừng gọi và nhắn.</b> Chờ khách tự mở lại trên link' : `Khách đồng ý liên lạc qua <b>${c.consent.channel}</b> từ ${formatDay(c.consent.date)}`}</div><div class="lb">Ai đã xem số điện thoại</div>${
    book.PHONE_VIEWS.filter((a) => a.customerId === c.id)
      .slice(0, 4)
      .map((a) => `<div style="padding:3px 0">${formatDay(a.date)} · ${escapeHtml(a.who)}</div>`)
