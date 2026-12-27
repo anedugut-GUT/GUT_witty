@@ -2,6 +2,7 @@ import { TODAY } from './clock.js';
 import { commissionSplit } from './commission.js';
 import { findHome } from './homes.js';
 import { PHONE_VIEWS, BUSINESS_LINES, CUSTOMERS, STAFF_BY_NAME } from './records.js';
+import { homeOwnerWantsNoContact, wantsCorrection, wantsDeletion, wantsNoContact } from './requests.js';
 import { SIGNAL_STAGE } from './steps.js';
 
 /* Everything about a customer is worked out from the care history. Nothing is stored twice. */
@@ -39,6 +40,8 @@ function warmth(c) {
     isHomestay = c.line === 'HS';
   if (st >= 5) return [isHomestay ? 'Đã ký' : c.line === 'CT' ? 'Đã thuê' : 'Đã mua', 'done'];
   if (st === 4) return [isHomestay ? 'Đã đồng ý' : 'Đã cọc', 'hot'];
+  // Nobody should read "not called for 17 days" about a customer who asked not to be called.
+  if (wantsNoContact(c)) return ['Xin đừng gọi', 'cold'];
   var last = lastContact(c);
   if (!last) return ['Chưa gọi', 'cold'];
   var p =
@@ -66,7 +69,7 @@ var STUCK_WORDS = /(tiền|vay|không đủ|chưa đủ|vợ chưa|chồng chưa
 
 function blockerOf(c) {
   var st = stageOf(c);
-  if (st >= 4) return null;
+  if (st >= 4 || wantsNoContact(c)) return null;
   var last = lastContact(c);
   if (!last) {
     var h = daysBetween(c.hist[0].date, TODAY) * 24;
@@ -88,16 +91,26 @@ function contactCount(c) {
   }).length;
 }
 
+const OWN_PRESS = /^(Khách|Chủ nhà) tự bấm: /;
+
+/* The newest line, leaving out what the customer or the home owner pressed themselves */
+const lastLineOfCompany = (c) => c.hist.findLast((h) => !OWN_PRESS.test(h.note || '')) || {};
+
 /* True when a person of the company got in touch after the last press on the link. */
 function hasContactAfterPress(c) {
-  const lastPress = c.hist.findLastIndex((h) => /^(Khách|Chủ nhà) tự bấm: /.test(h.note || ''));
+  const lastPress = c.hist.findLastIndex((h) => OWN_PRESS.test(h.note || ''));
   return c.hist.slice(lastPress + 1).some((h) => h.channel !== 'Tự động' && h.channel !== 'Bàn giao');
+}
+
+function offerTask(c) {
+  return homeOwnerWantsNoContact(findHome(c.homeId))
+    ? { text: 'Chờ chủ nhà trả lời giá trên link', why: 'Chủ nhà xin đừng gọi và nhắn' }
+    : { text: 'Hỏi chủ nhà về mức khách trả', why: 'Khách vừa trả giá trên màn của họ', urgent: true };
 }
 
 /* What the customer or the home owner did on their own link, when it needs an answer. A call that is already promised comes first. */
 function taskAfterPress(c) {
-  if (c.offerState === 'Chờ chủ nhà')
-    return { text: 'Hỏi chủ nhà về mức khách trả', why: 'Khách vừa trả giá trên màn của họ', urgent: true };
+  if (c.offerState === 'Chờ chủ nhà') return offerTask(c);
   if (hasContactAfterPress(c)) return null;
   if (c.viewingState === 'Chủ nhà bận')
     return { text: 'Xem khách đã chọn giờ khác chưa', why: 'Chủ nhà vừa báo bận giờ đã hẹn', urgent: true };
@@ -105,22 +118,17 @@ function taskAfterPress(c) {
   return null;
 }
 
-/* The customer asked on their own screen to be left alone. The server writes this into the channel they agreed to. */
-var NO_CONTACT = 'Không liên hệ';
-function wantsNoContact(c) {
-  return !!c.consent && c.consent.channel === NO_CONTACT;
-}
-function askedToDelete(c) {
-  return c.hist.some(function (h) {
-    return /tự bấm: xin xóa thông tin/.test(h.note || '');
-  });
-}
-
 function nextTask(c) {
-  if (askedToDelete(c)) return { text: 'Báo chủ công ty: khách xin xóa thông tin', why: 'Khách tự bấm trên màn của họ', urgent: true };
-  if (wantsNoContact(c)) return { text: 'Đừng gọi, đừng nhắn', why: 'Khách xin ngừng liên hệ. Chờ khách tự bấm' };
+  if (wantsDeletion(c)) return { text: 'Báo chủ công ty: khách xin xóa thông tin', why: 'Khách tự bấm trên màn của họ', urgent: true };
+  if (wantsNoContact(c)) {
+    if (stageOf(c) < 4 && c.offerState === 'Chờ chủ nhà') return offerTask(c); // a call to the home owner, not to the customer
+    if (wantsCorrection(c))
+      return { text: 'Báo chủ công ty: khách xin sửa thông tin', why: 'Khách xin đừng gọi nên không hỏi thẳng', urgent: true };
+    return { text: 'Đừng gọi, đừng nhắn', why: 'Khách xin ngừng liên hệ. Chờ khách tự bấm' };
+  }
+  if (wantsCorrection(c)) return { text: 'Hỏi khách thông tin nào ghi sai', why: 'Khách tự bấm trên màn của họ', urgent: true };
   if (c.callbackAt && stageOf(c) < 5) {
-    var lastEntry = c.hist[c.hist.length - 1] || {};
+    var lastEntry = lastLineOfCompany(c);
     return {
       text: 'Gọi lại lúc ' + formatCallback(c.callbackAt),
       why: lastEntry.miss ? 'Lần trước khách không nghe máy' : 'Đã hẹn với khách',
@@ -214,7 +222,7 @@ function handedOverOn(c) {
 function justReceived(c) {
   var g = handedOverOn(c),
     l = lastContact(c);
-  return !!g && isActive(c) && (!l || g > l || (+g === +l && c.hist[c.hist.length - 1].channel === 'Bàn giao'));
+  return !!g && isActive(c) && (!l || g > l || (+g === +l && lastLineOfCompany(c).channel === 'Bàn giao'));
 }
 
 function quietDays(c) {
@@ -413,8 +421,6 @@ export {
   signalDate,
   priority,
   isOverdue,
-  wantsNoContact,
-  askedToDelete,
   maskPhone,
   stageOf,
   isMortgageClear,

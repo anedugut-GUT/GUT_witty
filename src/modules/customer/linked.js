@@ -138,7 +138,10 @@ async function load() {
     const isNew = isFirst || JSON.stringify({ ...answer.view, now: '' }) !== JSON.stringify({ ...view, now: '' });
     const isInterrupted = takeView(answer.view);
     if (isNew) frame.showApp({ keepScroll: !isFirst });
-    else if (element('read-at')) element('read-at').textContent = formatTime(view.now);
+    else {
+      if (element('read-at')) element('read-at').textContent = formatTime(view.now);
+      loadPhotos(app, code); // the network is back: photos that failed get another try
+    }
     if (isInterrupted) frame.showReply('Vừa có thay đổi, bạn xem lại rồi bấm nhé.', { isProblem: true });
     return true;
   }

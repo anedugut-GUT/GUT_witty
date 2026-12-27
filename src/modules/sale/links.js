@@ -42,8 +42,10 @@ export async function pressLink(action) {
   if (!target) return;
   if (action === 'close') {
     if (!confirm('Khóa mọi link đã gửi cho người này? Họ sẽ không mở được nữa cho tới khi bạn gửi link mới.')) return;
-    state.link = null;
-    toast((await parent.closeLinks(target)) || 'Đã khóa các link cũ');
+    const problem = await parent.closeLinks(target);
+    if (!problem) state.link = null;
+    render();
+    toast(problem || 'Đã khóa các link cũ');
     return;
   }
   // A phone only shares right after a press, so the link is made first and sent with a second press.

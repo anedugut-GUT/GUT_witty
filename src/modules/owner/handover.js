@@ -36,12 +36,24 @@ const remember = (c) => {
   };
 };
 
+/* The link the agent before sent runs out three days after a hand-over. */
+const handoverMessage = (c) =>
+  'Chủ công ty giao cho bạn: ' +
+  c.name +
+  (book.wantsNoContact(c) ? '. Đọc lịch sử, đừng gọi hay nhắn vì khách xin vậy.' : '. Đọc lịch sử rồi gọi nhé.') +
+  (c.line === 'HS' || book.stageOf(c) >= 4 || book.wantsNoContact(c)
+    ? ''
+    : ' Khách đang dùng link thì gửi link mới, link cũ hết hạn sau 3 ngày.');
+
+const homeMessage = (home) =>
+  `Chủ công ty giao cho bạn căn ${home.name} (${home.id}).${home.line === 'HS' || book.requests.homeOwnerWantsNoContact(home) ? '' : ' Chủ nhà đang dùng link thì gửi link mới, link cũ hết hạn sau 3 ngày.'}`;
+
 function assignCustomers(list, chooseAgent, t) {
   ui.lastHandover = { text: t, messageCount: inbox.sale.length, list: list.map(remember) };
   list.forEach((c, i) => {
     const to = chooseAgent(c, i);
     book.handOver(c, to);
-    inbox.sale.push({ to, kind: 'reminder', text: 'Chủ công ty giao cho bạn: ' + c.name + '. Đọc lịch sử rồi gọi nhé.', seen: false });
+    inbox.sale.push({ to, kind: 'reminder', text: handoverMessage(c), seen: false });
   });
   ui.pickedCustomer = '';
   try {
@@ -63,7 +75,7 @@ function assignAllHomes() {
       to = (sameLine.length ? sameLine : staff).map((person) => person.name).sort((a, b) => held(a) - held(b))[0];
     home.history.push({ date: book.TODAY, who: 'Chủ công ty', text: 'Giao căn từ ' + home.agent + ' cho ' + to });
     home.agent = to;
-    inbox.sale.push({ to, kind: 'reminder', text: 'Chủ công ty giao cho bạn căn ' + home.name + ' (' + home.id + ').', seen: false });
+    inbox.sale.push({ to, kind: 'reminder', text: homeMessage(home), seen: false });
   }
   parent.FEED.unshift({ text: 'Giao ' + homes.length + ' căn của người đã nghỉ', who: 'Chủ công ty' });
   toast('Đã giao ' + homes.length + ' căn');
@@ -175,4 +187,4 @@ const approvalButtons = (x) => {
       : `<button class="go ghost" style="margin-top:8px;text-align:center" data-mortgage="${x.id}|Không">Không thế chấp</button><button class="go ghost" style="margin-top:8px;text-align:center" data-mortgage="${x.id}|Đang thế chấp">Đang thế chấp</button>`)
   );
 };
-export { agentChoices, approvalButtons, undoBar, suitableAgents, handleHandover, homesWithoutAgent };
+export { homeMessage, agentChoices, approvalButtons, undoBar, suitableAgents, handleHandover, homesWithoutAgent };

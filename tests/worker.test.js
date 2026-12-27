@@ -34,6 +34,11 @@ test('photos and an agent who leaves are passed on too', async () => {
   }
 });
 
+test('the owner reaches the answers for customers', async () => {
+  await call('/staff/answers');
+  expect(new URL(asked.at(-1).url).pathname).toBe('/answers');
+});
+
 test('nothing else can be reached', async () => {
   const before = asked.length;
   for (const path of [

@@ -1,4 +1,5 @@
 import { book, chevron, escapeHtml } from '../format.js';
+import { customerScreensRow } from './customer-screens.js';
 import { feedCard, linesByStaff } from '../parts.js';
 import { ui } from '../state.js';
 import { inbox } from '../../../shared/frame.js';
@@ -16,6 +17,7 @@ const findOwnerTasks = () => {
   const withoutAgent = book.CUSTOMERS.filter(book.needsNewAgent).length,
     papersToCheck = book.HOMES.filter((home) => home.step === 1).length,
     overdue = book.CUSTOMERS.filter(book.isOverdue).length,
+    aboutData = book.requests.listOpenRequests(book.CUSTOMERS, book.HOMES).length,
     needHelp = book.activeStaff().filter((person) => book.levelOf(person.name).kind === 'help').length;
   const requests = inbox.lead
     .map((request, index) => ({ request, number: index + 1 }))
@@ -23,6 +25,7 @@ const findOwnerTasks = () => {
     .map(({ request, number }) => ({ tone: 'warn', words: escapeHtml(request.text), request: number }));
   return [
     ...requests,
+    { tone: 'sos', count: aboutData, words: 'yêu cầu sửa, xóa thông tin', button: 'Xem yêu cầu', action: 'data-go="customerScreens"' },
     { tone: 'sos', count: withoutAgent, words: 'khách cần giao sale', button: 'Giao sale ngay', action: 'data-go="handover"' },
     { tone: 'warn', count: papersToCheck, words: 'căn chờ giấy tờ', button: 'Xem giấy tờ', action: 'data-go="paperCheck"' },
     { tone: 'sos', count: overdue, words: 'khách trễ hẹn gọi', button: 'Xem khách', action: 'data-tab="customers"' },
@@ -89,7 +92,8 @@ const overviewScreen = () => {
  <div class="sec">Kết quả</div>${signedCard()}
  <div class="sec">Khách đang chăm</div>${businessLinesCard()}
  <button class="srch" data-go="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></svg>Tìm sale hoặc khách</button>
- <button class="row rs" id="commission-rules" data-go="commissionRules"><span><b>Luật hoa hồng</b></span>${chevron}</button>
+ ${customerScreensRow()}
+  <button class="row rs" id="commission-rules" data-go="commissionRules"><span><b>Luật hoa hồng</b></span>${chevron}</button>
  ${feedCard()}
  <div class="note"><b>Dữ liệu mẫu giả định: 50 khách.</b><br>Công ty cho biết: khoảng 10 sale, 240 khách, 3 căn mỗi tháng.</div></div>`;
 };

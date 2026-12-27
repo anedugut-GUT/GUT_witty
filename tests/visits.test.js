@@ -97,3 +97,20 @@ test('a price far from the asking price is a slip of the finger', () => {
   const isLikely = (price) => visits.isLikelyPrice({ price: 3.4 }, price);
   expect([1.1, 3.35, 5, 9, NaN].map(isLikely)).toEqual([false, true, true, false, false]);
 });
+
+test('the last press of a customer does not hide that the customer was just handed over', () => {
+  const customer = withHome();
+  const today = { ...pressed('Gọi'), channel: 'Gọi', who: 'Lan' };
+  customer.hist.push(today, { ...pressed('Nhận khách từ Lan'), channel: 'Bàn giao', who: 'Minh' });
+  expect(sharedBook.justReceived(customer)).toBe(true);
+  customer.hist.push(pressed('Khách tự bấm: cần nghĩ thêm'));
+  expect(sharedBook.justReceived(customer)).toBe(true);
+});
+
+test('presses of a home owner are listed by home', () => {
+  const home = { id: 'x', history: [{ date: sharedBook.TODAY, who: 'Chủ nhà', text: 'Chủ nhà tự bấm: mở giờ 09:30' }] };
+  const quiet = { id: 'y', history: [{ date: sharedBook.TODAY, who: 'Minh', text: 'Cập nhật chỗ gặp' }] };
+  expect(visits.recentHomePresses([quiet, home]).map(({ home: { id }, entry }) => [id, visits.ownPress(entry)])).toEqual([
+    ['x', 'chủ nhà mở giờ 09:30'],
+  ]);
+});

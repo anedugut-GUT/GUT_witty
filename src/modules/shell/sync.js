@@ -333,6 +333,7 @@ function homeStepNumber(line, name) {
 }
 
 function parseHistoryLine(text) {
+  if (!/^\d{4}-\d\d-\d\d \| /.test(text)) return { date: book.TODAY, who: '', text }; // written before lines had a day
   const [date, who, ...rest] = text.split(' | ');
   return { date: parseDay(date) || book.TODAY, who: who || '', text: rest.join(' | ') };
 }

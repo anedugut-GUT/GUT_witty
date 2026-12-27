@@ -31,8 +31,6 @@ import {
   signalDate,
   priority,
   isOverdue,
-  wantsNoContact,
-  askedToDelete,
   maskPhone,
   stageOf,
   isMortgageClear,
@@ -87,10 +85,12 @@ import {
   phaseName,
   signalName,
 } from './steps.js';
+import { requests, wantsDeletion, wantsNoContact } from './requests.js';
 import { visits } from './visits.js';
 
 /* Every screen reads the book through this one object. */
 export const sharedBook = {
+  requests,
   visits,
   monthStart: monthStart,
   stageName: stageName,
@@ -150,7 +150,7 @@ export const sharedBook = {
   quietDays: quietDays,
   isOverdue: isOverdue,
   wantsNoContact: wantsNoContact,
-  askedToDelete: askedToDelete,
+  askedToDelete: wantsDeletion,
   justReceived: justReceived,
   needsNewAgent: needsNewAgent,
   signalDate: signalDate,

@@ -51,7 +51,7 @@ const customerDetailScreen = (id) => {
    .map(([x, i]) => `<div class="${i < s ? 'done' : i === s ? (z[0] === 'sos' ? 'stuck' : 'now') : ''}"><i></i>${x}</div>`)
    .join('')}</div></div>
  ${c.line === 'HS' && s >= 5 ? homestayQuestion : ''}
- ${s < 5 ? `<div class="cd ${z[0]}" style="border:none"><div style="font-size:14px">Việc tiếp theo</div><b>${book.needsNewAgent(c) ? 'Giao cho người mới' : escapeHtml(n.text)}</b></div>${book.needsNewAgent(c) ? `<button class="go" data-go="handover">Chọn người nhận khách</button>` : taskButton(c.id, 'Nhắc ' + c.carer + ' làm hôm nay', 'Đã nhắc ' + c.carer, 'Chủ công ty nhắc ' + c.carer + ': ' + c.name, '').replace('data-task=', 'data-remind="' + c.carer + '" data-task=')}` : ''}
+ ${s < 5 ? `<div class="cd ${z[0]}" style="border:none"><div style="font-size:14px">Việc tiếp theo</div><b>${book.needsNewAgent(c) ? 'Giao cho người mới' : escapeHtml(n.text)}</b></div>${book.needsNewAgent(c) ? `<button class="go" data-go="handover">Chọn người nhận khách</button>` : book.wantsNoContact(c) ? '' : taskButton(c.id, 'Nhắc ' + c.carer + ' làm hôm nay', 'Đã nhắc ' + c.carer, 'Chủ công ty nhắc ' + c.carer + ': ' + c.name, '').replace('data-task=', 'data-remind="' + c.carer + '" data-task=')}` : ''}
  <div class="cd"><div class="lb">Hoa hồng căn này${s < 5 ? ' nếu khách ký' : ''}${book.COMMISSION_CONFIRMED[c.line] ? '' : ' · mức thử'}</div>${c.price ? sharers.map((x) => `<div style="display:flex;justify-content:space-between;padding:4px 0"><span>${x} · ${Math.round(split[x] * 100)}%</span><b>${book.formatMoney(book.commissionOf(c, x))}</b></div>`).join('') + (sharers.length > 1 ? '<span class="lb">Khách đã chuyển người nên chia đôi, không cộng chồng.</span>' : '') : 'Chưa có giá căn'}</div>
  <div class="cd"><div class="lb">Chuyện đã xảy ra</div>${c.hist
    .slice(-6)
@@ -61,7 +61,7 @@ const customerDetailScreen = (id) => {
    )
    .join('')}</div>
  ${c.homeId ? `<button class="row rs" data-go="home:${c.homeId}"><span>${c.line === 'HS' ? 'Nhà của khách' : 'Căn khách xem'}: <b>${escapeHtml(book.findHome(c.homeId).name)}</b></span>${chevron}</button>` : ''}
- <div class="cd"><b>Bảo mật</b><div style="padding:4px 0">Khách đồng ý liên lạc qua <b>${c.consent.channel}</b> từ ${formatDay(c.consent.date)}</div><div class="lb">Ai đã xem số điện thoại</div>${
+ <div class="cd"><b>Bảo mật</b><div style="padding:4px 0">${book.wantsNoContact(c) ? '<b>Khách xin đừng gọi và nhắn.</b> Chờ khách tự mở lại trên link' : `Khách đồng ý liên lạc qua <b>${c.consent.channel}</b> từ ${formatDay(c.consent.date)}`}</div><div class="lb">Ai đã xem số điện thoại</div>${
    book.PHONE_VIEWS.filter((a) => a.customerId === c.id)
      .slice(0, 4)
      .map((a) => `<div style="padding:3px 0">${formatDay(a.date)} · ${escapeHtml(a.who)}</div>`)
