@@ -448,12 +448,57 @@ function keepOwnPresses(mine, before, saved) {
   return isMineLost;
 }
 
+const [STAGE_CELL, PRICE_CELL, AGREED_PRICE_CELL] = ['stage', 'price', 'agreedPrice'].map((field) => CUSTOMER_FIELDS.indexOf(field));
+const SIGNALS_CELL = CARE_FIELDS.indexOf('signals');
+const homeCell = (field) => HOME_FIELDS.indexOf(field);
+const putBack = (cells, before, indexes) => {
+  for (const i of indexes) cells[i] = before[i];
+};
+
+/** The customer moved to another home at the moment the agent wrote down a visit, a deposit or a signature for the old one.
+    The words stay in the history. The step goes, so a deposit never lands on a home nobody agreed on. Returns those customers. */
+function leaveOutStepsAtOldHome(mine, answer) {
+  const old = {};
+  for (const { table, cells } of mine) {
+    const before = savedRows[rowKey(table, cells[0])];
+    if (table !== 'customers' || !before || cells[HOME_ID_CELL] !== before[HOME_ID_CELL]) continue;
+    const saved = answer.customers.find((row) => row.cells[0] === cells[0]);
+    const steps = mine.filter(
+      ({ table: name, cells: care, undo }) => name === 'care' && !undo && care[2] === cells[0] && care[SIGNALS_CELL],
+    );
+    if (!saved || !steps.length || saved.cells[HOME_ID_CELL] === before[HOME_ID_CELL]) continue;
+    for (const step of steps) step.cells[SIGNALS_CELL] = '';
+    putBack(cells, before, [STAGE_CELL, PRICE_CELL, AGREED_PRICE_CELL]);
+    old[cells[0]] = before[HOME_ID_CELL];
+  }
+  for (const { table, cells } of mine) {
+    const before = savedRows[rowKey(table, cells[0])];
+    if (table === 'homes' && before && Object.values(old).includes(cells[0]))
+      putBack(cells, before, [homeCell('step'), homeCell('history')]);
+  }
+  return Object.keys(old);
+}
+
+/** Someone found out about a mortgage while this page was older. That stops deposits, so it stands, and nothing of mine may say otherwise. */
+function keepMortgage(mine, before, saved) {
+  const mortgage = homeCell('mortgage');
+  if (mine[mortgage] === before[mortgage] || saved[mortgage] !== 'Đang thế chấp' || before[mortgage] === saved[mortgage]) return false;
+  const known = String(before[homeCell('history')]).split('\n').filter(Boolean).length;
+  const lines = String(mine[homeCell('history')]).split('\n').filter(Boolean);
+  mine[homeCell('history')] = lines.filter((line, i) => i < known || !/thế chấp|giải chấp|cho chào/.test(line)).join('\n');
+  putBack(mine, before, [mortgage, homeCell('mortgageCheckedOn'), homeCell('step')]);
+  return true;
+}
+
 /** Puts my changed cells on top of the newest saved row. History lines and open times from both people are kept, a home never steps back.
-    Returns true when a viewing or an answer of mine could not be kept. */
+    Returns true when a viewing, an answer or a mortgage of mine could not be kept. */
 function mergeRow(mine, saved) {
   const before = savedRows[rowKey(mine.table, mine.cells[0])];
   if (!before) return false;
-  const isMineLost = mine.table === 'customers' && keepOwnPresses(mine, before, saved);
+  const isMineLost =
+    mine.table === 'customers'
+      ? keepOwnPresses(mine, before, saved)
+      : mine.table === 'homes' && keepMortgage(mine.cells, before, saved.cells);
   mine.cells.forEach((cell, i) => {
     if (cell === before[i]) return;
     const field = mine.table === 'homes' ? HOME_FIELDS[i] : '';
@@ -476,8 +521,6 @@ function mergeRow(mine, saved) {
       saved.cells[i] = [...new Set([...kept, ...mineNow.filter((moment) => !mineBefore.includes(moment))])].sort().join(', ');
       return;
     }
-    // Someone found out about a mortgage while this page was older. That stops deposits, so it always stands.
-    if (field === 'mortgage' && saved.cells[i] === 'Đang thế chấp' && before[i] !== saved.cells[i]) return;
     if (field === 'step') {
       const line = keyOf(LINE_NAMES, mine.cells[HOME_FIELDS.indexOf('line')]);
       if (homeStepNumber(line, cell) < homeStepNumber(line, saved.cells[i])) return;
@@ -487,15 +530,15 @@ function mergeRow(mine, saved) {
   return isMineLost;
 }
 
-/** Returns the customers whose viewing or offer changed on their own screen at the same moment, so mine was left out.
+/** Returns the customers and homes that changed at the same moment, so mine was left out.
     refusedId: a customer whose viewing the server refused. It is left out in the same way, and the rest is still saved. */
 function mergeRows(mine, answer, refusedId) {
-  const lost = new Set();
+  const lost = new Set(leaveOutStepsAtOldHome(mine, answer));
   for (const change of mine) {
     if (change.table === 'customers' && change.cells[0] === refusedId) {
       const before = savedRows[rowKey('customers', refusedId)];
-      for (const i of visitCells) change.cells[i] = before ? before[i] : '';
-      lost.add(refusedId);
+      for (const field of ['viewingAt', 'viewingState'])
+        change.cells[CUSTOMER_FIELDS.indexOf(field)] = before?.[CUSTOMER_FIELDS.indexOf(field)] ?? '';
     }
     const saved = answer[change.table].find((row) => row.cells[0] === change.cells[0]);
     if (change.undo) {
@@ -508,7 +551,10 @@ function mergeRows(mine, answer, refusedId) {
   // The history must not say that something was agreed when it was left out.
   const isLostLine = ({ cells }) => {
     const entry = toRecord(CARE_FIELDS, cells);
-    return lost.has(entry.customerId) && !savedRows[rowKey('care', entry.id)] && book.visits.isAgentVisitLine(entry);
+    if (savedRows[rowKey('care', entry.id)]) return false;
+    return entry.customerId === refusedId
+      ? /^Hẹn xem lúc /.test(entry.note)
+      : lost.has(entry.customerId) && book.visits.isAgentVisitLine(entry);
   };
   answer.care = answer.care.filter((row) => row.version !== 0 || !isLostLine(row));
   return lost;
@@ -535,8 +581,8 @@ function applyMerged(answer, mine, refusedId) {
   versions = mergedVersions;
   redrawFrames();
   if (refusedId) return;
-  const names = book.CUSTOMERS.filter(({ id }) => lost.has(id)).map(({ name }) => name);
-  if (names.length) showBlocked(`${names.join(', ')} vừa bấm trên màn của họ cùng lúc với bạn. Xem lại rồi làm lại nhé.`);
+  const names = [...book.CUSTOMERS, ...book.HOMES].filter(({ id }) => lost.has(id)).map(({ name }) => name);
+  if (names.length) showBlocked(`${names.join(', ')} vừa có người khác đổi cùng lúc với bạn. Phần đó chưa lưu. Xem lại rồi làm lại nhé.`);
 }
 
 /** True when nobody else changed anything and the server kept my rows as they are. The screen is then left alone, so the undo button still works. */
