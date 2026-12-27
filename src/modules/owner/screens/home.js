@@ -86,7 +86,7 @@ const businessLinesCard = () => {
 
 const overviewScreen = () => {
   const [firstTask, ...otherTasks] = findOwnerTasks();
-  return `<div class="hero home-hero"><div class="hl"><div><h1>Chào chủ công ty</h1><p>Dữ liệu mẫu giả định</p></div><span class="hero-buttons"><button class="hbtn" data-tour aria-label="Xem hướng dẫn">?</button><button class="hbtn" data-logout>${parent.person ? 'Đăng xuất' : 'Đổi vai'}</button></span></div></div>
+  return `<div class="hero home-hero"><div class="hl"><div><h1>Chào chủ công ty</h1><p>Dữ liệu mẫu giả định</p></div><button class="hbtn" data-go="settings">Cài đặt</button></div></div>
  <div class="body home-body"><div id="decisions">${firstTask ? firstTaskCard(firstTask) : '<div class="first-task"><span class="pill inf">Xong</span><h2>Hết việc chờ</h2></div>'}</div>
  ${otherTasks.length ? `<div class="sec">Việc tiếp theo</div><div class="cd task-list" id="next-tasks">${otherTasks.map(taskRow).join('')}</div>` : ''}
  <div class="sec">Kết quả</div>${signedCard()}

@@ -181,7 +181,7 @@ const approvalButtons = (x) => {
   if (book.isMortgageClear(x)) return `<button class="go" style="margin-top:8px;text-align:center" data-approve="${x.id}">${ok}</button>`;
   const isMortgaged = x.mortgage === 'Đang thế chấp';
   return (
-    `<div style="background:#FDECEA;color:#7A1F1F;border:2px solid #B42318;border-radius:14px;padding:12px 14px;font-size:15px;line-height:1.45;margin-top:8px"><b>${isMortgaged ? 'Căn đang thế chấp ngân hàng' : 'Chưa rõ căn có thế chấp không'}</b><br>${isMortgaged ? 'Dừng lại: chưa cho chào, không nhận cọc.' : 'Hỏi chủ nhà rồi bấm một nút dưới đây.'}</div>` +
+    `<div style="background:var(--redBg);color:var(--redInk);border:2px solid var(--red);border-radius:14px;padding:12px 14px;font-size:15px;line-height:1.45;margin-top:8px"><b>${isMortgaged ? 'Căn đang thế chấp ngân hàng' : 'Chưa rõ căn có thế chấp không'}</b><br>${isMortgaged ? 'Dừng lại: chưa cho chào, không nhận cọc.' : 'Hỏi chủ nhà rồi bấm một nút dưới đây.'}</div>` +
     (isMortgaged
       ? `<button class="go ghost" style="margin-top:8px;text-align:center" data-mortgage="${x.id}|Đã giải chấp">Ngân hàng đã giải chấp, tôi đã xem giấy</button>`
       : `<button class="go ghost" style="margin-top:8px;text-align:center" data-mortgage="${x.id}|Không">Không thế chấp</button><button class="go ghost" style="margin-top:8px;text-align:center" data-mortgage="${x.id}|Đang thế chấp">Đang thế chấp</button>`)

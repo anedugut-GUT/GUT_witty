@@ -9,6 +9,7 @@ import { book } from './format.js';
 import { ui } from './state.js';
 import { startTour, tourBlocker } from './tour.js';
 import { render, switchTab } from './view.js';
+import { startDisplaySettings } from '../../shared/display-settings.js';
 
 // Called by index.html.
 Object.assign(window, { switchTab, startTour });
@@ -24,4 +25,5 @@ window.redraw = () => {
   scrollTo(0, y);
 };
 
+startDisplaySettings();
 render('overview', 'tab');

@@ -59,7 +59,7 @@ const linesByStaff = () =>
 const lineCard = (x, i) =>
   `<button class="line-card${i ? '' : ' ch'}" data-go="line:${x.line.id}"><span class="d1"><span><b style="font-size:17px">${x.line.name}</b> <span class="lb">${x.line.description}</span></span>${i ? chevron : '<span class="pill inf">Đông người bán nhất</span>'}</span><span class="d3"><span><b>${x.staff.length}</b>người bán</span><span><b>${x.customers.filter(book.isActive).length}</b>đang chăm</span><span><b>${x.signed.length}</b>căn T${book.TODAY.getMonth() + 1}</span></span></button>`;
 
-const homestayQuestion = `<div style="background:#FCE9C4;color:#774400;border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.45"><b>Cần chủ công ty trả lời</b><br>${book.HOMESTAY_OPEN_QUESTION}</div>`;
+const homestayQuestion = `<div class="cd warn"><b>Cần chủ công ty trả lời</b><br>${book.HOMESTAY_OPEN_QUESTION}</div>`;
 
 const funnel = (list, sel) => {
   const stageNames = SALE_STAGES.map((s, i) => (list.length && list.every((c) => c.line === 'HS') ? book.stageName({ line: 'HS' }, i) : s));
@@ -92,7 +92,7 @@ function feedCard() {
           .slice(0, 4)
           .map(
             (x) =>
-              `<div style="padding:6px 0;border-bottom:1px solid #E1E4EA">${String(x.text).replace(/[&<>]/g, '')} <span class="lb">· ${x.who}</span></div>`,
+              `<div style="padding:6px 0;border-bottom:1px solid var(--line)">${String(x.text).replace(/[&<>]/g, '')} <span class="lb">· ${x.who}</span></div>`,
           )
           .join('')
       : '<div class="lb">Chưa có gì mới</div>'
