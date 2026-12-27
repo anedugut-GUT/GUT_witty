@@ -385,3 +385,12 @@ html {
   background: var(--redBg);
   color: var(--redInk) !important;
 }
+
+/* The unit beside a commission rate folds instead of leaving the card when the text is large. */
+.rate-input + small {
+  max-width: calc(110px - (var(--text-zoom) - 1) * 150px);
+  white-space: normal;
+}
+[data-theme='dark'] body {
+  background: #0a0d13;
+}
