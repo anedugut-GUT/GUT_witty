@@ -10,7 +10,8 @@
   --blueBg: #e6f0fa;
   --blueInk: #12406b;
 }
-.hero {
+/* #shell: the built site loads shared.css after this file, so these must win by weight, not by order. */
+#shell .hero {
   background:
     linear-gradient(#0a2a5ee6, #0c3f86c7),
     url('../customer/photos/city.jpg') center / cover;
@@ -22,7 +23,7 @@
 .go.ghost {
   color: var(--action);
 }
-.done-note {
+#shell .done-note {
   background: var(--blueBg);
   color: var(--blueInk);
 }
@@ -44,9 +45,12 @@
 }
 
 /* Overview */
-.home-hero {
-  height: 188px;
+#shell .home-hero {
+  padding-bottom: 92px;
   border-radius: 0;
+}
+#shell .home-hero h1 {
+  font-size: clamp(18px, 6vw, 24px);
 }
 .hero-buttons {
   display: flex;
@@ -55,7 +59,7 @@
 }
 .home-body {
   position: relative;
-  margin-top: -92px;
+  margin-top: -88px;
 }
 .first-task {
   background: #fff;
@@ -251,4 +255,29 @@
 .care-bar i {
   min-width: 22px;
   font-style: normal;
+}
+
+/* Narrow phones, and the phone frame on a small computer screen */
+html {
+  scrollbar-width: thin;
+}
+.nb {
+  min-width: 0;
+  white-space: nowrap;
+}
+.grid-filters {
+  flex-wrap: wrap;
+}
+.grid-select {
+  flex-basis: 98px;
+}
+.grid-name small,
+.grid-price {
+  white-space: nowrap;
+}
+.grid-price {
+  font-size: clamp(13px, 4.6vw, 18px);
+}
+[data-photo] {
+  align-self: flex-start;
 }
