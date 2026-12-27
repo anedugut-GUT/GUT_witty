@@ -4,7 +4,8 @@ import './customer.css';
 import { calendarFile, familyMessage } from './calendar.js';
 import { icon } from './icons.js';
 import { loanFieldText, loanResult, photo } from './parts.js';
-import { ANSWER_GROUPS, CUSTOMER_TYPES, GUIDES, VISITS } from './screens.js';
+import { readOffer } from './rules.js';
+import { ANSWER_GROUPS, CUSTOMER_TYPES, GUIDES, HOME_PRICE, VISITS } from './screens.js';
 
 const REPLY_MILLISECONDS = 3500;
 const SCREEN_EDGE = 14;
@@ -19,6 +20,8 @@ const newVisitState = () => ({
   visitTime: 0,
   freeTimes: new Set([0, 2]),
   loan: { own: 1500, years: 20, rate: 9 },
+  offer: { step: 'edit', text: '', millions: 0, hasError: false },
+  matchTimes: new Map(),
   guideStep: -1,
   isJourneyOpen: false,
   reply: '',
@@ -170,7 +173,7 @@ element('sample-panel').addEventListener('click', (event) => {
 app.addEventListener('click', (event) => {
   const button = event.target.closest('button');
   if (!button) return;
-  const { tab, guide, choose: answerId, expand, time, free, reply } = button.dataset;
+  const { tab, guide, choose: answerId, expand, time, free, match, matchTime, offer, reply } = button.dataset;
   clearTimeout(replyTimer);
   state.reply = '';
   if (tab) {
@@ -180,6 +183,23 @@ app.addEventListener('click', (event) => {
     state.guideStep = +guide;
     if (state.guideStep < 0) closeGuide();
     else showApp({ keepScroll: true });
+    return;
+  } else if (answerId === 'send-offer') {
+    state.offer.step = 'sent';
+    showReply(reply);
+    focusOn('withdraw-offer');
+    return;
+  } else if (offer) {
+    state.offer = offer === 'edit' ? { ...state.offer, step: 'edit' } : newVisitState().offer;
+    if (offer === 'withdraw') showReply('Đã rút lại mức giá.');
+    else showApp({ keepScroll: true });
+    focusOn('offer-text');
+    return;
+  } else if (match) {
+    state.matchTimes.set(+match, +matchTime);
+    state.open.delete(`match-${match}`);
+    showReply(reply);
+    focusOn(`match-${match}`);
     return;
   } else if (answerId) {
     choose(answerId, reply);
@@ -202,20 +222,43 @@ app.addEventListener('click', (event) => {
   } else if (time) {
     state.visitTime = +time;
     state.open.delete('other-time');
-    choose('accept', reply);
-    focusOn('directions');
+    const isInvitation = VISITS[state.type].isHomeOwner && state.visitTime > 0;
+    choose(isInvitation ? 'invite' : 'accept', reply);
+    focusOn(element('directions') ? 'directions' : 'other-time');
     return;
   } else if (expand) {
     toggle(state.open, expand);
     showApp({ keepScroll: true });
+    if (state.open.has(expand)) bringIntoView(expand);
   } else if (free) {
     toggle(state.freeTimes, +free);
-    showReply('Đã lưu giờ mở cửa. Khách thấy ngay.');
+    showReply(state.freeTimes.size ? 'Đã lưu giờ mở cửa. Khách thấy ngay.' : 'Đã tắt hết giờ. Khách chưa đặt được giờ nào.');
   } else if ('journey' in button.dataset) {
     state.isJourneyOpen = !state.isJourneyOpen;
     showApp({ keepScroll: true });
   }
   focusOn(button.id);
+});
+
+/* An answer that opens under the bottom bar looks like a dead button, so the screen moves up to show it. */
+function bringIntoView(id) {
+  const button = element(id);
+  const part = button.closest('.expandable, article, .card');
+  const content = app.querySelector('.content');
+  const frame = content.getBoundingClientRect();
+  const hidden = part.getBoundingClientRect().bottom + SCREEN_EDGE - frame.bottom;
+  const room = Math.min(button.getBoundingClientRect().top, part.getBoundingClientRect().top) - frame.top - SCREEN_EDGE;
+  if (hidden > 0) content.scrollTop += Math.min(hidden, Math.max(room, 0));
+}
+
+app.addEventListener('submit', (event) => {
+  event.preventDefault();
+  const text = event.target.elements.offer.value;
+  const millions = readOffer(text, HOME_PRICE);
+  state.offer = { step: millions ? 'review' : 'edit', text, millions, hasError: !millions };
+  showApp({ keepScroll: true });
+  bringIntoView('price-offer');
+  focusOn(millions ? 'send-offer' : 'offer-text');
 });
 
 addEventListener('keydown', (event) => {

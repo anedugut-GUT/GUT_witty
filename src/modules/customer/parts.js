@@ -112,41 +112,87 @@ export const journey = (state, steps, current) => {
 };
 
 /* The visit card changes with what the customer already answered, so the next thing to do is always on top.
-   Another time is picked here from the free times. Nobody has to call back. */
+   Another time is picked here from the free times. Nobody has to call back.
+   A home owner who picks another time only invites the customer: the visit counts once the customer accepts. */
 export const visitCard = (state, visit) => {
   const hasAccepted = state.chosen.has('accept');
+  const isInviting = state.chosen.has('invite');
   const isCancelled = state.chosen.has('cannot-come');
   const isPicking = state.open.has('other-time');
   const [time, date] = visit.times[state.visitTime];
-  const picker = `<p class="picker-title">Chọn giờ khác, có hiệu lực ngay</p>${chips(
-    visit.times.map(([otherTime, otherDate], index) => ({
+  const choices = visit.times
+    .map(([otherTime, otherDate, , freeTime], index) => ({ otherTime, otherDate, freeTime, index }))
+    .filter(({ freeTime, index }) => freeTime === undefined || index === 0 || state.freeTimes.has(freeTime));
+  const pickerTitle = visit.isHomeOwner ? 'Mời khách giờ khác, khách nhận mới tính' : 'Chọn giờ khác, có hiệu lực ngay';
+  const picker = `<p class="picker-title">${pickerTitle}</p>${chips(
+    choices.map(({ otherTime, otherDate, index }) => ({
       id: `time-${index}`,
       text: `<small>${otherTime.split(', ')[0]}, ${otherDate}</small> <span class="number">${otherTime.split(', ')[1]}</span>`,
       isChosen: index === state.visitTime && !isCancelled,
-      data: `data-time="${index}" data-reply="${visit.acceptReply} ${otherTime}."`,
+      data: `data-time="${index}" data-reply="${visit.isHomeOwner && index ? visit.inviteReply : visit.acceptReply} ${otherTime}."`,
     })),
-  )}`;
+  )}${choices.length < 2 ? '<p class="soft">Chưa mở giờ nào khác. Mở thêm giờ ở mục Nhà của tôi.</p>' : ''}`;
   if (isCancelled) {
     return `<div class="card raised" id="visit"><span class="soft">${visit.isHomeOwner ? 'Đã từ chối lượt xem' : 'Đã hủy lịch'}</span><h2>Chưa có lịch xem</h2>
     ${isPicking ? picker : `<button class="main-button" id="other-time" data-expand="other-time" aria-expanded="false">${icon('calendar', 22)}Chọn giờ mới</button>`}</div>`;
   }
+  let topLine = `<span class="soft">${visit.title}</span>`;
+  if (hasAccepted) topLine = status('done', visit.isHomeOwner ? 'Đã đồng ý' : 'Đã xác nhận');
+  if (isInviting) topLine = status('waiting', 'Đã mời khách, chờ khách nhận');
   let button = mainButton('accept', visit.accept, 'check', `${visit.acceptReply} ${time}.`);
   if (hasAccepted) button = visit.isHomeOwner ? '' : mainButton('directions', 'Chỉ đường', 'pin', 'Bản thật sẽ mở bản đồ tới chỗ gặp.');
+  if (isInviting) button = '';
   const keep = `<div class="chips"><button id="save-calendar" data-calendar>Lưu vào lịch</button><button id="send-family" data-family>Gửi người nhà</button></div>`;
-  return `<div class="card raised" id="visit">${hasAccepted ? status('done', visit.isHomeOwner ? 'Đã đồng ý' : 'Đã xác nhận') : `<span class="soft">${visit.title}</span>`}
+  const hasAnswered = hasAccepted || isInviting;
+  const openText = hasAnswered ? 'Đổi hoặc hủy lịch' : visit.isHomeOwner ? 'Mời khách giờ khác' : 'Đổi giờ khác';
+  const closeText = hasAnswered ? 'Đóng, giữ giờ này' : 'Đóng, chưa đổi giờ';
+  return `<div class="card raised" id="visit">${topLine}
   ${visitTime(time, date)}<p class="place">${icon('pin', 22)}<span>${visit.place}</span></p>${isPicking ? picker : button}${hasAccepted && !isPicking ? keep : ''}
-  <button class="quiet-button" id="other-time" data-expand="other-time" aria-expanded="${isPicking}">${isPicking ? 'Giữ giờ này' : hasAccepted ? 'Đổi hoặc hủy lịch' : 'Đổi giờ khác'}</button>
+  <button class="quiet-button" id="other-time" data-expand="other-time" aria-expanded="${isPicking}">${isPicking ? closeText : openText}</button>
   ${isPicking ? quietButton(state, 'cannot-come', visit.cancel, visit.cancelReply) : ''}</div>`;
+};
+
+/* Another home that fits better. A viewing can be booked on the spot. */
+const matchCard = (state, [photoName, price, detail, times], index) => {
+  const id = `match-${index}`;
+  const booked = times[state.matchTimes.get(index)];
+  const isPicking = state.open.has(id);
+  const picker = chips(
+    times.map(([time, date], timeIndex) => ({
+      id: `${id}-time-${timeIndex}`,
+      text: `<small>${time.split(', ')[0]}, ${date}</small> <span class="number">${time.split(', ')[1]}</span>`,
+      isChosen: state.matchTimes.get(index) === timeIndex,
+      data: `data-match="${index}" data-match-time="${timeIndex}" data-reply="Đã đặt lịch xem: ${time}."`,
+    })),
+  );
+  return `<article class="card" id="${id}-card">${photo(photoName)}<div><b>${amount(price)}</b><span class="soft">${detail}</span>
+  ${booked ? status('done', `Đã đặt: ${booked[0]}, ${booked[1]}`) : ''}${isPicking ? picker : ''}
+  <button class="quiet-button" id="${id}" data-expand="${id}" aria-expanded="${isPicking}">${isPicking ? 'Đóng' : booked ? 'Đổi giờ' : 'Đặt giờ xem căn này'}</button></div></article>`;
 };
 
 /* Asked only after the visit. A wrong tap can always be taken back. */
 export const opinionCard = (state, { question, wish, wishReply, matches }) => {
-  const isSuitable = !state.chosen.has('not-suitable');
   const hasAnswered = ['wants-home', 'needs-time', 'not-suitable'].some((id) => state.chosen.has(id));
   return `<div class="card raised" id="visit"><span class="soft">Đã xem thứ Bảy 02/01</span><h2>${question}</h2>
   ${state.chosen.has('wants-home') ? status('done', wishReply) : hasAnswered ? '' : mainButton('wants-home', wish, 'check', wishReply)}
   ${state.chosen.has('wants-home') ? '' : quietButton(state, 'needs-time', 'Tôi cần nghĩ thêm', 'Đã lưu. Mọi thông tin vẫn ở đây, không ai gọi giục.')}
   ${state.chosen.has('wants-home') ? '' : quietButton(state, 'not-suitable', 'Không hợp, tìm căn khác', 'Có 2 căn hợp hơn ở ngay dưới.')}
   ${hasAnswered ? '<button class="quiet-button" id="undo-opinion" data-undo="wants-home">Bấm nhầm, chọn lại</button>' : ''}</div>
-  ${isSuitable ? '' : `<h3>Căn khác hợp hơn</h3><div class="matches">${matches.map(([photoName, price, detail]) => `<figure class="card">${photo(photoName)}<figcaption><b>${amount(price)}</b><span class="soft">${detail}</span></figcaption></figure>`).join('')}</div>`}`;
+  ${state.chosen.has('not-suitable') ? `<h3>Căn khác hợp hơn</h3><div class="matches">${matches.map((match, index) => matchCard(state, match, index)).join('')}</div>` : ''}`;
+};
+
+const escapeHtml = (text) => text.replace(/[&<>"']/g, (letter) => `&#${letter.charCodeAt(0)};`);
+
+/* A price is written, looked at once more, and only then sent. It can be taken back. */
+export const priceOffer = ({ step, text, millions, hasError }) => {
+  if (step === 'review')
+    return `<p>Gửi cho chủ nhà mức này?</p><p class="offer">${amount(formatMoney(millions))}</p>${mainButton('send-offer', 'Gửi cho chủ nhà', 'check', 'Đã gửi. Câu trả lời sẽ hiện tại đây.')}
+    <button class="quiet-button" id="edit-offer" data-offer="edit">Sửa lại</button>`;
+  if (step === 'sent')
+    return `${status('waiting', 'Đã gửi, chờ chủ nhà trả lời')}<p class="offer">${amount(formatMoney(millions))}</p>
+    <button class="quiet-button" id="withdraw-offer" data-offer="withdraw">Rút lại mức giá này</button>`;
+  return `<form id="offer-form" novalidate><label for="offer-text">Mức cô muốn trả (tỷ)</label>
+  <input id="offer-text" name="offer" inputmode="decimal" autocomplete="off" value="${escapeHtml(text)}" aria-describedby="offer-help" aria-invalid="${hasError}">
+  <p id="offer-help" class="${hasError ? 'problem' : 'soft'}" ${hasError ? 'role="alert"' : ''}>${hasError ? 'Chưa đọc được mức này. Ghi số tỷ, ví dụ 3,45' : 'Ví dụ: 3,45'}</p>
+  <button class="second-button" id="review-offer">Xem lại trước khi gửi</button></form>`;
 };

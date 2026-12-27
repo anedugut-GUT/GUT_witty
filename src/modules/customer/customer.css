@@ -591,23 +591,53 @@ h1 {
 }
 .matches {
   display: grid;
-  grid-template-columns: 1fr 1fr;
   gap: 12px;
 }
-.matches figure {
-  margin: 0;
+.matches article {
   overflow: hidden;
 }
 .matches img {
-  height: 104px;
+  height: 150px;
 }
-.matches figcaption {
-  padding: 10px 12px 13px;
-  line-height: 1.3;
+.matches article > div {
+  padding: 14px 16px 10px;
 }
 .matches b,
 .matches .soft {
   display: block;
+}
+.matches b {
+  font-size: 1.25em;
+}
+.matches .chips {
+  margin-top: 12px;
+}
+#offer-form input {
+  display: block;
+  width: 100%;
+  min-height: 56px;
+  margin: 6px 0;
+  padding: 0 14px;
+  border: 1px solid #8a919e;
+  border-radius: 10px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  font-size: 1.3em;
+  font-weight: 600;
+}
+#offer-form [aria-invalid='true'] {
+  border: 2px solid var(--needed);
+}
+.problem {
+  color: var(--needed);
+  font-weight: 600;
+}
+.offer {
+  margin: 4px 0;
+  font-family: var(--display);
+  font-size: 1.9em;
+  font-weight: 600;
 }
 
 .gallery {
@@ -741,6 +771,8 @@ h1 {
 }
 
 .reply {
+  /* It must not catch a tap meant for the button below it. */
+  pointer-events: none;
   position: absolute;
   z-index: 3;
   left: 14px;
