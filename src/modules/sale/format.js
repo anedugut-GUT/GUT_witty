@@ -34,6 +34,7 @@ var ICONS = {
   arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
   down: '<path d="M6 9l6 6 6-6"/>',
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  circle: '<circle cx="12" cy="12" r="8"/>',
   up: '<path d="M6 15l6-6 6 6"/>',
 };
 

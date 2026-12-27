@@ -971,33 +971,21 @@ textarea {
   line-height: 1.5;
 }
 
-/* The potential tab: a score you can see at a glance */
+/* The potential tab: a level, one thing to do, five ticks */
 .potential-hero {
   padding-bottom: 18px;
 }
-.potential-hero .level {
-  font-size: 13px;
+.potential-hero h1 {
+  margin-top: 4px;
+  font-size: 30px;
 }
-.potential-score {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  margin-top: 6px;
-}
-.potential-score b {
-  font-size: 54px;
-  line-height: 1;
-  font-weight: 800;
-  color: #f3d98e;
-}
-.potential-score span {
-  font-size: 18px;
-  color: #c9d0de;
+.potential-hero p {
+  font-size: 15px;
 }
 .potential-dots {
   display: flex;
   gap: 6px;
-  margin-top: 10px;
+  margin-top: 12px;
 }
 .potential-dots i {
   flex: 1 1 0;
@@ -1008,15 +996,12 @@ textarea {
 .potential-dots i.on {
   background: var(--y);
 }
-.close-deals,
-.sign-list {
-  padding: 14px 16px;
+.close-deals {
+  padding: 14px 16px 6px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
 }
-.close-deals > .row b,
-.sign-list > b {
+.close-deals > .row b {
   font-size: 17px;
 }
 .close-money {
@@ -1033,57 +1018,40 @@ textarea {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 56px;
+  min-height: 52px;
   text-align: left;
   border-top: 1px solid var(--line);
+  margin-top: 8px;
 }
 .close-name {
   flex: 1 1 auto;
   min-width: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
+  font-size: 16px;
 }
 .close-value {
   font-weight: 800;
   white-space: nowrap;
 }
-.sign-row {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 8px 0;
-  border-top: 1px solid var(--line);
-  font-size: 15px;
+.sign-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
 }
-.sign-row span {
-  display: inline-flex;
-  align-items: flex-start;
-  gap: 4px;
-}
-.sign-row.ok span {
-  color: #0f5f58;
-}
-.sign-row b {
-  white-space: nowrap;
-}
-.sign-row small {
-  font-weight: 400;
+.sign-tile {
+  min-height: 64px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: #fff;
+  border: 1px solid var(--line);
   color: var(--mut);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 600;
 }
-.sign-bar {
-  height: 8px;
-  border-radius: 999px;
-  background: #f2f3f5;
-  overflow: hidden;
-}
-.sign-bar i {
-  display: block;
-  height: 100%;
-  border-radius: 999px;
-  background: #e2a33b;
-}
-.sign-row.ok .sign-bar i {
-  background: var(--teal);
+.sign-tile.ok {
+  background: #e6f4f1;
+  border-color: #e6f4f1;
+  color: #0f5f58;
 }
