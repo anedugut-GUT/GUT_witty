@@ -1,7 +1,7 @@
 /* "Nhà của tôi" lends somebody from the book to look as. It opens their page through the same kind of link an agent sends.
    So a press there shows up at the agent, and the other way round. Only while the book holds made-up people:
    once staff has to sign in, nobody is lent any more. */
-import { standInPhoto } from '../../shared/book/stand-in-photos.js';
+import { standInPictures } from '../../shared/book/stand-in-photos.js';
 
 const SAMPLE_AGENT = 'Minh'; // the agent whose screen the role "Sale" opens
 const DEPOSIT_STAGE = 4;
@@ -30,7 +30,8 @@ export function listPeople(book) {
 export function describePerson(book, { id, text, target }) {
   const home = book.findHome(target.homeId);
   const [real] = home.photos ?? [];
-  const { url, credit } = real ? { url: real.smallUrl || real.url, credit: '' } : standInPhoto(home, 0);
+  const [borrowed] = standInPictures(home);
+  const [url, credit] = real ? [real.smallUrl || real.url, ''] : [borrowed.address, borrowed.credit];
   return { id, text, name: home.name, price: book.homePrice(home), picture: url, credit };
 }
 
