@@ -129,6 +129,10 @@ function homeGridCards() {
     o = '<div class="grid-head"><b>' + a.length + ' căn</b>' + (isFiltered ? '<button data-grid-clear>Xóa lọc</button>' : '') + '</div>';
   if (!a.length) return o + '<div class="grid-empty">Không có căn nào khớp.<br>Thử bỏ bớt bộ lọc.</div>';
   var limit = 6;
+  var hasStandIn = a.some(function (x) {
+    return !(x.photos && x.photos[0] && x.photos[0].url);
+  });
+  if (hasStandIn) o += '<div class="grid-meta" style="margin:-6px 0 8px">Ảnh nhà lấy từ internet, giả định</div>';
   o +=
     '<div class="grid-cards">' +
     a

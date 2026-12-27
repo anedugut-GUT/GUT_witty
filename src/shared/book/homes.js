@@ -1,7 +1,7 @@
 import { TODAY } from './clock.js';
 import { formatMoney } from './commission.js';
 import { lineOf, stageOf } from './customers.js';
-import { PIN_ICON, PICTURE_NAMES, homePicture } from './home-pictures.js';
+import { PIN_ICON, PICTURE_NAMES, homePicture, photoCredit } from './home-pictures.js';
 import { HOMES, CUSTOMERS } from './records.js';
 import { REQUIRED_HOME_FIELDS, homeStepName } from './steps.js';
 
@@ -95,11 +95,9 @@ function photoGallery(x) {
       })
       .join('') +
     '</div>' +
-    (x.photos.some(function (h) {
-      return !h.url;
-    })
-      ? '<div style="font-size:12px;color:var(--sub,#5E6573);margin-top:4px">Ảnh minh họa, không phải nhà thật</div>'
-      : '') +
+    '<div data-photo-credit style="font-size:12px;color:var(--sub,#5E6573);margin-top:4px">' +
+    photoCredit(x, 0) +
+    '</div>' +
     '<div style="display:flex;gap:4px;background:var(--card,#fff);border:1px solid var(--line,#E1E4EA);border-radius:14px;padding:10px 6px;margin-top:10px">' +
     homeSummary(x) +
     '</div></div>'

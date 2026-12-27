@@ -52,7 +52,7 @@ function homeFormSheet() {
       .map(function (h, i) {
         return (
           '<span style="width:56px;height:56px;border-radius:10px;overflow:hidden">' +
-          book.homePicture({ id: 'new', floors: form.floors, photos: form.photos }, i) +
+          book.homePicture({ id: 'new', line: form.line, rooms: form.rooms, photos: form.photos }, i) +
           '</span>'
         );
       })
@@ -60,7 +60,7 @@ function homeFormSheet() {
     '<label class="btn w" style="width:auto;padding:0 14px;min-height:48px;display:flex;align-items:center;gap:6px;cursor:pointer;position:relative">' +
     icon('camera', 18) +
     'Chụp hoặc chọn ảnh<input id="photo-input" type="file" accept="image/*" multiple style="position:absolute;inset:0;opacity:0"></label>' +
-    // Drawings are for trying things out. In the shared book only real photos count.
+    // Photos from the internet are for trying things out. In the shared book only real photos count.
     (isConnected()
       ? ''
       : '<button data-act="samplePhotos" style="min-height:48px;font-size:14px;font-weight:600;color:#6B5110;text-decoration:underline">Thêm ảnh mẫu</button>') +
