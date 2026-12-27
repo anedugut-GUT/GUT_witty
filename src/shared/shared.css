@@ -294,3 +294,7 @@
   align-self: flex-start;
   padding: 0 14px;
 }
+.demo-rule {
+  color: #774400;
+  font-weight: 700;
+}

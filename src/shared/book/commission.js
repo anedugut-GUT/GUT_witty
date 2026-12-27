@@ -65,7 +65,7 @@ function commissionNote() {
   return open.length ? 'Công ty chưa chốt mức ' + open.map(commissionText).join(', ') : 'Mức do chủ công ty chốt';
 }
 
-/* The agent who cares for the customer when the home is sold takes the whole share of the agents (rule of the company owner, 27/12).
+/* The agent who cares for the customer when the home is sold takes the whole share of the agents (the team's choice for the demo, 27/12, waiting for the company owner).
    An agent who left or handed the customer over gets nothing. A split written at signing stays as it was. */
 function commissionSplit(c) {
   if (c.finalSplit) return c.finalSplit;
