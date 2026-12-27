@@ -488,6 +488,9 @@ h1 {
   background: #e8f5ed;
   color: var(--done);
 }
+.main-button + .chips {
+  margin-top: 12px;
+}
 .picker-title {
   margin: 14px 0 8px;
   font-weight: 600;
@@ -618,6 +621,17 @@ h1 {
   font-style: normal;
   font-size: 16px;
   font-weight: 600;
+}
+#journey li b,
+#journey li .soft {
+  display: block;
+  line-height: 1.35;
+}
+#journey li .soft {
+  font-weight: 400;
+}
+#journey li b {
+  color: inherit;
 }
 #journey li.current {
   color: var(--ink);
