@@ -304,7 +304,7 @@ html {
   white-space: nowrap;
 }
 .grid-price {
-  font-size: clamp(12px, 11.5cqi, 18px);
+  font-size: clamp(11px, 10.5cqi, 18px);
 }
 [data-photo] {
   align-self: flex-start;
