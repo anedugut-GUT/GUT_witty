@@ -106,7 +106,7 @@ export function createFrame(app, state, describe, afterDrawing = () => {}) {
     app.insertAdjacentHTML(
       'beforeend',
       `<div class="guide" role="dialog" aria-modal="true" aria-label="${title}"><div class="spotlight"></div>
-    <div class="bubble ${isBubbleBelow ? 'below' : 'above'}"><div class="message"><i>${icon(iconName, 38)}</i><div><small>Bước ${guideStep} trên ${guideSteps.length}</small><b>${title}</b><p class="soft">${text}</p></div></div>
+    <div class="bubble ${isBubbleBelow ? 'below' : 'above'}"><div class="message"><div class="where"><i>${icon(iconName, 34)}</i><small aria-label="Bước ${guideStep} trên ${guideSteps.length}">${guideStep} / ${guideSteps.length}</small></div><div><b>${title}</b><p class="soft">${text}</p></div></div>
     <div class="buttons"><button class="second-button" id="guide-skip" data-guide="close" ${isLast ? 'hidden' : ''}>Bỏ qua</button>
     <button class="main-button" id="guide-next" data-guide="next">${isLast ? 'Tôi hiểu rồi' : 'Tiếp'}</button></div></div></div>`,
     );

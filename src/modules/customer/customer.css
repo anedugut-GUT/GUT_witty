@@ -1171,9 +1171,14 @@ h1 {
 }
 
 /* ---- The hello of the guide ---- */
-.guide .message small {
+.guide .where i {
+  height: 48px;
+}
+.guide .where small {
+  display: block;
   color: var(--soft-ink);
   font-size: 16px;
+  text-align: center;
 }
 .guide .message b {
   display: block;
