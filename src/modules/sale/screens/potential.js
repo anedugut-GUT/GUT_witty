@@ -1,47 +1,92 @@
-import { escapeHtml } from '../format.js';
-import { book, CUSTOMERS, CURRENT_AGENT, nextTask } from '../state.js';
-import { potentialCard } from '../../../shared/widgets/potential.js';
+import { avatar, escapeHtml, icon, ring } from '../format.js';
+import { book, CUSTOMERS, CURRENT_AGENT, stageOf } from '../state.js';
 
-/* My potential score */
+/* Customers who are close to a deal: they went to see a home, or put down money. Those with money down come first. */
+function closeToDeal() {
+  return CUSTOMERS.filter(function (c) {
+    return c.carer === CURRENT_AGENT && stageOf(c) >= 3 && stageOf(c) < 5;
+  }).sort(function (a, b) {
+    return stageOf(b) - stageOf(a) || book.commissionOf(b, CURRENT_AGENT) - book.commissionOf(a, CURRENT_AGENT);
+  });
+}
+
+/* Each sign in a few words, so it reads at a glance. Same order as the book's five signs. */
+var SHORT_SIGNS = [
+  ['clock', 'Gọi khách mới nhanh'],
+  ['calendar', 'Gọi lại đúng hẹn'],
+  ['ask', 'Hỏi đủ 2 câu'],
+  ['home', 'Dẫn khách đi xem'],
+  ['key', 'Có khách cọc'],
+];
+
+/* My potential: one thing to do, the customers close to a deal, and five ticks. No percentages, no explanations. */
 function potentialScreen() {
-  var d = book.potentialScore(CURRENT_AGENT),
-    missing = book.potentialSigns(CURRENT_AGENT).filter(function (x) {
+  var score = book.potentialScore(CURRENT_AGENT),
+    level = book.levelOf(CURRENT_AGENT),
+    signs = book.potentialSigns(CURRENT_AGENT),
+    missing = signs.filter(function (x) {
       return !x.ok;
     })[0],
-    // A customer who put down money and waits for a call matters more than any score, so it comes before the praise.
-    waiting = CUSTOMERS.filter(function (c) {
-      return c.carer === CURRENT_AGENT && nextTask(c).afterDeposit;
-    });
-  return (
-    '<div class="hero" style="padding-bottom:18px"><h1>' +
-    (waiting.length
-      ? waiting.length + ' khách đã cọc đang chờ bạn gọi'
-      : d === 5
-        ? 'Bạn đạt đủ 5 dấu hiệu!'
-        : 'Còn ' + (5 - d) + ' dấu hiệu nữa là đủ 5') +
+    close = closeToDeal(),
+    money = close.reduce(function (sum, c) {
+      return sum + (c.price ? book.commissionOf(c, CURRENT_AGENT) : 0);
+    }, 0);
+  var o =
+    '<div class="hero potential-hero"><div class="who">Tiềm năng của bạn</div><div class="potential-top">' +
+    ring(score, 5, score + ' trên 5 việc đã đạt') +
+    '<div><h1>' +
+    level.text +
     '</h1><p>' +
-    (waiting.length ? 'Bạn đạt ' + d + ' trên 5 dấu hiệu. ' : '') +
-    'Chủ công ty cũng xem đúng bảng này.</p></div>' +
-    waiting
-      .map(function (c) {
+    (score === 5 ? 'Đủ cả 5 việc!' : 'Còn ' + (5 - score) + ' việc nữa là đủ') +
+    '</p></div></div></div>';
+  if (missing)
+    o +=
+      '<div class="advice next-step"><span class="next-icon">' +
+      icon(SHORT_SIGNS[signs.indexOf(missing)][0], 26) +
+      '</span><span class="t">Làm việc này để đạt ' +
+      (score + 1) +
+      '/5</span><span class="m">' +
+      missing.tip +
+      '</span><button class="btn y" data-tab="customers">Đi gọi khách</button></div>';
+  if (close.length)
+    o +=
+      '<div class="card close-deals"><div class="row" style="justify-content:space-between"><b>Sắp chốt</b>' +
+      (money && close.length > 1 ? '<span class="close-money">' + icon('coin', 18) + book.formatMoney(money) + '</span>' : '') +
+      '</div>' +
+      close
+        .map(function (c) {
+          return (
+            '<button class="close-row" data-open="' +
+            c.id +
+            '">' +
+            avatar(c.name, stageOf(c) >= 4 ? 'hot' : 'warm') +
+            '<b class="close-name">' +
+            escapeHtml(c.name) +
+            '</b>' +
+            (c.price ? '<span class="close-value">' + book.formatMoney(book.commissionOf(c, CURRENT_AGENT)) + '</span>' : '') +
+            icon('arrow', 18) +
+            '</button>'
+          );
+        })
+        .join('') +
+      '</div>';
+  o +=
+    '<b class="sign-title">5 việc của sale giỏi</b><div class="sign-grid">' +
+    signs
+      .map(function (sign, i) {
         return (
-          '<button class="advice" data-open="' +
-          c.id +
-          '" style="text-align:left;width:100%"><span class="t">Gọi trước</span><span class="m">' +
-          escapeHtml(c.name) +
-          ': ' +
-          escapeHtml(nextTask(c).text.replace(/^Gọi ngay: /, '')) +
-          '</span></button>'
+          '<div class="sign-tile' +
+          (sign.ok ? ' ok' : '') +
+          '"><span class="sign-icon">' +
+          icon((SHORT_SIGNS[i] || ['star'])[0], 26) +
+          (sign.ok ? '<i>' + icon('check', 14) + '</i>' : '') +
+          '</span><span>' +
+          (SHORT_SIGNS[i] ? SHORT_SIGNS[i][1] : sign.text) +
+          '</span></div>'
         );
       })
       .join('') +
-    (missing
-      ? '<div class="advice"><span class="t">Làm điều này trước</span><span class="m">' +
-        missing.tip +
-        '</span><button class="btn y" data-tab="customers">Mở danh sách khách</button></div>'
-      : '') +
-    potentialCard(CURRENT_AGENT, true) +
-    '<div class="card" style="padding:14px 16px;font-size:15px;line-height:1.5"><b style="font-size:16px">Khi nào biết khách sắp chốt?</b><br>Khách có đủ 4 dấu hiệu: nói được khi nào cần nhà, biết ngân sách, đã đi xem, đã đặt cọc. Mở từng khách để xem đã có mấy dấu hiệu.</div>'
-  );
+    '</div>';
+  return o;
 }
 export { potentialScreen };

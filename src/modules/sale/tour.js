@@ -4,18 +4,11 @@ import { screenEl } from './state.js';
 var tour = { step: -1 };
 
 var STEPS = [
-  { selector: '#today', title: 'Hôm nay gọi ai', text: 'Nhìn ở đây trước.' },
-  { selector: '#today [data-open]', title: 'Bấm tên khách', text: 'Bấm thử khách đầu tiên.', tap: 1 },
-  { selector: '#next-task', title: 'Việc tiếp theo', text: 'Sổ nhắc bạn làm gì.' },
-  { selector: '#journey', title: 'Lịch sử chăm khách', text: 'Mỗi lần gọi là 1 dòng.' },
-  { selector: '#next-task [data-act=log]', title: 'Gọi xong, bấm "Ghi lại"', text: 'Hoặc nút vàng tròn ở dưới.', tap: 1 },
-  { selector: '[data-act=mic]', title: 'Nói, khỏi gõ', text: 'Sổ tự ghi thành chữ.', tap: 1 },
-  { selector: '#moods', title: 'Khách vui hay lo?', text: 'Bấm 1 gương mặt.', tap: 1 },
-  { selector: '[data-act=save]', title: 'Bấm "Lưu vào sổ"', text: 'Xong. Sổ ghi tên bạn.', tap: 1 },
-  { selector: '#next-task', title: 'Sổ đã cập nhật', text: 'Việc tiếp theo đã đổi.' },
-  { selector: '[data-tab=homes]', title: 'Bấm "Căn nhà"', text: 'Căn bạn đã đi xem.', tap: 1 },
-  { selector: '#add-home', title: 'Đi xem nhà, ghi ngay', text: 'Hình, hướng, phòng, toilet, vị trí.' },
-  { selector: '[data-act=log].plus', title: 'Xong rồi!', text: 'Nhớ: gọi xong, bấm nút vàng.', end: 1 },
+  { selector: '#call-now, .customer-row', title: 'Gọi ai trước', text: 'Sổ xếp sẵn khách cần nhất lên đầu.' },
+  { selector: '#call-now [data-dial], .customer-row [data-dial]', title: 'Bấm "Gọi"', text: 'Sổ hiện số để bạn gọi.', tap: 1 },
+  { selector: '.scr [data-act=log]', title: 'Gọi xong, bấm "Ghi lại"', text: 'Hoặc nút vàng tròn ở dưới.', tap: 1 },
+  { selector: '[data-act=mic]', title: 'Nói, khỏi gõ', text: 'Bấm micro, nói câu khách nói.' },
+  { selector: '[data-act=save]', title: 'Bấm "Lưu vào sổ"', text: 'Xong. Thanh hôm nay tăng lên.', end: 1 },
 ];
 
 var tourLayer = document.getElementById('tour'),
