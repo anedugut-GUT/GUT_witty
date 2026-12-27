@@ -11,7 +11,7 @@ var CUSTOMERS = [
     from: 'Zalo',
     carer: 'Minh',
     story: 'Sắp cưới, muốn có nhà trước Tết. Vợ chưa đi xem.',
-    when: '3 tháng',
+    when: 'Trước Tết',
     loan: '70%',
     hist: [
       { date: sampleDate(12, 12), who: 'Minh', channel: 'Gọi', said: 'Anh cưới tháng 2, cần nhà trước Tết.', mood: 3, signals: [] },
@@ -19,12 +19,11 @@ var CUSTOMERS = [
       {
         date: sampleDate(18, 12),
         who: 'Minh',
-        channel: 'Gặp',
+        channel: 'Zalo',
         said: 'Hình đẹp nhưng không biết nhà thật trông thế nào.',
         mood: 1,
-        signals: ['appointment', 'viewed'],
+        signals: ['appointment'],
         guess: 'Khách sẽ chê giá',
-        ces: 3,
       },
     ],
   },
@@ -173,7 +172,7 @@ var CUSTOMERS = [
         said: '',
         mood: 0,
         signals: [],
-        note: 'Tú nghỉ. Chủ công ty giao cho Minh. Hoa hồng chia 50/50.',
+        note: 'Tú nghỉ. Chủ công ty giao cho Minh. Minh bán được thì nhận hết phần của sale.',
       },
       { date: sampleDate(8, 12), who: 'Minh', channel: 'Gặp', said: 'Anh chọn căn này.', mood: 3, signals: ['deposit'] },
       { date: sampleDate(16, 12), who: 'Minh', channel: 'Gặp', said: 'Ký rồi, cảm ơn em.', mood: 3, signals: ['signed'] },
@@ -209,7 +208,7 @@ var CUSTOMERS = [
     carer: 'Minh',
     story: 'Cần thuê căn nhỏ. Bận ngày thường.',
     when: '',
-    loan: '',
+    loan: '7 triệu một tháng',
     hist: [
       {
         date: sampleDate(4, 12),
@@ -281,7 +280,7 @@ STAFF.forEach(function (p) {
   STAFF_BY_NAME[x[0]].leftReason = x[2];
 });
 
-/* Commission by business line. INVENTED: the owner has not confirmed it. Split 50/50 when the agent changes. */
+/* Commission by business line. INVENTED: the owner has not confirmed it. The agent who sells takes the whole share of the agents. */
 var COMMISSION_RATES = { MB: 1.5, CT: 1, HS: 20 },
   COMMISSION_CONFIRMED = {},
   COMMISSION_UNITS = { MB: '% giá bán', CT: ' tháng tiền thuê', HS: '% tiền khách ở' };

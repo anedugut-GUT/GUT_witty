@@ -15,10 +15,15 @@ function hasSignal(c, s) {
   });
 }
 
+/* A call the customer did not pick up is work done, but nobody talked. It never counts as getting in touch. */
+function isReached(h) {
+  return h.channel !== 'Tự động' && h.channel !== 'Bàn giao' && !h.miss;
+}
+
 function stageOf(c) {
   var st = 0;
   c.hist.forEach(function (h) {
-    if (h.channel !== 'Tự động' && h.channel !== 'Bàn giao') st = Math.max(st, 1);
+    if (isReached(h)) st = Math.max(st, 1);
     h.signals.forEach(function (s) {
       if (SIGNAL_STAGE[s] != null) st = Math.max(st, SIGNAL_STAGE[s]);
     });
@@ -29,7 +34,7 @@ function stageOf(c) {
 function lastContact(c) {
   var l = null;
   c.hist.forEach(function (h) {
-    if (h.channel !== 'Tự động' && h.channel !== 'Bàn giao') l = h.date;
+    if (isReached(h)) l = h.date;
   });
   return l;
 }
@@ -37,7 +42,8 @@ function lastContact(c) {
 function warmth(c) {
   var st = stageOf(c),
     isHomestay = c.line === 'HS';
-  if (st >= 5) return [isHomestay ? 'Đã ký' : c.line === 'CT' ? 'Đã thuê' : 'Đã mua', 'done'];
+  if (st >= 6) return [isHomestay ? 'Đã nhận quản lý' : 'Đã nhận nhà', 'done'];
+  if (st === 5) return [isHomestay ? 'Đã ký' : c.line === 'CT' ? 'Đã ký hợp đồng' : 'Đã ký công chứng', 'done'];
   if (st === 4) return [isHomestay ? 'Đã đồng ý' : 'Đã cọc', 'hot'];
   var last = lastContact(c);
   if (!last) return ['Chưa gọi', 'cold'];
@@ -83,15 +89,13 @@ function blockerOf(c) {
 }
 
 function contactCount(c) {
-  return c.hist.filter(function (h) {
-    return h.channel !== 'Tự động' && h.channel !== 'Bàn giao';
-  }).length;
+  return c.hist.filter(isReached).length;
 }
 
 /* True when a person of the company got in touch after the last press on the link. */
 function hasContactAfterPress(c) {
   const lastPress = c.hist.findLastIndex((h) => /^(Khách|Chủ nhà) tự bấm: /.test(h.note || ''));
-  return c.hist.slice(lastPress + 1).some((h) => h.channel !== 'Tự động' && h.channel !== 'Bàn giao');
+  return c.hist.slice(lastPress + 1).some(isReached);
 }
 
 /* What the customer or the home owner did on their own link, when it needs an answer. A call that is already promised comes first. */
@@ -133,6 +137,13 @@ function nextTask(c) {
     var h = daysBetween(c.hist[0].date, TODAY) * 24;
     return { text: 'Gọi lần đầu ngay', why: h >= 24 ? 'Đã ' + h + ' giờ chưa ai gọi' : 'Gọi trong 24 giờ', urgent: h >= 24 };
   }
+  if (st === 4 && quietDays(c) > callbackLimit(c))
+    return {
+      text: 'Gọi ngay: ' + (c.line === 'HS' ? 'chủ nhà đã đồng ý' : 'khách đã cọc') + ', ' + quietDays(c) + ' ngày chưa gọi',
+      why: 'Quá ' + (quietDays(c) - callbackLimit(c)) + ' ngày so với hẹn gọi lại',
+      urgent: true,
+      afterDeposit: true,
+    };
   var pressed = st < 4 && taskAfterPress(c);
   if (pressed) return pressed;
   if (c.line === 'HS' && st === 6) return { text: 'Hỏi thăm chủ nhà', why: 'Công ty đang quản lý nhà' };
@@ -177,9 +188,11 @@ function nextTask(c) {
   return { text: 'Hẹn xem lần hai', why: 'Sau lần xem đầu' };
 }
 
+/* Smaller comes first. A customer who already put down money and waits for a call is never below anyone else. */
 function priority(c) {
   var n = nextTask(c),
     warmthLevel = warmth(c)[1];
+  if (n.afterDeposit) return -10 - quietDays(c) / 100;
   return (n.urgent ? 0 : 10) + (warmthLevel === 'hot' ? 0 : warmthLevel === 'warm' ? 3 : warmthLevel === 'done' ? 20 : 6);
 }
 
@@ -383,7 +396,7 @@ function handOver(c, to) {
     said: '',
     mood: 0,
     signals: [],
-    note: from + ' giao lại cho ' + to + '. Lịch sử giữ nguyên. Khi ký, hoa hồng chia 50/50.',
+    note: from + ' giao lại cho ' + to + '. Lịch sử giữ nguyên. Ai bán được thì nhận hết phần của sale.',
   });
 }
 

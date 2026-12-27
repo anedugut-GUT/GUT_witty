@@ -8,6 +8,11 @@ import {
   commissionText,
   commissionList,
   formatMoney,
+  lockedRate,
+  lockRate,
+  lockSignedRates,
+  MONEY_STEPS,
+  moneyStepOf,
 } from './commission.js';
 import {
   CALLBACK_DAYS,
@@ -173,6 +178,11 @@ export const sharedBook = {
   commissionList: commissionList,
   handOver: handOver,
   formatMoney: formatMoney,
+  lockedRate: lockedRate,
+  lockRate: lockRate,
+  lockSignedRates: lockSignedRates,
+  MONEY_STEPS: MONEY_STEPS,
+  moneyStepOf: moneyStepOf,
   potentialSigns: potentialSigns,
   potentialScore: potentialScore,
   LEVELS: LEVELS,

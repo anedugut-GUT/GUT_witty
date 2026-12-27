@@ -30,7 +30,7 @@ export function homeVisitCard(home) {
   const times = visits.comingTimesOf(home);
   const missing = visits.openPapers(home).map(({ name, isProblem }) => name + (isProblem ? ' (đang vướng)' : ''));
   return `<div id="home-visit" class="card visit-card"><h2>Khách đang thấy gì ở căn này</h2>
-  ${line('Giờ xem còn mở', times.length ? `${times.length} giờ, gần nhất ${visits.formatMoment(times[0])}` : '', 'Chưa mở giờ nào')}
+  ${line('Giờ xem còn mở', times.length ? `${times.length} giờ, gần nhất ${visits.formatMoment(times[0])}` : '', home.viewingHours ? `Chủ nhà hay rảnh ${home.viewingHours.toLowerCase()}, chưa mở giờ cụ thể` : 'Chưa mở giờ nào')}
   ${line('Chỗ gặp', home.meetingPlace, UNKNOWN)}
   ${
     home.line === 'CT'

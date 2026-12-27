@@ -20,6 +20,7 @@ import {
   stageOf,
   blockerOf,
 } from '../state.js';
+import { ESTIMATE, moneySteps } from './commission.js';
 import { customerVisitCard, ownPressesCard } from './visits.js';
 import { inbox } from '../../../shared/frame.js';
 import { houseDrawing } from '../../../shared/widgets/house.js';
@@ -217,7 +218,9 @@ function customerListScreen() {
       icon('lock', 18) +
       ' Khách của bạn khác được giữ kín</b><div class="sub" style="margin-top:4px">Bạn chỉ xem được khách của mình.</div>' +
       Object.keys(countByAgent)
-        .slice(0, 8)
+        .sort(function (a, b) {
+          return countByAgent[b] - countByAgent[a];
+        })
         .map(function (n) {
           return (
             '<div class="row" style="justify-content:space-between;padding:8px 0;border-top:1px solid var(--line);margin-top:8px"><span>' +
@@ -249,6 +252,31 @@ function customerScreen() {
     st = stageOf(c),
     h = warmth(c),
     n = nextTask(c);
+  var messageFirst = /^Nhắn/.test(n.text),
+    chatIcon =
+      '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>';
+  /* Calling is the main work of an agent, so the buttons sit right under the name. The one the next task asks for is yellow. */
+  var contactButtons =
+    c.carer !== CURRENT_AGENT
+      ? '<div style="font-size:14px;line-height:1.5">' +
+        escapeHtml(c.carer) +
+        ' đang giữ khách này nên bạn không gọi trực tiếp, để hai người không gọi trùng.</div>' +
+        (c.requested
+          ? '<div class="done-note">Đã báo chủ công ty</div>'
+          : '<button class="btn y" data-act="requestCustomer">Xin nhận khách này</button>')
+      : book.wantsNoContact(c)
+        ? '<div class="visit-card"><b>Khách xin đừng gọi và nhắn</b><p>Khách vẫn tự xem và tự bấm trên màn của họ. Muốn nói chuyện lại thì chờ khách mở liên hệ.</p></div><button class="btn w" data-act="log">Ghi lại</button>'
+        : '<div class="row contact-row"><button class="btn ' +
+          (messageFirst ? 'w' : 'y') +
+          '" data-act="call">' +
+          icon('phone', 18) +
+          'Gọi</button><button class="btn ' +
+          (messageFirst ? 'y' : 'w') +
+          '" data-act="chat">' +
+          chatIcon +
+          'Nhắn</button></div><button class="btn w" data-act="log">' +
+          icon('plus', 18) +
+          'Ghi lại lần chăm</button>';
   var o =
     '<div class="row"><button data-act="back" aria-label="Quay lại" style="width:44px;height:44px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center">' +
     icon('back') +
@@ -280,7 +308,9 @@ function customerScreen() {
     (c.price ? ' · ' + book.formatPrice(c) : '') +
     ' · khách đến từ ' +
     escapeHtml(c.from) +
-    '</div><div class="sub">' +
+    '</div>' +
+    contactButtons +
+    '<div class="sub">' +
     icon('lock', 14) +
     ' Số khách: <b>' +
     (state.shownPhone === c.id ? escapeHtml(c.phone) : book.maskPhone(c.phone)) +
@@ -302,7 +332,7 @@ function customerScreen() {
         d.getDate() +
         '/' +
         (d.getMonth() + 1) +
-        '</b><br>Ghi trước = giữ công khi tính hoa hồng.</div>'
+        '</b><br>Ghi trước thì giữ khách. Hoa hồng thuộc sale đang chăm khi bán được.</div>'
       );
     })() +
     '</div>';
@@ -329,22 +359,7 @@ function customerScreen() {
     escapeHtml(n.text) +
     '</div><div class="sub">' +
     escapeHtml(n.why) +
-    '</div>' +
-    (c.carer !== CURRENT_AGENT
-      ? '<div style="font-size:14px;line-height:1.5">' +
-        escapeHtml(c.carer) +
-        ' đang giữ khách này nên bạn không gọi trực tiếp, để hai người không gọi trùng.</div>' +
-        (c.requested
-          ? '<div class="done-note">Đã báo chủ công ty</div>'
-          : '<button class="btn y" data-act="requestCustomer">Xin nhận khách này</button>') +
-        '</div>'
-      : book.wantsNoContact(c)
-        ? '<div class="visit-card"><b>Khách xin đừng gọi và nhắn</b><p>Khách vẫn tự xem và tự bấm trên màn của họ. Muốn nói chuyện lại thì chờ khách mở liên hệ.</p></div><button class="btn w" data-act="log">Ghi lại</button></div>'
-        : '<div class="row"><button class="btn y" data-act="call">' +
-          icon('phone', 18) +
-          'Gọi</button><button class="btn w" data-act="log">' +
-          icon('plus', 18) +
-          'Ghi lại</button></div><button class="btn w" data-act="chat"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>Nhắn khách</button></div>');
+    '</div></div>';
   var blocker = blockerOf(c);
   if (blocker)
     o +=
@@ -401,7 +416,7 @@ function customerScreen() {
     cn = Object.keys(split);
   if (c.price)
     o +=
-      '<div class="score-card"><b>Hoa hồng căn này' +
+      '<div class="score-card"><b>Hoa hồng tạm tính' +
       (st < 5 ? ' nếu khách ký' : '') +
       '</b>' +
       cn
@@ -413,11 +428,16 @@ function customerScreen() {
             Math.round(split[n] * 100) +
             '%</div><div class="v"><b>' +
             book.formatMoney(book.commissionOf(c, n)) +
-            '</b></div></div>'
+            '</b><br>' +
+            ESTIMATE +
+            '</div></div>'
           );
         })
         .join('') +
-      (cn.length > 1 ? '<p>Khách đã chuyển người nên chia đôi.</p>' : '') +
+      (st >= 4 ? moneySteps(c) : '') +
+      ((c.previousAgents || []).length
+        ? '<p>Khách đã qua tay sale khác. Sale đang chăm khi bán được nhà nhận hết phần của sale.</p>'
+        : '') +
       '</div>';
   /* everything that happened, by stage */
   var moods = c.hist.filter(function (x) {

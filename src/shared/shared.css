@@ -252,3 +252,45 @@
   color: #5e6573;
   font-size: 14px;
 }
+
+/* The owner says yes before a commission rate changes. */
+.rate-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 12px 14px;
+  border: 2px solid #c9a54a;
+  border-radius: 14px;
+  background: #fff7e0;
+  color: #1b2a4e;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.rate-confirm .warn {
+  color: #b42318;
+  font-weight: 700;
+}
+.rate-buttons {
+  display: flex;
+  gap: 8px;
+}
+.rate-yes,
+.rate-no {
+  flex: 1;
+  min-height: 46px;
+  border-radius: 14px;
+  border: 1px solid #e1e4ea;
+  background: #fff;
+  color: #1b2a4e;
+  font: inherit;
+  font-weight: 700;
+}
+.rate-yes {
+  background: #c9a54a;
+  border-color: #c9a54a;
+}
+.unit-check .rate-no {
+  align-self: flex-start;
+  padding: 0 14px;
+}

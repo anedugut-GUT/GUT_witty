@@ -102,7 +102,8 @@ function render() {
   var newSheet = sheetLayer.querySelector('.sheet');
   if (newSheet && sheetKey === render.sheetKey) newSheet.scrollTop = sheetScroll;
   render.sheetKey = sheetKey;
-  if (screenKey === render.screenKey) screenEl.scrollTop = screenScroll;
+  // Another tab or another customer always opens at the top, so the first thing seen is that screen's own headline.
+  screenEl.scrollTop = screenKey === render.screenKey ? screenScroll : 0;
   render.screenKey = screenKey;
   placeTour();
 }

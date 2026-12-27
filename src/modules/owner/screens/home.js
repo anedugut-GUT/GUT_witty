@@ -54,7 +54,7 @@ const findOwnerTasks = () => {
 };
 
 const decisionButtons = (task) =>
-  `<button class="go" data-ok="${task.request}">Đồng ý</button><button class="go ghost" data-no="${task.request}">Giữ nguyên</button><p class="lb">Đồng ý: hoa hồng chia 50/50</p>`;
+  `<button class="go" data-ok="${task.request}">Đồng ý</button><button class="go ghost" data-no="${task.request}">Giữ nguyên</button><p class="lb">Đồng ý: sale nhận khách bán được thì nhận hết phần của sale</p>`;
 
 /* A customer who paid a deposit and waits: the red part opens the customer, the green one acts at once. */
 const lateDepositCard = (customer) =>

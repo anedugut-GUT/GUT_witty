@@ -1,5 +1,5 @@
 import { escapeHtml, moodFace, icon, channelIcon } from '../format.js';
-import { book, CUSTOMERS, CURRENT_AGENT, MOODS, state, stageOf } from '../state.js';
+import { book, CUSTOMERS, CURRENT_AGENT, MOODS, nextTask, state, stageOf } from '../state.js';
 import { isListening } from '../voice.js';
 import { FAIL_ICON, PASS_ICON } from '../../../shared/widgets/potential.js';
 
@@ -61,10 +61,8 @@ function careLogSheet() {
   var o = '<div class="sheet-bg" data-act="closebg"><div class="sheet" role="dialog" aria-label="Ghi lần chăm"><div class="grab"></div>';
   o +=
     '<div class="row" style="justify-content:space-between"><b style="font-size:18px">Ghi lần chăm</b><button data-act="close" style="min-height:44px;padding:0 6px;font-weight:600;color:#5E6573">Huỷ</button></div>';
-  o +=
-    '<div class="card" style="padding:10px 14px;border:2px solid #C9A54A"><span class="sub">Đang ghi cho</span><b style="display:block;font-size:18px">' +
-    escapeHtml(c.name) +
-    '</b></div><div class="lbl">Đổi khách khác?</div><div class="pills">' +
+  var picker =
+    '<div class="pills">' +
     CUSTOMERS.filter(function (x) {
       return x.carer === CURRENT_AGENT;
     })
@@ -73,6 +71,12 @@ function careLogSheet() {
       })
       .join('') +
     '</div>';
+  if (!c) return o + '<div class="lbl">Ghi cho khách nào?</div>' + picker + '</div></div>';
+  o +=
+    '<div class="card" style="padding:10px 14px;border:2px solid #C9A54A"><span class="sub">Đang ghi cho</span><b style="display:block;font-size:18px">' +
+    escapeHtml(c.name) +
+    '</b></div>' +
+    (draft.showMore ? '<div class="lbl">Đổi khách khác?</div>' + picker : '');
   o +=
     '<div class="lbl">Liên lạc qua</div><div class="seg">' +
     ['Gọi', 'Zalo', 'Gặp']
@@ -100,22 +104,23 @@ function careLogSheet() {
     '</button>';
   o +=
     '<label class="lbl" for="callback-input">Hẹn gọi lại: chọn ngày và giờ' +
-    (draft.miss ? '' : ' (nếu có)') +
+    (draft.miss ? ' (bắt buộc)' : ' (nếu có)') +
     '</label><input id="callback-input" type="datetime-local" class="inp" value="' +
     escapeHtml(draft.callbackAt || '') +
     '" style="height:48px">';
   if (draft.miss) {
     o +=
-      '<div class="sub" style="text-align:center">Sổ ghi: gọi, khách không nghe máy. Tới giờ hẹn, sổ nhắc bạn.</div><button class="btn y" data-act="save">Lưu vào sổ</button></div></div>';
+      '<div class="sub" style="text-align:center">Sổ ghi: gọi, khách không nghe máy. Khách vẫn tính là chưa gọi được. Tới giờ hẹn, sổ nhắc bạn.</div><button class="btn y" data-act="save">Lưu vào sổ</button></div></div>';
     return o;
   }
-  o += draft.showGuess
+  var more = '';
+  more += draft.showGuess
     ? '<div class="lbl">Bạn đoán khách sẽ nói gì?</div><input id="guess" placeholder="Ví dụ: Khách sẽ chê giá" style="height:44px;border-radius:12px;border:1px solid var(--line);padding:0 12px;background:#fff" value="' +
       escapeHtml(draft.guess) +
       '">'
     : '<button data-act="guess" style="align-self:flex-start;padding:0;min-height:44px;font-size:14px;text-align:left;font-weight:700;color:#8A6D1F">Đoán trước khách sẽ nói gì (không bắt buộc)</button>';
   o +=
-    '<div class="row" style="justify-content:space-between"><div class="lbl">Khách nói gì?</div><button data-act="mic" aria-pressed="' +
+    '<div class="row" style="justify-content:space-between"><div class="lbl">Một câu khách nói</div><button data-act="mic" aria-pressed="' +
     isListening() +
     '" class="' +
     (isListening() ? 'listening' : '') +
@@ -124,7 +129,7 @@ function careLogSheet() {
     '</span></button></div><div class="lb">Khi nói, Google hoặc Apple đổi giọng ra chữ. Đừng đọc tên và số điện thoại khách.</div><textarea id="said" placeholder="Ghi đúng câu khách nói. Ví dụ: Vợ anh muốn xem căn thật trước">' +
     escapeHtml(draft.said) +
     '</textarea>';
-  o +=
+  more +=
     '<div class="lbl">Khách vui hay lo?</div><div id="moods" class="row" style="gap:12px">' +
     [1, 2, 3]
       .map(function (m) {
@@ -151,7 +156,7 @@ function careLogSheet() {
         : ['appointment', 'viewed', 'deposit', 'signed']
       : ['handover', 'referral'];
   o +=
-    '<div class="lbl">Có gì mới?</div><div class="pills">' +
+    '<div class="lbl">Kết quả: có gì mới?</div><div class="pills">' +
     avail
       .map(function (s) {
         return (
@@ -166,8 +171,10 @@ function careLogSheet() {
       })
       .join('') +
     '</div>';
+  var asksTwoQuestions = /^Hỏi 2 câu/.test(nextTask(c).text),
+    questions = '';
   if (!c.loan && stageOf(c) < 5)
-    o +=
+    questions +=
       '<div class="row" style="gap:8px"><input id="when" placeholder="' +
       (c.line === 'HS' ? 'Khi nào giao nhà?' : 'Cần nhà khi nào?') +
       '" style="flex:1;height:44px;border-radius:12px;border:1px solid var(--line);padding:0 12px;min-width:0" value="' +
@@ -177,6 +184,8 @@ function careLogSheet() {
       '" style="flex:1;height:44px;border-radius:12px;border:1px solid var(--line);padding:0 12px;min-width:0" value="' +
       escapeHtml(draft.loan) +
       '"></div>';
+  if (asksTwoQuestions) o += questions;
+  else more += questions;
   var isClosing = draft.signals.indexOf('deposit') >= 0 || draft.signals.indexOf('signed') >= 0,
     isHomestay = c.line === 'HS';
   if (draft.signals.indexOf('appointment') >= 0 || draft.signals.indexOf('viewed') >= 0 || isClosing) {
@@ -238,7 +247,7 @@ function careLogSheet() {
       escapeHtml(draft.price || '') +
       '">';
   if (draft.signals.indexOf('viewed') >= 0 && !isHomestay) {
-    o +=
+    more +=
       '<div class="lbl">Khách thấy đi xem dễ không?</div><div class="seg">' +
       [1, 2, 3, 4, 5]
         .map(function (n) {
@@ -247,6 +256,9 @@ function careLogSheet() {
         .join('') +
       '</div><div class="row sub" style="justify-content:space-between;margin-top:-6px"><span>Rất khó</span><span>Rất dễ</span></div>';
   }
+  o += draft.showMore
+    ? more
+    : '<button data-act="logMore" class="link-button" aria-expanded="false">Ghi thêm: khách vui hay lo, đoán trước, đổi khách</button>';
   o +=
     '<div class="sub" style="text-align:center">Lần chăm này ghi tên <b>' +
     escapeHtml(c.carer) +
