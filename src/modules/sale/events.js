@@ -18,7 +18,9 @@ import { redrawCustomerCards } from './screens/customers.js';
 import { tour, placeTour } from './tour.js';
 import { addToFeed, keepText, render, toast } from './view.js';
 import { pressLink } from './links.js';
+import { pressCard } from './home-card.js';
 import { pressReminder } from './reminders.js';
+import { dropListening, pressMicrophone } from './voice.js';
 import { pressVisit } from './visits.js';
 import { inbox } from '../../shared/frame.js';
 import { homeGrid } from '../../shared/widgets/home-grid.js';
@@ -46,6 +48,7 @@ document.addEventListener('keydown', function (e) {
 });
 
 document.addEventListener('input', function (e) {
+  if (e.target.id === 'said') dropListening();
   if (e.target.id !== 'customer-search') return;
   state.query = e.target.value;
   state.showAll = false;
@@ -90,12 +93,16 @@ async function addPhotos(place, files) {
 
 document.getElementById('phone').addEventListener('click', function (e) {
   var t = e.target.closest(
-    '[data-open],[data-tab],[data-filter],[data-act],[data-pick],[data-channel],[data-mood],[data-signal],[data-to],[data-ease],[data-quick-reply],[data-home],[data-sale-home-line],[data-call],[data-log-home],[data-choice],[data-consent],[data-visit],[data-link],[data-remind]',
+    '[data-open],[data-tab],[data-filter],[data-act],[data-pick],[data-channel],[data-mood],[data-signal],[data-to],[data-ease],[data-quick-reply],[data-home],[data-sale-home-line],[data-call],[data-log-home],[data-choice],[data-consent],[data-visit],[data-link],[data-remind],[data-card]',
   );
   if (!t) return;
   var d = t.dataset;
   keepText();
   if (d.act === 'closebg' && e.target !== t) return;
+  if (d.card) {
+    pressCard(d.card);
+    return;
+  }
   if (d.remind) {
     pressReminder(d.remind);
     return;
@@ -142,7 +149,8 @@ document.getElementById('phone').addEventListener('click', function (e) {
     state.filter = d.filter;
     state.showAll = false;
   } else if (d.pick)
-    ((state.log.id = d.pick),
+    (dropListening(),
+      (state.log.id = d.pick),
       (state.log.signals = []),
       (state.log.homeId = state.log.homeSeen = (book.findCustomer(d.pick) || {}).homeId || ''));
   else if (d.channel) state.log.channel = d.channel;
@@ -261,16 +269,7 @@ document.getElementById('phone').addEventListener('click', function (e) {
         state.help = true;
         break;
       case 'mic':
-        var quotedCustomer = CUSTOMERS.filter(function (x) {
-            return x.id === state.log.id;
-          })[0],
-          title = quotedCustomer.name.split(' ')[0].toLowerCase();
-        state.log.said =
-          state.log.said ||
-          (quotedCustomer.line === 'HS'
-            ? 'Cuối tuần em qua khảo sát nhà giúp ' + title + ' nhé.'
-            : 'Gửi thêm video căn thật giúp ' + title + ', cuối tuần ' + title + ' muốn đi xem.');
-        toast('Demo: thật ra sổ sẽ nghe và tự ghi chữ');
+        pressMicrophone();
         return;
       case 'go':
         state.welcome = false;
@@ -470,6 +469,8 @@ document.getElementById('phone').addEventListener('click', function (e) {
         }
         form.tried = true;
         var missing = book.missingFields(form);
+        // Without it a customer sees no price and cannot make an offer.
+        if (form.line === 'MB' && !(parseFloat(String(form.ownerPrice || '').replace(',', '.')) > 0)) missing.push('Giá bán');
         if (missing.length) {
           render();
           toast('Chưa lưu được. Còn thiếu: ' + missing.join(', '));
@@ -492,8 +493,7 @@ document.getElementById('phone').addEventListener('click', function (e) {
         var newHome = {
           id: homeId,
           line: form.line,
-          price:
-            form.line === 'MB' ? num(form.ownerPrice) || num(form.floorPrice) || 0 : form.line === 'CT' ? (num(form.rent) || 0) / 1000 : 0,
+          price: form.line === 'MB' ? num(form.ownerPrice) || 0 : form.line === 'CT' ? (num(form.rent) || 0) / 1000 : 0,
           name: homeName,
           district: (form.district || '').trim(),
           step: 0,

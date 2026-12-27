@@ -13,10 +13,12 @@ import { homeFormSheet } from './sheets/home-form.js';
 import { visitSheet } from './sheets/visit-sheet.js';
 import { book, CURRENT_AGENT, state, currentCustomer, sheetLayer, screenEl, tabBar } from './state.js';
 import { placeTour } from './tour.js';
+import { stopListeningElsewhere } from './voice.js';
 import { showCalculation } from '../../shared/widgets/commission-rules.js';
 
 /* Draws the screen again from the state */
 function render() {
+  stopListeningElsewhere();
   var me = book.STAFF_BY_NAME[CURRENT_AGENT];
   if (me && me.leftOn) {
     sheetLayer.innerHTML = tabBar.innerHTML = '';

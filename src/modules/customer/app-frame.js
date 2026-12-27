@@ -2,6 +2,7 @@
    The sample and the real screens both draw through this. */
 import { icon } from './icons.js';
 import { photo } from './parts.js';
+import { hasVoice, isReadingNow, readScreen, startReading, stopReading } from './read-aloud.js';
 
 const REPLY_MILLISECONDS = 3500;
 const SCREEN_EDGE = 14;
@@ -26,7 +27,30 @@ export function createFrame(app, state, describe, afterDrawing = () => {}) {
     <nav aria-label="Các mục">${tabButtons.join('')}</nav>${state.reply ? `<div class="reply ${state.isProblem ? 'problem' : ''}" role="${state.isProblem ? 'alert' : 'status'}">${state.isProblem ? icon('alert', 22) : ''}${state.reply}</div>` : ''}`;
     app.querySelector('.content').scrollTop = scrollTop;
     afterDrawing();
+    showReadButton();
     if (state.guideStep >= 0) showGuide();
+  }
+
+  /** Right under the most important card, where the eye already is. Phones load their voices late, so it can appear later. */
+  function showReadButton() {
+    element('read-aloud')?.remove();
+    if (!hasVoice()) return;
+    app
+      .querySelector('.content .raised')
+      ?.insertAdjacentHTML(
+        'afterend',
+        `<button id="read-aloud" data-read aria-pressed="${isReadingNow()}">${icon(isReadingNow() ? 'stop' : 'sound', 24)}${isReadingNow() ? 'Dừng đọc' : 'Nghe đọc màn này'}</button>`,
+      );
+  }
+  if (typeof speechSynthesis !== 'undefined')
+    speechSynthesis.addEventListener?.('voiceschanged', () => app.querySelector('.content') && showReadButton());
+  document.addEventListener('visibilitychange', () => document.hidden && stopReading());
+
+  function pressRead() {
+    if (isReadingNow()) stopReading();
+    else startReading(readScreen(app.querySelector('.content')), showReadButton);
+    showReadButton();
+    focusOn('read-aloud');
   }
 
   function showGuide() {
@@ -84,7 +108,12 @@ export function createFrame(app, state, describe, afterDrawing = () => {}) {
   }
 
   /** The guide and the tabs work the same everywhere. Returns true when this press was one of them. */
-  function handleFramePress({ tab, guide }) {
+  function handleFramePress({ tab, guide, read }) {
+    if (read !== undefined) {
+      pressRead();
+      return true;
+    }
+    if (tab || guide) stopReading();
     if (tab) {
       Object.assign(state, { tab, guideStep: -1 });
       showApp();

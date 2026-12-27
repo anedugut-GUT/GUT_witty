@@ -97,7 +97,9 @@ function homeFormSheet() {
     o +=
       '<div class="lbl">Sổ đứng tên ai</div>' +
       inp('titleHolder', 'Ví dụ: chủ nhà đứng tên') +
-      '<div class="lbl">Giá sàn (tỷ)</div>' +
+      '<div class="lbl">Giá bán (tỷ), khách sẽ thấy giá này</div>' +
+      inp('ownerPrice', 'Ví dụ: 4,2', 'decimal') +
+      '<div class="lbl">Giá sàn (tỷ), khách không thấy</div>' +
       inp('floorPrice', 'Giá thấp nhất chủ chịu bán', 'decimal') +
       '<div class="lbl">Có thế chấp không</div>' +
       seg('mortgage', ['Không', 'Đang thế chấp', 'Chưa rõ']);
@@ -126,9 +128,7 @@ function homeFormSheet() {
       inp('floors', 'Ví dụ: 3', 'numeric') +
       '</div></div><div class="lbl">Mặt tiền hay hẻm</div>' +
       seg('frontage', ['Mặt tiền', 'Hẻm xe hơi', 'Hẻm xe máy']) +
-      (form.line === 'MB'
-        ? '<div class="lbl">Giá chủ muốn (tỷ)</div>' + inp('ownerPrice', 'Ví dụ: 4,2', 'decimal')
-        : '<div class="lbl">Giá sàn</div>' + inp('floorPrice', 'Giá thấp nhất chủ chịu')) +
+      (form.line === 'MB' ? '' : '<div class="lbl">Giá sàn</div>' + inp('floorPrice', 'Giá thấp nhất chủ chịu')) +
       '<div class="lbl">Nội thất</div>' +
       seg('furniture', ['Không có', 'Cơ bản', 'Đầy đủ']) +
       '<div class="lbl">Sổ hồng đã xem bản gốc?</div>' +

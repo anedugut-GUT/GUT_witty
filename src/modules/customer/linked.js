@@ -3,12 +3,14 @@ import { downloadCalendar, shareVisit } from './calendar.js';
 import { createFrame, element, focusOn } from './app-frame.js';
 import { formatDate, formatMoment, formatTime } from './moments.js';
 import { openLink, readLinkCode, sendAction } from './link.js';
-import { loadPhotos } from './link-photos.js';
+import { isExtra, moveSun, newExtras, pressExtra } from './extras.js';
+import { loadPhotos, photoAddress } from './link-photos.js';
 import { maxOwn, moveLoanSlider, toggle } from './parts.js';
 import {
   BROKEN_SCREEN,
   MESSAGE_SCREENS,
   TOP_PHOTOS,
+  describeCard,
   describeTabs,
   drawScreen,
   greet,
@@ -55,6 +57,7 @@ const state = {
   reply: '',
   textSize: TEXT_SIZES.includes(savedTextSize()) ? savedTextSize() : TEXT_SIZES[0],
   offerPrice: null,
+  ...newExtras(),
 };
 let view = null;
 let isSending = false;
@@ -109,7 +112,7 @@ function takeView(next) {
   const wasAnswering = Boolean(state.asking) || state.offerPrice !== null;
   // A question that was open belongs to the old offer or the old time. It must never be answered for a new one.
   if (isChanged) Object.assign(state, { asking: '', offerPrice: null });
-  if (isOtherHome) Object.assign(state, { open: new Set(), loan: null });
+  if (isOtherHome) Object.assign(state, { open: new Set(), loan: null, compareWith: 0 });
   const price = view.costs?.price ?? 0;
   state.loan ??= { own: Math.min(maxOwn(price), Math.max(500, Math.round(price / 300) * 100)), years: 20, rate: 9 }; // about a third
   return isChanged && wasAnswering;
@@ -196,6 +199,9 @@ function readDetails({ at, opinion, price, offer, answer, nextHome, sure, reques
   return details;
 }
 
+const findPhoto = () =>
+  (view.home.photos?.length ? photoAddress(view.home.photos[0], 'full') : app.querySelector('#gallery img')?.src) || '';
+
 app.addEventListener('click', async (event) => {
   const button = event.target.closest('button');
   if (!button) return;
@@ -215,6 +221,10 @@ app.addEventListener('click', async (event) => {
   if (open) state.open.add(open);
   if (frame.handleFramePress(button.dataset)) {
     if (open) element(open)?.scrollIntoView({ block: 'start' });
+    return;
+  }
+  if (isExtra(button)) {
+    await pressExtra(button, { state, frame, focusOn, getCard: () => describeCard(view), findPhoto });
     return;
   }
   if (action) await send(action, readDetails(button.dataset));
@@ -239,7 +249,7 @@ app.addEventListener('click', async (event) => {
   focusOn(id);
 });
 
-app.addEventListener('input', (event) => moveLoanSlider(event, state.loan));
+app.addEventListener('input', (event) => moveSun(event, state) || moveLoanSlider(event, state.loan));
 
 /* Holding Enter on a button repeats the press many times a second. Only the first one counts. */
 app.addEventListener('keydown', (event) => {
