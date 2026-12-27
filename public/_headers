@@ -4,8 +4,6 @@
   X-Frame-Options: SAMEORIGIN
 /assets/*
   Cache-Control: public, max-age=31556952, immutable
-/
-  Content-Security-Policy: script-src 'self' 'sha256-xWe5xMNHAE0VUvj7aLbEOMOu8Cpn9JvGXVxjRY+kmBc='; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'
 /start*
   Content-Security-Policy: script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'
 /afford*

@@ -7,7 +7,7 @@ import { book, state, screenEl, workAs } from './state.js';
 import { tour } from './tour.js';
 import { render } from './view.js';
 
-// veLai and refresh are called by team.html.
+// veLai and refresh are called by index.html.
 window.redraw = function () {
   if (
     state.log ||

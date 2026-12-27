@@ -6,7 +6,6 @@ export default defineConfig({
     rollupOptions: {
       input: [
         'index.html',
-        'team.html',
         'owner.html',
         'sale.html',
         'customer.html',

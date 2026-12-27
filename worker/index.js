@@ -8,7 +8,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     // Access lets a signed-in person through to here. All that is left is to open the website.
-    if (url.pathname === `${STAFF}/sign-in`) return new Response(null, { status: 302, headers: { location: '/team' } });
+    if (url.pathname === `${STAFF}/sign-in`) return new Response(null, { status: 302, headers: { location: '/' } });
     if (!url.pathname.startsWith(`${STAFF}/`)) return env.ASSETS.fetch(request);
     // Another website must not be able to save with this person's sign-in.
     if (request.method !== 'GET' && request.headers.get('origin') !== url.origin) {
