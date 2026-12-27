@@ -49,6 +49,7 @@ var state = {
   showAll: false,
   link: null,
   reminder: '',
+  card: null,
   log: null,
   toast: '',
   welcome: true,

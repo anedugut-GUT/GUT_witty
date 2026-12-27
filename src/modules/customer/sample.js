@@ -2,9 +2,10 @@
    Testers can open one case directly: #renter or #buyer-after (after the visit). */
 import { downloadCalendar, shareVisit } from './calendar.js';
 import { createFrame, element, focusOn } from './app-frame.js';
+import { isExtra, moveSun, newExtras, pressExtra } from './extras.js';
 import { moveLoanSlider, toggle } from './parts.js';
 import { readOffer } from './rules.js';
-import { ANSWER_GROUPS, CUSTOMER_TYPES, GUIDES, HOME_PRICE, VISITS } from './screens.js';
+import { ANSWER_GROUPS, CUSTOMER_TYPES, SAMPLE_CARDS, GUIDES, HOME_PRICE, VISITS } from './screens.js';
 
 const TEXT_SIZES = { 18: 'Vừa', 21: 'Lớn', 24: 'Rất lớn' };
 const app = element('app');
@@ -21,9 +22,10 @@ const newVisitState = () => ({
   guideStep: -1,
   isJourneyOpen: false,
   reply: '',
+  ...newExtras(),
 });
 const state = { type: 'buyer', isAfterVisit: false, textSize: 18, ...newVisitState() };
-const { showApp, showReply, clearReply, handleFramePress, bringIntoView } = createFrame(app, state, () => {
+const frame = createFrame(app, state, () => {
   const customer = CUSTOMER_TYPES[state.type];
   return {
     ...customer,
@@ -34,6 +36,8 @@ const { showApp, showReply, clearReply, handleFramePress, bringIntoView } = crea
     guides: GUIDES,
   };
 });
+
+const { showApp, showReply, clearReply, handleFramePress, bringIntoView } = frame;
 
 function readAddress() {
   const [type, moment] = location.hash.slice(1).split('-');
@@ -94,6 +98,11 @@ app.addEventListener('click', (event) => {
   const { choose: answerId, expand, time, free, match, matchTime, offer, reply } = button.dataset;
   clearReply();
   if (handleFramePress(button.dataset)) return;
+  if (isExtra(button)) {
+    const findPhoto = () => app.querySelector('#gallery img')?.src ?? '';
+    pressExtra(button, { state, frame, focusOn, getCard: () => SAMPLE_CARDS[state.type], findPhoto });
+    return;
+  }
   if (answerId === 'send-offer') {
     state.offer.step = 'sent';
     showReply(reply);
@@ -160,7 +169,7 @@ app.addEventListener('submit', (event) => {
   focusOn(millions ? 'send-offer' : 'offer-text');
 });
 
-app.addEventListener('input', (event) => moveLoanSlider(event, state.loan));
+app.addEventListener('input', (event) => moveSun(event, state) || moveLoanSlider(event, state.loan));
 
 addEventListener('hashchange', () => {
   readAddress();

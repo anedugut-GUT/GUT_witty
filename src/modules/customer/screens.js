@@ -19,11 +19,72 @@ import {
   visitCard,
   visitTime,
 } from './parts.js';
+import { comparison, cardPart, sunItem } from './extras.js';
 import { buyingCosts, depositAdvice, formatMoney } from './rules.js';
 import { BUYING_STEPS, RENTING_STEPS } from './steps.js';
 
 export const HOME_PRICE = 3600;
 const MONTHLY_RENT = 7;
+const SAMPLE_DAY = '2026-12-27';
+const doneOf3 = (count) => Array.from({ length: 3 }, (_, index) => ({ state: index < count ? 'done' : 'waiting' }));
+
+const BUYER_HOMES = {
+  mine: {
+    name: 'Nhà phố gần sông Hàn',
+    price: HOME_PRICE,
+    area: 72,
+    rooms: 3,
+    toilet: 2,
+    direction: 'Nam',
+    frontage: 'Ô tô vào tận nhà',
+    papers: doneOf3(2),
+  },
+  others: [
+    {
+      name: 'Nhà 3 tầng, nhiều cây',
+      price: 3800,
+      area: 85,
+      rooms: 4,
+      toilet: 3,
+      direction: 'Đông',
+      frontage: 'Hẻm xe máy',
+      papers: doneOf3(3),
+    },
+    { name: 'Căn hộ gần biển', price: 3200, area: 64, rooms: 2, toilet: 2, direction: 'Tây', frontage: '', papers: doneOf3(1) },
+  ],
+};
+
+/** The picture for the family, for the two samples who choose a home. */
+export const SAMPLE_CARDS = {
+  buyer: {
+    price: formatMoney(HOME_PRICE),
+    title: BUYER_HOMES.mine.name,
+    photoNote: 'Ảnh minh họa, chưa phải nhà thật',
+    facts: [
+      ['72 m²', 'diện tích đất'],
+      ['3', 'phòng ngủ'],
+      ['2', 'nhà vệ sinh'],
+      ['Nam', 'hướng nhà'],
+    ],
+    papers: { text: 'Đã kiểm 2 trên 3 giấy', isDone: false },
+    visit: '',
+    footer: 'Bản mẫu, số liệu là giả định.',
+  },
+  renter: {
+    price: '7 triệu một tháng',
+    title: 'Căn hộ gần biển, có sẵn nội thất',
+    photoNote: 'Ảnh minh họa, chưa phải nhà thật',
+    facts: [
+      ['1', 'phòng ngủ'],
+      ['1', 'nhà vệ sinh'],
+      ['Có', 'chỗ để xe'],
+      ['6 tháng', 'thuê ít nhất'],
+    ],
+    papers: null,
+    visit: '',
+    footer: 'Bản mẫu, số liệu là giả định.',
+  },
+};
 
 export const HOME_PAPERS = [
   {
@@ -226,6 +287,8 @@ export const CUSTOMER_TYPES = {
             detail: 'Tự tính tiền trả mỗi tháng',
             body: loanCalculator(state, HOME_PRICE),
           },
+          ...sunItem(state, BUYER_HOMES.mine, SAMPLE_DAY),
+          ...comparison(state, BUYER_HOMES),
           {
             id: 'nearby',
             iconName: 'pin',
@@ -244,7 +307,8 @@ export const CUSTOMER_TYPES = {
             detail: state.offer.step === 'sent' ? `Đã gửi ${formatMoney(state.offer.millions)}` : 'Chủ nhà còn bớt giá được',
             body: priceOffer(state.offer),
           },
-        ])
+        ]) +
+        cardPart(state, SAMPLE_CARDS.buyer)
       );
     },
     papers: (state) => {
@@ -378,7 +442,8 @@ export const CUSTOMER_TYPES = {
             ['Trạm xe buýt', '200 m'],
           ]),
         },
-      ]),
+      ]) +
+      cardPart(state, SAMPLE_CARDS.renter),
     papers: (state) =>
       `<div class="card raised" id="papers-answer">${contractAnswer(state)}</div>
       ${expandableList(state, 'papers-list', [

@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import { newExtras } from '../src/modules/customer/extras.js';
 import { calendarFile, calendarTime, familyMessage } from '../src/modules/customer/calendar.js';
 import { amount } from '../src/modules/customer/parts.js';
 import { buyingCosts, depositAdvice, monthlyPayment, readOffer } from '../src/modules/customer/rules.js';
@@ -6,6 +7,7 @@ import { CUSTOMER_TYPES, GUIDES, HOME_PAPERS, VISITS } from '../src/modules/cust
 
 const count = (text, pattern) => (text.match(pattern) ?? []).length;
 const stateWith = (fields) => ({
+  ...newExtras(),
   chosen: new Set(),
   open: new Set(),
   visitTime: 0,

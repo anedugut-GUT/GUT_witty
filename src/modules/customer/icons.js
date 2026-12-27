@@ -4,6 +4,9 @@ const ICON_SHAPES = {
   home: '<path d="M3 11l9-8 9 8M5 9.500V21h14V9.500M10 21v-6h4v6"/>',
   paper: '<path d="M14 3H6v18h12V7zM14 3v4h4M9 14l2 2 4-4"/>',
   message: '<path d="M4 5h16v11H11l-5 4v-4H4z"/><path d="M8 9h8M8 12h5"/>',
+  sound:
+    '<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/>',
+  stop: '<rect x="6.500" y="6.500" width="11" height="11" rx="2"/>',
   phone: '<path d="M5 4h4l2 5-2.500 1.500a12 12 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A15 15 0 0 1 3 6a2 2 0 0 1 2-2z"/>',
   check: '<path d="M5 12.500l4.500 4.500L19 7.500"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',

@@ -1,5 +1,6 @@
 import { escapeHtml, moodFace, icon, channelIcon } from '../format.js';
 import { book, CUSTOMERS, CURRENT_AGENT, MOODS, state, stageOf } from '../state.js';
+import { isListening } from '../voice.js';
 import { FAIL_ICON, PASS_ICON } from '../../../shared/widgets/potential.js';
 
 /* What the book checks before a deposit is taken. Green = fine, red = stop. */
@@ -114,7 +115,13 @@ function careLogSheet() {
       '">'
     : '<button data-act="guess" style="align-self:flex-start;padding:0;min-height:44px;font-size:14px;text-align:left;font-weight:700;color:#8A6D1F">Đoán trước khách sẽ nói gì (không bắt buộc)</button>';
   o +=
-    '<div class="row" style="justify-content:space-between"><div class="lbl">Khách nói gì?</div><button data-act="mic" style="min-height:40px;padding:0 12px;border-radius:999px;background:#fff;border:1px solid var(--line);font-size:13px;font-weight:700;display:flex;align-items:center;gap:6px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Nói, khỏi gõ</button></div><textarea id="said" placeholder="Ghi đúng câu khách nói. Ví dụ: Vợ anh muốn xem căn thật trước">' +
+    '<div class="row" style="justify-content:space-between"><div class="lbl">Khách nói gì?</div><button data-act="mic" aria-pressed="' +
+    isListening() +
+    '" class="' +
+    (isListening() ? 'listening' : '') +
+    '" style="min-height:44px;padding:0 12px;border-radius:999px;background:#fff;border:1px solid var(--line);font-size:13px;font-weight:700;display:flex;align-items:center;gap:6px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>' +
+    (isListening() ? 'Đang nghe. Bấm để dừng' : 'Nói, khỏi gõ') +
+    '</span></button></div><div class="lb">Khi nói, Google hoặc Apple đổi giọng ra chữ. Đừng đọc tên và số điện thoại khách.</div><textarea id="said" placeholder="Ghi đúng câu khách nói. Ví dụ: Vợ anh muốn xem căn thật trước">' +
     escapeHtml(draft.said) +
     '</textarea>';
   o +=

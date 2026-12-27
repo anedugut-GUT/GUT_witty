@@ -1,11 +1,21 @@
 import { expect, test } from 'vitest';
+import { cardPart, newExtras } from '../src/modules/customer/extras.js';
 import { escapeAll, readLinkCode } from '../src/modules/customer/link.js';
-import { MESSAGE_SCREENS, describeTabs, drawScreen, greet, guidesOf, listDecisions } from '../src/modules/customer/linked-screens.js';
+import {
+  MESSAGE_SCREENS,
+  describeCard,
+  describeTabs,
+  drawScreen,
+  greet,
+  guidesOf,
+  listDecisions,
+} from '../src/modules/customer/linked-screens.js';
 import { formatMoment } from '../src/modules/customer/moments.js';
 
 const count = (text, pattern) => (text.match(pattern) ?? []).length;
 const idsIn = (screen, pattern) => [...screen.matchAll(pattern)].map((match) => match[1]);
 const newState = (fields) => ({
+  ...newExtras(),
   tab: 'visit',
   open: new Set(),
   asking: '',
@@ -332,4 +342,35 @@ test('real photos of the home take the place of the borrowed picture, which says
   const real = draw(['0a1b2c3d-0000-4000-8000-000000000001', '0a1b2c3d-0000-4000-8000-000000000002']);
   expect(real).not.toContain('Ảnh minh họa');
   expect(count(real, /data-size="full"/g)).toBe(2);
+});
+
+test('the card for the family never holds a name, an agent, the link or what somebody typed about money', () => {
+  const view = { ...cases['buyer after the visit, opinion "wantsHome"'], person: 'Lan Nguyen', agent: 'Minh Tran' };
+  const text = JSON.stringify(describeCard(view));
+  for (const secret of ['Lan', 'Minh', 'http', 'link=']) expect(text).not.toContain(secret);
+  expect(Object.keys(describeCard(view)).sort()).toEqual(['facts', 'footer', 'papers', 'photoNote', 'price', 'title', 'visit']);
+});
+
+test('a quote in the name or district of a home cannot break out of the picture of the card', () => {
+  const view = cases['buyer after the visit, opinion "wantsHome"'];
+  const bad = { ...view, home: { ...view.home, ...escapeAll({ name: '12 Lê Lợi', district: 'x" style="position:fixed' }) } };
+  const card = describeCard(bad);
+  expect(JSON.stringify(card)).not.toContain('Lê Lợi');
+  const part = cardPart({ card: { facts: JSON.stringify(card), address: 'blob:1' } }, card);
+  expect(part).toContain('<img');
+  expect(part).not.toContain('" style=');
+});
+
+test('homes without a price show no number and break nothing', () => {
+  const view = cases['buyer after the visit, opinion "wantsHome"'];
+  const other = { ...view.home, id: 'MB-99', price: null };
+  const open = new Set(['compare', 'sun']);
+  for (const sample of [
+    { ...view, otherHomes: [other, view.home] },
+    { ...view, home: { ...view.home, price: null }, costs: null, otherHomes: [other] },
+  ]) {
+    const screen = drawScreen(newState({ tab: 'home', open }), sample);
+    expect(screen).not.toMatch(/null|undefined|NaN/);
+    expect(describeCard(sample).price).not.toMatch(/null|undefined|NaN/);
+  }
 });

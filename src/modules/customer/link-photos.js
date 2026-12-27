@@ -60,6 +60,9 @@ export function loadPhotos(root, code) {
   }
 }
 
+/** The address of a photo in memory, or an empty text while it is not here yet. */
+export const photoAddress = (id, size) => shown.get(keyOf(id, size)) ?? '';
+
 /** size: "small" for lists, "full" for the gallery. */
 export function linkPhoto(id, size, description) {
   const address = shown.get(keyOf(id, size));

@@ -943,3 +943,92 @@ h1 {
   padding: 0;
   justify-content: center;
 }
+
+/* ---- Reading aloud, the sun, two homes side by side, the card for the family ---- */
+#read-aloud {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 0 18px;
+  border: 1px solid #c9d8f3;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--action);
+  font-weight: 600;
+}
+#read-aloud[aria-pressed='true'] {
+  background: #e8f0fe;
+}
+.sun-answer {
+  font-family: var(--display);
+  font-size: 1.35em;
+  line-height: 1.25;
+}
+.seasons .chips {
+  grid-template-columns: repeat(3, 1fr);
+}
+.seasons button {
+  padding-inline: 4px;
+}
+#sun-picture svg {
+  width: min(100%, 300px);
+  height: auto;
+  margin: 6px auto 0;
+}
+.sun-words {
+  text-align: center;
+}
+.sun-words b {
+  font-family: var(--display);
+  font-size: 1.5em;
+}
+#sun-hour {
+  width: 100%;
+  height: 44px;
+  accent-color: var(--action);
+}
+.compare {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.compare thead th {
+  padding: 8px 6px;
+  text-align: left;
+  vertical-align: bottom;
+  line-height: 1.3;
+}
+.compare tbody th {
+  padding: 10px 6px 0;
+  border-top: 1px solid var(--sand-dark);
+  color: var(--soft-ink);
+  font-size: 16px;
+  font-weight: 400;
+  text-align: left;
+}
+.compare td {
+  padding: 0 6px 10px;
+  font-weight: 600;
+  vertical-align: top;
+}
+.compare .better {
+  display: block;
+  color: var(--done);
+  font-size: 16px;
+  font-weight: 600;
+}
+.family-card {
+  display: grid;
+  gap: 12px;
+  padding: 18px;
+}
+.family-card h3 {
+  margin: 0;
+}
+.family-card img {
+  height: auto;
+  border-radius: 12px;
+  box-shadow: 0 6px 22px #1c202733;
+}
