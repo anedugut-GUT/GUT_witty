@@ -1,33 +1,11 @@
 import { expect, test } from 'vitest';
-import { newHomeBook } from '../src/modules/customer/after-deposit.js';
-import { cardPart, newExtras } from '../src/modules/customer/extras.js';
+import { greet } from '../src/modules/customer/customer-page.js';
+import { listDecisions } from '../src/modules/customer/decisions.js';
 import { escapeAll, readLinkCode } from '../src/modules/customer/link.js';
-import {
-  MESSAGE_SCREENS,
-  describeCard,
-  describeTabs,
-  drawScreen,
-  greet,
-  guidesOf,
-  listDecisions,
-} from '../src/modules/customer/linked-screens.js';
+import { MESSAGES } from '../src/modules/customer/messages.js';
 import { formatMoment } from '../src/modules/customer/moments.js';
-
-const count = (text, pattern) => (text.match(pattern) ?? []).length;
-const idsIn = (screen, pattern) => [...screen.matchAll(pattern)].map((match) => match[1]);
-const newState = (fields) => ({
-  ...newExtras(),
-  ...newHomeBook(),
-  topic: '',
-  question: '',
-  tab: 'visit',
-  open: new Set(),
-  asking: '',
-  loan: { own: 1100, years: 20, rate: 9 },
-  isJourneyOpen: false,
-  offerPrice: null,
-  ...fields,
-});
+import { SAMPLE_VIEWS } from './customer-views.js';
+import { count, draw, drawOpen, idsIn, newState, openAll } from './customer-page-helpers.js';
 
 const home = {
   id: 'MB-01',
@@ -185,85 +163,163 @@ const cases = {
   },
   'home owner, no news': { ...homeOwner, openTimes: [], viewings: [], opinions: [], answers: [] },
 };
-const everyScreen = Object.entries(cases).flatMap(([name, view]) => ['visit', 'home', 'papers', 'support'].map((tab) => [name, tab, view]));
+/* ---- A table of states: every one of them keeps the same rules ---- */
 
-test.each(everyScreen)('%s, %s: one answer, at most one main button, no holes', (name, tab, view) => {
-  const first = drawScreen(newState({ tab }), view);
-  const expandable = idsIn(first, /data-expand="([^"]+)"/g);
-  for (const screen of [
-    first,
-    ...expandable.map((id) => drawScreen(newState({ tab, open: new Set([id]) }), view)),
-    drawScreen(newState({ tab, open: new Set(expandable), isJourneyOpen: true }), view),
-    ...idsIn(drawScreen(newState({ tab, open: new Set(expandable) }), view), /data-ask="([^"]+)"/g).map((asking) =>
-      drawScreen(newState({ tab, open: new Set(expandable), asking }), view),
-    ),
-  ]) {
-    expect(count(screen, /<h2>/g)).toBe(1);
-    expect(count(screen, /class="main-button"/g)).toBeLessThanOrEqual(1);
-    expect(screen).not.toMatch(/undefined|null|NaN|Invalid|\[object/);
-    expect(screen).not.toMatch(/sẽ (gọi|liên hệ)/);
-    const ids = idsIn(screen, / id="([^"]+)"/g);
-    expect(new Set(ids).size, ids.join()).toBe(ids.length);
-  }
-  expect(guidesOf(view)[tab].some(([id]) => first.includes(`id="${id}"`))).toBe(true);
-  expect(Object.keys(describeTabs(view))).toEqual(['visit', 'home', 'papers', 'support']);
-});
+const cross = (table) =>
+  Object.entries(table).reduce((rows, [key, values]) => rows.flatMap((row) => values.map((value) => ({ ...row, [key]: value }))), [{}]);
+const viewings = [
+  null,
+  buyer.viewing,
+  { ...buyer.viewing, state: 'agreed' },
+  { ...buyer.viewing, state: 'agreed', isPast: true },
+  { ...buyer.viewing, isPast: true },
+  { ...buyer.viewing, state: 'homeOwnerBusy' },
+  { ...buyer.viewing, state: 'cancelled' },
+];
+/* A view says only how far the deal is here. The names of its steps follow the line and the role, as the server sends them. */
+const STEP_IDS = {
+  sale: ['contract', 'loan', 'tax', 'transfer', 'keys'],
+  rental: ['contract', 'payment', 'keys'],
+  homestay: ['contract', 'setup', 'listing', 'keys'],
+};
+const dealIn = (line, state) =>
+  state && STEP_IDS[line].map((id) => ({ id, state, day: state === 'waiting' ? '' : '2026-12-20', who: 'both' }));
+const deals = [null, 'waiting', 'working', 'done'];
+const leases = [null, { end: '2027-02-12', wish: '' }, { end: '2027-02-12', wish: 'leave' }, { end: '2027-12-01', wish: '' }];
+const repairLists = [[], [{ id: 'a', day: '2026-12-20', place: 'water', state: 'sent', doneOn: '', text: 'Vòi hỏng' }]];
+const handovers = [
+  null,
+  { mark: 'm', seenOn: '', items: [{ name: 'Số điện', value: '12' }] },
+  { mark: 'm', seenOn: '2026-12-26', items: [] },
+];
+const requests = { stopContact: '', correct: '', delete: '' };
+
+const table = {
+  'buyer and renter before the deposit': cross({
+    base: [buyer, renter],
+    step: ['before', 'viewed'],
+    viewing: viewings,
+    offer: [null, ...offers],
+    opinion: ['', 'wantsHome', 'needsTime', 'notSuitable'],
+  }).map(({ base, ...fields }) => ({ ...base, requests, ...fields })),
+  'buyer and renter from the deposit on': cross({
+    base: [buyer, renter],
+    step: ['deposited', 'signed', 'movedIn'],
+    deal: deals,
+    handover: handovers,
+    lease: leases,
+    repairs: repairLists,
+  }).map(({ base, deal, ...fields }) => ({
+    ...base,
+    requests,
+    wishes: {},
+    ...fields,
+    deal: dealIn(base.role === 'renter' ? 'rental' : 'sale', deal),
+  })),
+  'home owner': cross({
+    line: ['Mua bán', 'Cho thuê', 'Homestay'],
+    viewings: [[], homeOwner.viewings, [{ at: times[0], state: 'waiting' }]],
+    offers: [[], ...offers.map((offer, index) => [{ ...offer, key: `k${index}` }])],
+    deal: deals,
+    lease: leases.slice(0, 3),
+    repairs: repairLists,
+  }).map(({ line, deal, ...fields }) => ({
+    ...homeOwner,
+    home: { ...homeOwner.home, line },
+    requests,
+    ...fields,
+    deal: dealIn(line === 'Homestay' ? 'homestay' : line === 'Cho thuê' ? 'rental' : 'sale', deal),
+  })),
+  'named cases': Object.values(cases),
+  'views of the sample': Object.values(SAMPLE_VIEWS).flatMap((moments) => Object.values(moments)),
+};
+
+function checkScreen(screen, label) {
+  expect(count(screen, /<h2>/g), label).toBe(1);
+  expect(count(screen, /id="now"/g), label).toBe(1);
+  expect(count(screen, /class="main-button"/g), label).toBeLessThanOrEqual(1);
+  expect(screen, label).not.toMatch(/undefined|null|NaN|Invalid|\[object/);
+  expect(screen, label).not.toMatch(/sẽ (gọi|liên hệ)/);
+  const ids = idsIn(screen, / id="([^"]+)"/g);
+  expect(ids.filter((id, index) => ids.indexOf(id) !== index).join(), label).toBe('');
+}
+
+test.each(Object.keys(table))(
+  '%s: one answer, at most one main button, no holes, no double ids, closed, open and asked',
+  (name) => {
+    table[name].forEach((view, index) => {
+      const label = `${name} #${index} ${JSON.stringify(view).slice(0, 600)}`;
+      const open = openAll(view);
+      const opened = draw(view, newState({ open }));
+      checkScreen(draw(view), label);
+      checkScreen(opened, label);
+      for (const asking of new Set(idsIn(opened, /data-ask="([^"]+)"/g)))
+        checkScreen(draw(view, newState({ open, asking })), `${asking} ${label}`);
+    });
+  },
+  60_000,
+);
+
+/* ---- Typed words ---- */
+
+const KEPT_WORDS = new Set(
+  `buyer renter homeOwner before viewed deposited signed movedIn waiting agreed accepted refused countered withdrawn cancelled homeOwnerBusy
+  done working skipped problem planning title mortgage contract loan tax transfer keys payment setup listing company customer both bank
+  notary taxOffice water power roof door machine other sent stay leave unsure wantsHome needsTime notSuitable Homestay`.split(/\s+/),
+);
 
 test('typed words can never become code, inside text or inside an attribute', () => {
   const attack = `"><img src=x onerror=alert(1)>' onclick='alert(2)`;
   const poison = (value) => {
-    if (typeof value === 'string')
-      return /^\d{4}-\d\d-\d\d/.test(value) ||
-        /^(buyer|renter|homeOwner|before|viewed|waiting|agreed|done|problem|countered|planning|title|mortgage|Mua bán)$/.test(value)
-        ? value
-        : value + attack;
+    if (typeof value === 'string') return /^\d{4}-\d\d/.test(value) || KEPT_WORDS.has(value) ? value : value + attack;
     if (Array.isArray(value)) return value.map(poison);
     return value && typeof value === 'object' ? Object.fromEntries(Object.entries(value).map(([key, item]) => [key, poison(item)])) : value;
   };
-  for (const view of [
-    { ...buyer, offer: offers[3] },
-    { ...buyer, step: 'viewed' },
-    renter,
-    { ...homeOwner, offers: [{ key: 'a1', price: 3200, state: 'waiting', reply: null }] },
-  ]) {
+  for (const view of Object.values(table).flatMap((views) => views.filter((_, index) => index % 7 === 0))) {
     const safe = escapeAll(poison(view));
-    for (const tab of ['visit', 'home', 'papers', 'support']) {
-      const first = drawScreen(newState({ tab }), safe);
-      const screen = drawScreen(newState({ tab, open: new Set(idsIn(first, /data-expand="([^"]+)"/g)) }), safe) + greet(safe);
+    const open = openAll(safe);
+    const opened = draw(safe, newState({ open }));
+    const asked = idsIn(opened, /data-ask="([^"]+)"/g).map((asking) => draw(safe, newState({ open, asking })));
+    for (const screen of [opened, ...asked, greet(safe)]) {
       expect(screen).not.toMatch(/<img src=x/);
       expect(screen).not.toMatch(/['"] ?on(error|click)=/);
     }
   }
 });
 
-test('the wish to buy never sounds like a reservation', () => {
-  const screen = drawScreen(newState(), cases['buyer after the visit, opinion "wantsHome"']);
+/* ---- Promises ---- */
+
+const unsuitable = { ...buyer, step: 'viewed', viewing: null, opinion: 'notSuitable' };
+
+test('the wish to buy never sounds like a reservation, and can be taken back', () => {
+  const screen = draw(cases['buyer after the visit, opinion "wantsHome"']);
   expect(screen).toContain('Chưa giữ chỗ');
   expect(screen).not.toMatch(/Đã giữ/);
+  for (const opinion of ['needsTime', 'notSuitable']) expect(screen).toContain(`data-opinion="${opinion}"`);
 });
 
-test('cancelling, being busy and refusing ask a second time', () => {
-  const pressed = (view, id) => [drawScreen(newState(), view), drawScreen(newState({ asking: id }), view)];
-  for (const [view, id, action] of [
-    [cases['buyer, viewing agreed'], 'cancel', 'cancelViewing'],
-    [homeOwner, 'busy-202701030930', 'closeTime" data-at="2027-01-03T09:30'],
-    [cases['home owner, an offer waits'], 'refuse-offer', 'answerOffer" data-offer="a1" data-answer="refuse'],
+test('cancelling, being busy, refusing, withdrawing an accepted price and opening kept days ask a second time', () => {
+  const homestay = SAMPLE_VIEWS.homestay.before;
+  for (const [view, asking, action] of [
+    [cases['buyer, viewing agreed'], 'cancel', 'data-action="cancelViewing"'],
+    [homeOwner, 'busy-202701030930', 'data-action="closeTime" data-at="2027-01-03T09:30"'],
+    [cases['home owner, an offer waits'], 'refuse-offer', 'data-action="answerOffer" data-offer="a1" data-answer="refuse"'],
+    [cases['buyer, offer accepted'], 'withdraw-offer', 'data-action="withdrawOffer"'],
+    [homestay, 'open-2027-02-05', 'data-action="openDays"'],
   ]) {
-    const [before, after] = pressed(view, id);
-    expect(before).not.toContain(`data-action="${action}`);
-    expect(after).toContain(`data-action="${action}`);
+    expect(drawOpen(view)).not.toContain(action);
+    expect(drawOpen(view, { asking })).toContain(action);
   }
 });
 
 test('a booked time is reported busy in its own place, not at another viewing', () => {
-  const state = newState({ tab: 'home', open: new Set(['open-times']) });
   const view = {
     ...homeOwner,
     openTimes: times.map((at) => ({ at, isBooked: true })),
     viewings: times.map((at) => ({ at, state: 'agreed' })),
   };
-  expect(drawScreen(state, view)).not.toContain('data-sure');
-  const asked = drawScreen({ ...state, asking: 'busy-202701031500' }, view);
+  expect(drawOpen(view)).not.toContain('data-sure');
+  const asked = drawOpen(view, { asking: 'busy-202701031500' });
   expect(idsIn(asked, /data-at="([^"]+)" data-sure/g)).toEqual(['2027-01-03T15:00']);
 });
 
@@ -276,22 +332,25 @@ test('a question that is open closes when what it is about changes, and only the
 });
 
 test('leaving a home asks twice only when something would be lost', () => {
-  const unsuitable = { ...buyer, step: 'viewed', viewing: null, opinion: 'notSuitable' };
-  expect(drawScreen(newState(), unsuitable)).toContain('data-action="chooseHome"');
-  expect(drawScreen(newState(), { ...unsuitable, offer: offers[1] })).not.toContain('data-action="chooseHome"');
-  expect(drawScreen(newState({ asking: 'choose-home-0' }), { ...unsuitable, offer: offers[1] })).toContain('data-action="chooseHome"');
-});
-
-test('after the deposit nobody is told to wait with the deposit', () => {
-  for (const step of ['deposited', 'signed', 'movedIn']) {
-    expect(drawScreen(newState({ tab: 'papers' }), { ...renter, step })).not.toMatch(/cọc<\/h2>|sau khi xem/);
+  const direct = 'data-action="chooseHome"';
+  expect(draw(unsuitable)).toContain(direct);
+  for (const lost of [{ offer: offers[1] }, { viewing: { ...buyer.viewing, state: 'agreed' } }]) {
+    const view = { ...unsuitable, ...lost };
+    expect(drawOpen(view)).not.toContain(direct);
+    expect(drawOpen(view, { asking: 'choose-home-0' })).toContain(direct);
+    expect(drawOpen(view, { asking: 'choose-compared' })).toContain(direct);
   }
 });
 
+test('after the deposit nobody is told to wait with the deposit', () => {
+  for (const step of ['deposited', 'signed', 'movedIn'])
+    expect(drawOpen({ ...renter, step })).not.toMatch(/nên đặt cọc|để đặt cọc|sau khi xem/);
+});
+
 test('a home that is not approved offers no button that would always fail', () => {
-  const view = cases['buyer, home not approved yet'];
-  expect(drawScreen(newState(), view)).not.toContain('data-action="bookViewing"');
-  expect(drawScreen(newState({ tab: 'home', open: new Set(['price-offer']) }), view)).not.toContain('data-action="sendOffer"');
+  const screen = drawOpen(cases['buyer, home not approved yet']);
+  expect(screen).not.toContain('data-action="bookViewing"');
+  expect(screen).not.toContain('data-action="sendOffer"');
 });
 
 test('a cut off link is a broken link, not the sample', () => {
@@ -302,15 +361,23 @@ test('a cut off link is a broken link, not the sample', () => {
 });
 
 test('the loan never goes above the price', () => {
-  const screen = drawScreen(newState({ tab: 'home', open: new Set(['loan-question']) }), buyer);
-  expect(screen).toContain('min="0" max="3400"');
+  expect(drawOpen(buyer, { pay: 'loan' })).toContain('min="0" max="3400"');
+  expect(drawOpen(buyer, { pay: 'loan', own: 1100 })).toContain('value="1100"');
+});
+
+test('nobody is taken for someone who needs a loan', () => {
+  expect(drawOpen(buyer)).not.toMatch(/Mỗi tháng trả|lãi 9%/);
+  const once = drawOpen(buyer, { pay: 'once' });
+  expect(once).toContain('Bạn cần sẵn <b>3,419 tỷ</b>');
+  expect(once).not.toMatch(/Mỗi tháng trả|id="own"/);
+  const { deposit } = SAMPLE_VIEWS.buyer;
+  const paidAtOnce = { ...deposit, deal: deposit.deal.map((step) => (step.id === 'loan' ? { ...step, state: 'skipped' } : step)) };
+  expect(draw(paidAtOnce)).toMatch(/bước 2 trên 4[\s\S]*Ngân hàng cho vay[\s\S]*Không cần/);
 });
 
 test('the price button says exactly what it sends', () => {
-  const screen = drawScreen(newState({ tab: 'home', open: new Set(['price-offer']), offerPrice: 3250 }), buyer);
-  expect(screen).toMatch(/data-price="3250"[^>]*>Gửi mức 3,25 tỷ/);
-  const odd = drawScreen(newState({ tab: 'home', open: new Set(['price-offer']), offerPrice: 3405 }), buyer);
-  expect(odd).toMatch(/data-price="3405"[^>]*>Gửi mức 3,405 tỷ/);
+  expect(drawOpen(buyer, { offerPrice: 3250 })).toMatch(/data-price="3250"[^>]*>Gửi mức 3,25 tỷ/);
+  expect(drawOpen(buyer, { offerPrice: 3405 })).toMatch(/data-price="3405"[^>]*>Gửi mức 3,405 tỷ/);
 });
 
 test('times are shown as the server wrote them', () => {
@@ -318,63 +385,77 @@ test('times are shown as the server wrote them', () => {
   expect(formatMoment('2027-01-04T17:05')).toBe('Thứ Hai, 17:05');
 });
 
+test('a free time is booked with one press, and an agreed visit can be kept or sent to the family', () => {
+  expect(draw(cases['buyer, viewing cancelled'])).toContain('data-action="bookViewing" data-at="2027-01-03T15:00"');
+  const agreed = draw(cases['buyer, viewing agreed']);
+  expect(agreed).toContain('data-calendar');
+  expect(agreed).toContain('data-family');
+});
+
 test('every message screen says what to do next', () => {
-  expect(MESSAGE_SCREENS.offline).toContain('data-retry');
-  expect(MESSAGE_SCREENS.closed).toContain('link mới');
-  for (const screen of Object.values(MESSAGE_SCREENS)) expect(count(screen, /<h2>/g)).toBe(1);
+  expect(MESSAGES.offline).toContain('data-retry');
+  expect(MESSAGES.failed).toContain('data-retry');
+  expect(MESSAGES.closed).toContain('link mới');
+  for (const screen of Object.values(MESSAGES)) expect(count(screen, /<h1>/g)).toBe(1);
 });
 
 test('a person can stop the calls, ask for a correction or deletion, and sees what was sent', () => {
   const none = { stopContact: '', correct: '', delete: '' };
-  const draw = (requests, fields) =>
-    drawScreen(newState({ tab: 'support', open: new Set(['data-contact', 'data-correct', 'data-delete']), ...fields }), {
-      ...buyer,
-      requests,
-    });
-  const first = draw(none);
-  for (const request of ['stopContact', 'correct']) expect(first).toContain(`data-request="${request}"`);
-  expect(first).not.toContain('data-request="delete"'); // deletion asks once more
-  expect(draw(none, { asking: 'delete-data' })).toContain('data-request="delete"');
-  const sent = draw({ stopContact: '2026-12-27', correct: '2026-12-27', delete: '2026-12-27' });
-  expect(sent).toContain('data-request="allowContact"');
-  expect(sent).not.toMatch(/data-request="(stopContact|correct|delete)"/);
+  for (const view of [buyer, homeOwner]) {
+    const first = drawOpen({ ...view, requests: none });
+    for (const request of ['stopContact', 'correct']) expect(first).toContain(`data-request="${request}"`);
+    expect(first).not.toContain('data-request="delete"'); // deletion asks once more
+    expect(drawOpen({ ...view, requests: none }, { asking: 'delete-data' })).toContain('data-request="delete"');
+    const sent = drawOpen({ ...view, requests: { stopContact: '2026-12-27', correct: '2026-12-27', delete: '2026-12-27' } });
+    expect(sent).toContain('data-request="allowContact"');
+    expect(sent).not.toMatch(/data-request="(stopContact|correct|delete)"/);
+  }
 });
 
-test('real photos of the home take the place of the borrowed picture, which says that it is borrowed', () => {
-  const draw = (photos) => drawScreen(newState({ tab: 'home' }), { ...buyer, home: { ...home, photos } });
-  expect(draw([])).toContain('Ảnh minh họa');
-  const real = draw(['0a1b2c3d-0000-4000-8000-000000000001', '0a1b2c3d-0000-4000-8000-000000000002']);
+test('a borrowed picture says so and names its author, real photos of the home take its place', () => {
+  const withPhotos = (photos) => draw({ ...buyer, home: { ...home, photos } });
+  const borrowed = withPhotos([]);
+  expect(borrowed).toContain('Ảnh minh họa');
+  expect(borrowed).toMatch(/Nguồn: <a href="[^"]+" target="_blank" rel="noopener">[^<]+<\/a>/);
+  const real = withPhotos(['0a1b2c3d-0000-4000-8000-000000000001', '0a1b2c3d-0000-4000-8000-000000000002']);
   expect(real).not.toContain('Ảnh minh họa');
   expect(count(real, /data-size="full"/g)).toBe(2);
-});
-
-test('the card for the family never holds a name, an agent, the link or what somebody typed about money', () => {
-  const view = { ...cases['buyer after the visit, opinion "wantsHome"'], person: 'Lan Nguyen', agent: 'Minh Tran' };
-  const text = JSON.stringify(describeCard(view));
-  for (const secret of ['Lan', 'Minh', 'http', 'link=']) expect(text).not.toContain(secret);
-  expect(Object.keys(describeCard(view)).sort()).toEqual(['code', 'facts', 'footer', 'papers', 'photoNote', 'price', 'title', 'visit']);
-});
-
-test('a quote in the name or district of a home cannot break out of the picture of the card', () => {
-  const view = cases['buyer after the visit, opinion "wantsHome"'];
-  const bad = { ...view, home: { ...view.home, ...escapeAll({ name: '12 Lê Lợi', district: 'x" style="position:fixed' }) } };
-  const card = describeCard(bad);
-  expect(JSON.stringify(card)).not.toContain('Lê Lợi');
-  const part = cardPart({ card: { facts: JSON.stringify(card), address: 'blob:1' } }, card);
-  expect(part).toContain('<img');
-  expect(part).not.toContain('" style=');
 });
 
 test('homes without a price show no number and break nothing', () => {
   const view = cases['buyer after the visit, opinion "wantsHome"'];
   const other = { ...view.home, id: 'MB-99', price: null };
-  const open = new Set(['compare', 'sun']);
   for (const sample of [
     { ...view, otherHomes: [other, view.home] },
     { ...view, home: { ...view.home, price: null }, costs: null, otherHomes: [other] },
-  ]) {
-    const screen = drawScreen(newState({ tab: 'home', open }), sample);
-    expect(screen).not.toMatch(/null|undefined|NaN/);
-    expect(describeCard(sample).price).not.toMatch(/null|undefined|NaN/);
+  ])
+    expect(drawOpen(sample)).not.toMatch(/null|undefined|NaN/);
+});
+
+test('an offer on a home somebody else took can still be read and taken back, and nothing else', () => {
+  for (const offer of offers.filter(({ state }) => ['waiting', 'accepted', 'countered'].includes(state))) {
+    const screen = drawOpen({ ...buyer, offer, home: { ...buyer.home, isTaken: true } });
+    expect(screen).toContain('id="price-offer"');
+    expect(screen).toContain('data-action="withdrawOffer"');
+    expect(screen).not.toMatch(/data-action="(sendOffer|acceptReply)"/);
   }
+});
+
+test('a cancelled time that is over cannot be taken back', () => {
+  const cancelled = (isPast) => draw({ ...buyer, whyNoTimes: '', viewing: { ...buyer.viewing, state: 'cancelled', isPast } });
+  expect(cancelled(false)).toContain('id="take-back"');
+  expect(cancelled(true)).not.toContain('id="take-back"');
+});
+
+test('moving on asks twice while the agent waits for an answer about a time', () => {
+  const view = { ...buyer, offer: null, viewing: { ...buyer.viewing, state: 'waiting', isPast: false } };
+  expect(drawOpen(view)).not.toContain('data-action="chooseHome"');
+  expect(drawOpen(view, { asking: 'choose-compared' })).toContain('data-action="chooseHome"');
+});
+
+test('the owner can say busy about a time the agent agreed on, also when it was never opened', () => {
+  const at = '2027-01-04T08:15';
+  const view = { ...homeOwner, openTimes: [], viewings: [homeOwner.viewings[0], { at, state: 'agreed' }] };
+  expect(drawOpen(view)).toContain('data-ask="busy-202701040815"');
+  expect(drawOpen(view, { asking: 'busy-202701040815' })).toMatch(/data-action="closeTime" data-at="2027-01-04T08:15" data-sure="true"/);
 });

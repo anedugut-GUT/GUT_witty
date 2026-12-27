@@ -16,10 +16,9 @@ import {
   drawList,
   drawTime,
   drawWaiting,
-  firstOwn,
-  paymentText,
   sendText,
 } from './screens.js';
+import { firstOwn, payChoice, paymentText } from '../customer/pieces.js';
 import { exactMoney } from '../customer/rules.js';
 
 const page = document.getElementById('start');
@@ -28,6 +27,7 @@ const state = {
   hasFailed: false,
   filter: { area: '', budget: '', rooms: '' },
   own: {}, // own money tried out, by the number of a home
+  pay: '', // how to pay: all at once or with a loan
   time: '',
   budget: '',
   budgetFor: '',
@@ -60,7 +60,7 @@ function drawScreen() {
   if (name === 'list') return drawList({ ...state, wish });
   const home = findHome(homeId);
   if (!home) return drawGone(wish);
-  return name === 'home' ? drawHome({ home, own: ownFor(home), reply: state.reply }) : drawTime(state, home);
+  return name === 'home' ? drawHome({ home, own: ownFor(home), pay: state.pay, reply: state.reply }) : drawTime(state, home);
 }
 
 function draw(focusId) {
@@ -98,7 +98,7 @@ const readRequest = () => {
   const { budget, name, phone, channel, isAgreed, website, time } = state;
   const person = { wish: screen.wish, name, phone, channel, isAgreed, website };
   if (screen.name === 'ask') return { ...person, budget };
-  return { ...person, homeId: screen.homeId, viewingAt: time === OTHER_TIME ? '' : time };
+  return { ...person, homeId: screen.homeId, viewingAt: time === OTHER_TIME ? '' : time, pay: screen.wish === 'buy' ? state.pay : '' };
 };
 
 function showFirstProblem() {
@@ -192,7 +192,14 @@ page.addEventListener('click', async (event) => {
     await fetchHomes();
     return draw();
   }
-  const { field, value } = button.dataset;
+  const { field, value, pay } = button.dataset;
+  if (pay) {
+    const { price, costs } = findHome(screen.homeId);
+    state.pay = pay;
+    document.getElementById('pay').outerHTML = payChoice({ price, total: costs.total, pay, own: ownFor(findHome(screen.homeId)) });
+    document.getElementById(`pay-${pay}`).focus({ preventScroll: true });
+    return;
+  }
   if (!field) return;
   state[field] = field === 'budget' && state.budget === value ? '' : value;
   // Only the pressed group changes, so the page stays where it is.

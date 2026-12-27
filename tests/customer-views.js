@@ -1,6 +1,6 @@
 /* Samples of the screens after the deposit, for people without a link. The same shape the server sends, all invented.
    A press changes only what stands on this phone. */
-import { escapeHtml } from '../../shared/escape-html.js';
+import { escapeHtml } from '../src/shared/escape-html.js';
 
 const TODAY = '2026-12-27';
 const HOME = {

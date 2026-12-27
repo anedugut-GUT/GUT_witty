@@ -1,9 +1,8 @@
 /* The homes on offer, from the server. Money is in million dong. What the server does not send is never guessed here. */
 import { CUSTOMER_API } from '../../shared/config.js';
-import { standInPhoto } from '../../shared/book/stand-in-photos.js';
+import { standInPictures } from '../../shared/book/stand-in-photos.js';
 
 const WAIT_MILLISECONDS = 20_000;
-const STAND_IN_PLACES = ['Mặt tiền', 'Phòng khách', 'Phòng ngủ', 'Nhà vệ sinh'];
 
 export async function callServer(path, body) {
   const stop = new AbortController();
@@ -35,11 +34,7 @@ export function picturesOf(home, size) {
       name: `Ảnh ${index + 1}`,
       credit: '',
     }));
-  const place = { id: home.id, line: home.id.slice(0, 2), rooms: home.rooms };
-  return STAND_IN_PLACES.map((name, index) => {
-    const { url, author, page } = standInPhoto(place, index);
-    return { address: url, name, credit: author ? `${author}, Flickr, CC BY 2.0` : 'Pexels', page };
-  });
+  return standInPictures(home);
 }
 
 /* A price range is [words, isInside]. */
