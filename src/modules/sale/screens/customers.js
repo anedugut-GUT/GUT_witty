@@ -318,7 +318,7 @@ function rememberCard(c, st) {
 }
 
 /* A picture for each folded row of a customer's page */
-var SECTION_ICONS = { visit: 'calendar', deal: 'key', signs: 'star', money: 'coin', history: 'clock', more: 'phone' };
+var SECTION_ICONS = { visit: 'calendar', deal: 'key', signs: 'star', money: 'coin', history: 'clock', more: 'people' };
 
 /* The journey of one customer */
 function customerScreen() {
@@ -584,13 +584,10 @@ function customerScreen() {
   })();
   sections.push([
     'more',
-    'Số điện thoại, nguồn khách',
+    'Nguồn khách',
     '',
-    '<div class="card" style="padding:14px 16px;display:flex;flex-direction:column;gap:10px"><div class="sub">' +
-      icon('lock', 14) +
-      ' Số khách: <b>' +
-      book.maskPhone(c.phone) +
-      '</b></div><div class="sub">Khách đến từ ' +
+    // No number here, not even masked: the agent calls with the call button, which hands the number to the phone.
+    '<div class="card" style="padding:14px 16px;display:flex;flex-direction:column;gap:10px"><div class="sub">Khách đến từ ' +
       escapeHtml(c.from) +
       '</div>' +
       firstRecorder +
