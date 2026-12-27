@@ -2,7 +2,7 @@
    Testers can open one case directly: #renter or #buyer-after (after the visit). */
 import './customer.css';
 import { icon } from './icons.js';
-import { photo } from './parts.js';
+import { loanFieldText, loanResult, photo } from './parts.js';
 import { ANSWER_GROUPS, CUSTOMER_TYPES, GUIDES } from './screens.js';
 
 const REPLY_MILLISECONDS = 3500;
@@ -11,7 +11,17 @@ const TEXT_SIZES = { 18: 'Vừa', 21: 'Lớn', 24: 'Rất lớn' };
 const element = (id) => document.getElementById(id);
 const app = element('app');
 
-const newVisitState = () => ({ tab: 'visit', chosen: new Set(), guideStep: -1, isJourneyOpen: false, reply: '' });
+const newVisitState = () => ({
+  tab: 'visit',
+  chosen: new Set(),
+  open: new Set(),
+  visitTime: 0,
+  freeTimes: new Set([0, 2]),
+  loan: { own: 1500, years: 20, rate: 9 },
+  guideStep: -1,
+  isJourneyOpen: false,
+  reply: '',
+});
 const state = { type: 'buyer', isAfterVisit: false, textSize: 18, ...newVisitState() };
 let replyTimer;
 
@@ -83,9 +93,15 @@ function showGuide() {
 
 const focusOn = (id) => element(id)?.focus({ preventScroll: true });
 
+const toggle = (set, value) => (set.has(value) ? set.delete(value) : set.add(value));
+
 function choose(id, reply) {
   for (const other of ANSWER_GROUPS.find((group) => group.includes(id)) ?? []) state.chosen.delete(other);
   state.chosen.add(id);
+  showReply(reply);
+}
+
+function showReply(reply) {
   state.reply = reply;
   showApp({ keepScroll: true });
   replyTimer = setTimeout(() => {
@@ -110,7 +126,7 @@ element('sample-panel').addEventListener('click', (event) => {
 app.addEventListener('click', (event) => {
   const button = event.target.closest('button');
   if (!button) return;
-  const { tab, guide, choose: answerId, reply } = button.dataset;
+  const { tab, guide, choose: answerId, expand, time, free, reply } = button.dataset;
   clearTimeout(replyTimer);
   state.reply = '';
   if (tab) {
@@ -123,11 +139,32 @@ app.addEventListener('click', (event) => {
     return;
   } else if (answerId) {
     choose(answerId, reply);
+  } else if (time) {
+    state.visitTime = +time;
+    state.open.delete('other-time');
+    choose('accept', reply);
+    focusOn('directions');
+    return;
+  } else if (expand) {
+    toggle(state.open, expand);
+    showApp({ keepScroll: true });
+  } else if (free) {
+    toggle(state.freeTimes, +free);
+    showReply('Đã lưu giờ mở cửa. Khách thấy ngay.');
   } else if ('journey' in button.dataset) {
     state.isJourneyOpen = !state.isJourneyOpen;
     showApp({ keepScroll: true });
   }
   focusOn(button.id);
+});
+
+/* The slider keeps its place while it is dragged, so only the numbers change. */
+app.addEventListener('input', (event) => {
+  const field = event.target.dataset.loan;
+  if (!field) return;
+  state.loan[field] = +event.target.value;
+  element(`loan-${field}-text`).textContent = loanFieldText(field, state.loan[field]);
+  element('loan-result').innerHTML = loanResult(+element('loan').dataset.price, state.loan);
 });
 
 addEventListener('hashchange', () => {

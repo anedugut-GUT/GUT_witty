@@ -1,83 +1,234 @@
-/* What each kind of customer sees. All names, prices and dates are invented. */
+/* What each kind of customer sees. All names, prices and dates are invented.
+   The answer to a question stands on the screen itself. A person is the last choice, not the first. */
 import {
   answer,
+  bill,
   carerCard,
+  chips,
+  expandableList,
   facts,
   gallery,
   journey,
+  loanCalculator,
   mainButton,
   opinionCard,
-  questionList,
-  quietButton,
-  row,
   status,
-  updatedBy,
+  updatedAt,
   visitCard,
 } from './parts.js';
+import { buyingCosts, depositAdvice, formatMoney } from './rules.js';
 
 const BUYING_STEPS = ['Trao đổi nhu cầu', 'Hẹn xem nhà', 'Xem nhà', 'Đặt cọc', 'Ký giấy tờ', 'Nhận nhà'];
 const RENTING_STEPS = ['Trao đổi nhu cầu', 'Hẹn xem', 'Xem căn hộ', 'Đặt cọc, ký hợp đồng', 'Nhận nhà'];
+const HOME_PRICE = 3600;
+const MONTHLY_RENT = 7;
 
-const helpCard = (carer, detail) =>
-  `<div class="card raised" id="help">${answer(`Cần giúp, gọi ${carer}`, detail)}${mainButton('call', `Gọi ${carer}`, 'phone', `Bản thật sẽ gọi thẳng cho ${carer}.`)}</div><h3>Hoặc nhờ ${carer} gọi lại về</h3>`;
+export const HOME_PAPERS = [
+  {
+    id: 'paper-planning',
+    iconName: 'map',
+    name: 'Quy hoạch',
+    status: 'waiting',
+    detail: 'Dự kiến có ngày 05/01',
+    body: 'Đã gửi hỏi phường ngày 26/12. Giấy này cho biết nhà có nằm trong đất sắp làm đường hay không. Có kết quả là hiện ngay tại đây.',
+  },
+  {
+    id: 'paper-title',
+    iconName: 'paper',
+    name: 'Sổ hồng',
+    status: 'done',
+    detail: 'Đã xem bản gốc ngày 24/12',
+    body: 'Tên trên sổ đúng với chủ nhà. Diện tích trên sổ là 72 m².',
+  },
+  {
+    id: 'paper-mortgage',
+    iconName: 'bank',
+    name: 'Thế chấp ngân hàng',
+    status: 'done',
+    detail: 'Đã tra ngày 24/12',
+    body: 'Nhà không thế chấp, không nợ ngân hàng.',
+  },
+];
+const PAPER_STATUS_TEXT = { done: 'Xong', waiting: 'Đang kiểm' };
+
+const privacyQuestion = (carer) => ({
+  id: 'question-privacy',
+  iconName: 'eye',
+  title: 'Ai thấy số điện thoại của tôi?',
+  body: `Chỉ ${carer} và chủ công ty. Mỗi lần xem số đều được ghi lại.`,
+});
+const questionScreen = (state, carer, questions) =>
+  `<div class="card raised">${answer('Có trả lời ngay', 'Bấm vào câu hỏi, không cần chờ ai.')}</div>
+  ${expandableList(state, 'questions', [...questions, privacyQuestion(carer)])}
+  <h3>Vẫn cần người thật?</h3>${carerCard(carer, 'Trả lời trong ngày')}`;
 
 export const CUSTOMER_TYPES = {
   buyer: {
     name: 'Người mua',
     greeting: 'Chào cô Lan',
-    tabs: { visit: ['Lịch hẹn', 'calendar'], home: ['Căn nhà', 'home'], papers: ['Giấy tờ', 'paper'], support: ['Hỗ trợ', 'message'] },
+    tabs: { visit: ['Lịch hẹn', 'calendar'], home: ['Căn nhà', 'home'], papers: ['Giấy tờ', 'paper'], support: ['Hỏi đáp', 'message'] },
     topPhoto: () => 'house',
     visit: (state) =>
-      (state.isAfterVisit
-        ? opinionCard(state, 'Cô thấy căn nhà thế nào?', 'Tôi muốn mua căn này', 'Minh sẽ gọi cô nói về giá và giấy tờ.')
+      state.isAfterVisit
+        ? opinionCard(state, {
+            question: 'Cô thấy căn nhà thế nào?',
+            wish: 'Tôi muốn mua căn này',
+            wishReply: 'Đã giữ chỗ. Đủ giấy tờ là báo cô ngay',
+            matches: [
+              ['garden-house', '3,8 tỷ', '3 tầng, nhiều cây'],
+              ['apartment', '3,2 tỷ', 'Căn hộ gần biển'],
+            ],
+          }) + journey(state, BUYING_STEPS, 2)
         : visitCard(state, {
             title: 'Lịch xem nhà',
-            time: 'Thứ Bảy, 9:30',
-            place: '02/01 · Gặp ở đầu kiệt 12 Hoa Sen',
+            place: 'Gặp ở đầu kiệt 12 Hoa Sen',
             accept: 'Tôi sẽ tới',
-            acceptReply: 'Đã báo cho Minh. Hẹn cô thứ Bảy, 9:30.',
-            carer: 'Minh',
-          })) +
-      carerCard('Minh', state.isAfterVisit ? 'Người chăm cô' : 'Đón cô ở đầu kiệt') +
-      journey(state, BUYING_STEPS, state.isAfterVisit ? 2 : 1),
-    home: (state) =>
-      gallery(['house', 'living', 'kitchen', 'bedroom', 'bathroom', 'city']) +
-      `<div class="card raised" id="facts">${answer('3,6 tỷ', 'Nhà phố 2 tầng, gần sông Hàn')}${facts([
-        ['bed', '3 phòng ngủ'],
-        ['bath', '2 vệ sinh'],
-        ['compass', 'Hướng Nam'],
-        ['car', 'Kiệt xe hơi'],
-      ])}${quietButton(state, 'ask-price', 'Hỏi Minh về giá', 'Minh sẽ gọi cô nói về giá.')}</div>`,
-    papers: (state) =>
-      `<div class="card raised" id="papers-answer">${answer('Chưa nên đặt cọc', 'Đã kiểm 2 trên 3 giấy. Còn chờ quy hoạch.', 'waiting', 'clock')}${updatedBy('Minh', 'hôm nay, 10:20')}</div>
-      <div class="card" id="papers-list">${row('map', 'Quy hoạch', 'Phường đang trả lời', status('waiting', 'Đang kiểm'))}${row('paper', 'Sổ hồng', 'Đã xem bản gốc', status('done', 'Xong'))}${row('bank', 'Thế chấp ngân hàng', 'Nhà không thế chấp', status('done', 'Xong'))}</div>
-      ${quietButton(state, 'ask-papers', 'Hỏi Minh về giấy tờ', 'Minh sẽ gọi cô nói về giấy tờ.')}`,
+            acceptReply: 'Đã giữ lịch cho cô:',
+            times: [
+              ['Thứ Bảy, 9:30', '02/01'],
+              ['Thứ Bảy, 15:00', '02/01'],
+              ['Chủ nhật, 9:00', '03/01'],
+              ['Thứ Hai, 17:30', '04/01'],
+            ],
+          }) +
+          expandableList(state, 'preparation', [
+            {
+              id: 'before-visit',
+              iconName: 'clock',
+              title: 'Cần biết trước khi đi',
+              detail: 'Chỗ để xe, thời gian, người đón',
+              body: 'Xem khoảng 30 phút. Để xe máy trước nhà, ô tô đậu đầu kiệt. Minh đứng đón ở đầu kiệt. Cô không cần mang giấy tờ.',
+            },
+          ]) +
+          journey(state, BUYING_STEPS, 1),
+    home: (state) => {
+      const costs = buyingCosts(HOME_PRICE);
+      return (
+        gallery(['house', 'living', 'kitchen', 'bedroom', 'bathroom', 'city']) +
+        `<div class="card raised" id="facts">${answer('3,6 tỷ', 'Nhà phố 2 tầng, 72 m², 50 triệu một m²')}${facts([
+          ['bed', '3 phòng ngủ'],
+          ['bath', '2 vệ sinh'],
+          ['compass', 'Hướng Nam'],
+          ['car', 'Kiệt xe hơi'],
+        ])}</div>` +
+        expandableList(state, 'home-answers', [
+          {
+            id: 'total-cost',
+            iconName: 'paper',
+            title: 'Tổng tiền cần có',
+            detail: `Khoảng ${formatMoney(costs.total)}`,
+            body:
+              bill([
+                ['Giá nhà', formatMoney(HOME_PRICE)],
+                ['Lệ phí trước bạ 0,5%', formatMoney(costs.registration)],
+                ['Phí công chứng', formatMoney(costs.notary)],
+                ['Tổng', formatMoney(costs.total)],
+              ]) + '<p class="soft">Số ước tính, chưa gồm phí làm hồ sơ.</p>',
+          },
+          {
+            id: 'loan-question',
+            iconName: 'bank',
+            title: 'Nếu vay ngân hàng',
+            detail: 'Tự tính tiền trả mỗi tháng',
+            body: loanCalculator(state, HOME_PRICE),
+          },
+          {
+            id: 'nearby',
+            iconName: 'pin',
+            title: 'Quanh nhà có gì',
+            detail: 'Chợ, trường học, sông Hàn',
+            body: bill([
+              ['Chợ', '400 m'],
+              ['Trường tiểu học', '600 m'],
+              ['Sông Hàn', '900 m'],
+            ]),
+          },
+          {
+            id: 'price-offer',
+            iconName: 'edit',
+            title: 'Muốn trả giá khác',
+            detail: 'Chủ nhà còn thương lượng',
+            body: `${chips(
+              ['3,4 tỷ', '3,5 tỷ'].map((price, index) => ({
+                id: `offer-${index}`,
+                text: price,
+                isChosen: state.chosen.has(`offer-${index}`),
+                data: `data-choose="offer-${index}" data-reply="Đã gửi chủ nhà mức ${price}. Trả lời sẽ hiện tại đây."`,
+              })),
+            )}<p class="soft">Giá do chủ nhà quyết. Câu trả lời hiện ngay tại đây.</p>`,
+          },
+        ])
+      );
+    },
+    papers: (state) => {
+      const advice = depositAdvice(HOME_PAPERS);
+      return `<div class="card raised" id="papers-answer">${answer(advice.text, advice.detail, advice.isReady ? 'done' : 'waiting', advice.isReady ? 'check' : 'clock')}${updatedAt('hôm nay, 10:20')}</div>
+      ${expandableList(
+        state,
+        'papers-list',
+        HOME_PAPERS.map((paper) => ({ ...paper, title: paper.name, statusLine: status(paper.status, PAPER_STATUS_TEXT[paper.status]) })),
+      )}`;
+    },
     support: (state) =>
-      helpCard('Minh', 'Minh trả lời cô trong ngày') +
-      questionList(state, [
-        ['question-time', 'clock', 'Đổi lịch xem', 'Đã nhận. Minh sẽ gọi để đổi lịch.'],
-        ['question-papers', 'paper', 'Giấy tờ nhà', 'Đã nhận. Minh sẽ gọi nói về giấy tờ.'],
-        ['question-loan', 'bank', 'Vay tiền', 'Đã nhận. Minh sẽ gọi nói về vay tiền.'],
+      questionScreen(state, 'Minh', [
+        {
+          id: 'question-deposit',
+          iconName: 'paper',
+          title: 'Khi nào được đặt cọc?',
+          body: 'Khi cả 3 giấy ở mục Giấy tờ đều ghi Xong. Trước lúc đó, công ty không nhận cọc.',
+        },
+        {
+          id: 'question-loan',
+          iconName: 'bank',
+          title: 'Tôi vay được không?',
+          body: 'Mở mục Căn nhà, bấm "Nếu vay ngân hàng" để tính thử. Ngân hàng là nơi quyết định cho vay.',
+        },
+        {
+          id: 'question-stop',
+          iconName: 'alert',
+          title: 'Tôi không mua nữa thì sao?',
+          body: 'Sau khi xem nhà, bấm "Không hợp" ở mục Lịch hẹn. Không ai gọi giục cô.',
+        },
       ]),
   },
   renter: {
     name: 'Người thuê',
     greeting: 'Chào chị Ngân',
-    tabs: { visit: ['Lịch hẹn', 'calendar'], home: ['Căn hộ', 'home'], papers: ['Hợp đồng', 'paper'], support: ['Hỗ trợ', 'message'] },
+    tabs: { visit: ['Lịch hẹn', 'calendar'], home: ['Căn hộ', 'home'], papers: ['Hợp đồng', 'paper'], support: ['Hỏi đáp', 'message'] },
     topPhoto: (state) => (state.isAfterVisit ? 'studio' : 'apartment'),
     visit: (state) =>
-      (state.isAfterVisit
-        ? opinionCard(state, 'Chị thấy căn hộ thế nào?', 'Tôi muốn thuê căn này', 'Minh sẽ gửi hợp đồng cho chị đọc trước.')
+      state.isAfterVisit
+        ? opinionCard(state, {
+            question: 'Chị thấy căn hộ thế nào?',
+            wish: 'Tôi muốn thuê căn này',
+            wishReply: 'Đã giữ căn. Đọc hợp đồng ở mục Hợp đồng',
+            matches: [
+              ['bedroom', '6,5 triệu', '1 phòng ngủ, gần chợ'],
+              ['living', '8 triệu', '2 phòng ngủ, gần biển'],
+            ],
+          }) + journey(state, RENTING_STEPS, 2)
         : visitCard(state, {
             title: 'Lịch xem căn hộ',
-            time: 'Thứ Bảy, 17:00',
-            place: '02/01 · Gặp ở sảnh tòa nhà',
+            place: 'Gặp ở sảnh tòa nhà',
             accept: 'Tôi sẽ tới',
-            acceptReply: 'Đã báo cho Minh. Hẹn chị thứ Bảy, 17:00.',
-            carer: 'Minh',
-          })) +
-      carerCard('Minh', state.isAfterVisit ? 'Người chăm chị' : 'Chờ chị ở sảnh') +
-      journey(state, RENTING_STEPS, state.isAfterVisit ? 2 : 1),
+            acceptReply: 'Đã giữ lịch cho chị:',
+            times: [
+              ['Thứ Bảy, 17:00', '02/01'],
+              ['Chủ nhật, 10:00', '03/01'],
+              ['Chủ nhật, 17:00', '03/01'],
+              ['Thứ Hai, 18:00', '04/01'],
+            ],
+          }) +
+          expandableList(state, 'preparation', [
+            {
+              id: 'before-visit',
+              iconName: 'clock',
+              title: 'Cần biết trước khi đi',
+              detail: 'Chỗ để xe, thời gian, người đón',
+              body: 'Xem khoảng 20 phút. Gửi xe ở hầm B1. Minh chờ ở sảnh. Chị chưa cần mang giấy tờ hay tiền.',
+            },
+          ]) +
+          journey(state, RENTING_STEPS, 1),
     home: (state) =>
       gallery(['studio', 'bathroom', 'apartment']) +
       `<div class="card raised" id="facts">${answer('7 triệu một tháng', 'Căn hộ gần biển, có sẵn nội thất')}${facts([
@@ -85,35 +236,135 @@ export const CUSTOMER_TYPES = {
         ['bath', '1 vệ sinh'],
         ['car', 'Chỗ để xe'],
         ['clock', 'Từ 6 tháng'],
-      ])}${quietButton(state, 'ask-price', 'Hỏi Minh về giá', 'Minh sẽ gọi chị nói về giá.')}</div>`,
+      ])}</div>` +
+      expandableList(state, 'home-answers', [
+        {
+          id: 'move-in-cost',
+          iconName: 'paper',
+          title: 'Tiền cần có khi dọn vào',
+          detail: formatMoney(MONTHLY_RENT * 2),
+          body: bill([
+            ['Cọc 1 tháng, trả lại khi hết hạn', formatMoney(MONTHLY_RENT)],
+            ['Tháng đầu', formatMoney(MONTHLY_RENT)],
+            ['Tổng', formatMoney(MONTHLY_RENT * 2)],
+          ]),
+        },
+        {
+          id: 'monthly-cost',
+          iconName: 'bank',
+          title: 'Mỗi tháng tốn thêm gì',
+          detail: 'Phí quản lý, gửi xe, điện nước',
+          body: bill([
+            ['Phí quản lý', '500 nghìn'],
+            ['Gửi xe máy', '120 nghìn'],
+            ['Điện, nước', 'Theo đồng hồ'],
+          ]),
+        },
+        {
+          id: 'nearby',
+          iconName: 'pin',
+          title: 'Quanh nhà có gì',
+          detail: 'Biển, siêu thị, trạm xe buýt',
+          body: bill([
+            ['Bãi biển', '300 m'],
+            ['Siêu thị', '500 m'],
+            ['Trạm xe buýt', '200 m'],
+          ]),
+        },
+      ]),
     papers: (state) =>
-      `<div class="card raised" id="papers-answer">${answer('Chị chưa cần đóng tiền', 'Xem nhà xong mới tới hợp đồng và tiền cọc.', 'done', 'check')}${updatedBy('Minh', 'hôm nay, 10:20')}</div>
-      <div class="card" id="papers-list">${row('paper', 'Căn cước', 'Mang theo khi ký', status('needed', 'Chị cần chuẩn bị'))}${row('edit', 'Hợp đồng thuê', 'Gửi chị đọc trước khi ký', status('later', 'Sau khi xem nhà'))}${row('bank', 'Tiền cọc', 'Đóng khi đã có hợp đồng', status('later', 'Sau khi xem nhà'))}</div>
-      ${quietButton(state, 'ask-papers', 'Hỏi Minh về hợp đồng', 'Minh sẽ gọi chị nói về hợp đồng.')}`,
+      `<div class="card raised" id="papers-answer">${answer('Chị chưa cần đóng tiền', 'Xem nhà xong mới tới hợp đồng và tiền cọc.', 'done', 'check')}</div>
+      ${expandableList(state, 'papers-list', [
+        {
+          id: 'paper-identity',
+          iconName: 'paper',
+          title: 'Căn cước',
+          detail: 'Mang theo khi ký',
+          statusLine: status('needed', 'Chị cần chuẩn bị'),
+          body: 'Chỉ cần mang bản gốc để đối chiếu khi ký. Không cần gửi ảnh trước.',
+        },
+        {
+          id: 'paper-contract',
+          iconName: 'edit',
+          title: 'Hợp đồng thuê',
+          detail: 'Đọc trước các điều chính',
+          statusLine: status('later', 'Ký sau khi xem nhà'),
+          body: bill([
+            ['Thời hạn', 'Từ 6 tháng'],
+            ['Muốn trả nhà sớm', 'Báo trước 30 ngày'],
+            ['Tăng giá', 'Không tăng trong hạn'],
+          ]),
+        },
+        {
+          id: 'paper-deposit',
+          iconName: 'bank',
+          title: 'Tiền cọc',
+          detail: formatMoney(MONTHLY_RENT),
+          statusLine: status('later', 'Sau khi ký hợp đồng'),
+          body: 'Chỉ đóng khi đã ký hợp đồng. Được trả lại khi hết hạn và nhà không hư hỏng.',
+        },
+      ])}`,
     support: (state) =>
-      helpCard('Minh', 'Minh trả lời chị trong ngày') +
-      questionList(state, [
-        ['question-time', 'clock', 'Đổi lịch xem', 'Đã nhận. Minh sẽ gọi để đổi lịch.'],
-        ['question-papers', 'edit', 'Hợp đồng, tiền cọc', 'Đã nhận. Minh sẽ gọi nói về hợp đồng.'],
+      questionScreen(state, 'Minh', [
+        {
+          id: 'question-deposit',
+          iconName: 'bank',
+          title: 'Khi nào phải đóng cọc?',
+          body: 'Sau khi chị xem nhà, đọc và ký hợp đồng. Trước lúc đó không cần đóng gì.',
+        },
+        {
+          id: 'question-leave',
+          iconName: 'clock',
+          title: 'Trả nhà sớm có mất cọc không?',
+          body: 'Báo trước 30 ngày thì được trả lại cọc. Điều này ghi trong hợp đồng.',
+        },
+        {
+          id: 'question-pet',
+          iconName: 'home',
+          title: 'Có được nuôi thú cưng không?',
+          body: 'Căn này cho nuôi mèo và chó nhỏ dưới 10 kg.',
+        },
       ]),
   },
   homeOwner: {
     name: 'Chủ nhà',
     greeting: 'Chào chú Bình',
-    tabs: { visit: ['Tin mới', 'calendar'], home: ['Nhà của tôi', 'home'], papers: ['Giấy tờ', 'paper'], support: ['Hỗ trợ', 'message'] },
+    tabs: { visit: ['Tin mới', 'calendar'], home: ['Nhà của tôi', 'home'], papers: ['Giấy tờ', 'paper'], support: ['Hỏi đáp', 'message'] },
     topPhoto: () => 'garden-house',
     visit: (state) =>
       visitCard(state, {
         isHomeOwner: true,
         title: 'Có khách muốn xem nhà chú',
-        time: 'Chủ nhật, 10:00',
-        place: '03/01 · Hà đi cùng khách',
+        place: 'Hà đi cùng khách',
         accept: 'Đồng ý cho xem',
-        acceptReply: 'Đã báo cho Hà. Khách tới 10:00 Chủ nhật.',
-        carer: 'Hà',
+        acceptReply: 'Đã báo khách:',
+        times: [
+          ['Chủ nhật, 10:00', '03/01'],
+          ['Chủ nhật, 15:00', '03/01'],
+          ['Thứ Hai, 9:00', '04/01'],
+          ['Thứ Hai, 17:00', '04/01'],
+        ],
       }) +
-      carerCard('Hà', 'Phụ trách nhà của chú') +
-      `<h3>Tuần này</h3><div class="card">${row('eye', '3 lượt xem', 'Từ đầu tới nay 8 lượt')}${row('message', 'Khách nói', 'Nhà mát, nhiều cây, bếp hơi nhỏ')}</div>`,
+      expandableList(state, 'preparation', [
+        {
+          id: 'views',
+          iconName: 'eye',
+          title: '3 lượt xem tuần này',
+          detail: 'Từ đầu tới nay 8 lượt',
+          body: bill([
+            ['Thứ Ba 22/12', '1 lượt'],
+            ['Thứ Năm 24/12', '1 lượt'],
+            ['Thứ Bảy 26/12', '1 lượt'],
+          ]),
+        },
+        {
+          id: 'visitor-words',
+          iconName: 'message',
+          title: 'Khách nói gì về nhà',
+          detail: '2 ý khen, 1 ý chê',
+          body: '<ul><li>"Nhà mát, nhiều cây"</li><li>"Phòng ngủ rộng"</li><li>"Bếp hơi nhỏ"</li></ul>',
+        },
+      ]),
     home: (state) =>
       gallery(['garden-house', 'living', 'kitchen', 'bedroom']) +
       `<div class="card raised" id="facts">${answer('9 triệu một tháng', 'Đang tìm người thuê, 8 lượt xem')}${facts([
@@ -121,15 +372,72 @@ export const CUSTOMER_TYPES = {
         ['bed', '3 phòng ngủ'],
         ['bath', '2 vệ sinh'],
         ['clock', 'Đăng 12 ngày'],
-      ])}${quietButton(state, 'ask-price', 'Trao đổi với Hà về giá', 'Hà sẽ gọi chú nói về giá.')}</div>`,
-    papers: () =>
-      `<div class="card raised" id="papers-answer">${answer('Còn thiếu 1 giấy', 'Chú chụp bản vẽ nhà rồi gửi cho Hà.', 'needed', 'alert')}${mainButton('send-drawing', 'Chụp bản vẽ nhà', 'paper', 'Bản thật sẽ mở máy ảnh để chụp.')}${updatedBy('Hà', 'hôm nay, 9:05')}</div>
-      <div class="card" id="papers-list">${row('home', 'Bản vẽ nhà', 'Để khách biết rõ căn nhà', status('needed', 'Còn thiếu'))}${row('paper', 'Sổ hồng', 'Đã xem bản gốc', status('done', 'Xong'))}${row('edit', 'Giấy giao cho thuê', 'Chú ký ngày 20/12', status('done', 'Xong'))}</div>`,
+      ])}</div>` +
+      expandableList(state, 'home-answers', [
+        {
+          id: 'similar-prices',
+          iconName: 'bank',
+          title: 'Nhà tương tự quanh đây',
+          detail: 'Từ 8 tới 10 triệu',
+          body: 'Giá của chú nằm ở giữa. Muốn đổi giá thì báo ở mục Hỏi đáp.',
+        },
+        {
+          id: 'free-times',
+          iconName: 'clock',
+          title: 'Giờ chú mở cửa cho xem',
+          detail: 'Khách chỉ đặt được trong giờ này',
+          body: chips(
+            ['Sáng thứ Bảy', 'Chiều thứ Bảy', 'Sáng Chủ nhật', 'Chiều Chủ nhật'].map((text, index) => ({
+              id: `free-${index}`,
+              text,
+              isChosen: state.freeTimes.has(index),
+              data: `data-free="${index}"`,
+            })),
+          ),
+        },
+      ]),
+    papers: (state) =>
+      `<div class="card raised" id="papers-answer">${answer('Còn thiếu 1 giấy', 'Chú chụp bản vẽ nhà là xong.', 'needed', 'alert')}${mainButton('send-drawing', 'Chụp bản vẽ nhà', 'paper', 'Bản thật sẽ mở máy ảnh để chụp.')}${updatedAt('hôm nay, 9:05')}</div>
+      ${expandableList(state, 'papers-list', [
+        {
+          id: 'paper-drawing',
+          iconName: 'home',
+          title: 'Bản vẽ nhà',
+          detail: 'Để khách biết rõ căn nhà',
+          statusLine: status('needed', 'Còn thiếu'),
+          body: 'Là tờ vẽ các phòng, thường kẹp trong sổ hồng. Chụp thẳng, đủ bốn góc. Không có thì bỏ qua, nhà vẫn cho thuê được.',
+        },
+        {
+          id: 'paper-title',
+          iconName: 'paper',
+          title: 'Sổ hồng',
+          detail: 'Đã xem bản gốc ngày 20/12',
+          statusLine: status('done', 'Xong'),
+          body: 'Tên trên sổ đúng với chú. Công ty không giữ bản gốc.',
+        },
+        {
+          id: 'paper-agreement',
+          iconName: 'edit',
+          title: 'Giấy giao cho thuê',
+          detail: 'Chú ký ngày 20/12',
+          statusLine: status('done', 'Xong'),
+          body: 'Cho phép công ty giới thiệu nhà và dẫn khách xem.',
+        },
+      ])}`,
     support: (state) =>
-      helpCard('Hà', 'Hà trả lời chú trong ngày') +
-      questionList(state, [
-        ['question-time', 'clock', 'Đổi giờ cho xem nhà', 'Đã nhận. Hà sẽ gọi để đổi giờ.'],
-        ['question-papers', 'paper', 'Giấy tờ nhà', 'Đã nhận. Hà sẽ gọi nói về giấy tờ.'],
+      questionScreen(state, 'Hà', [
+        {
+          id: 'question-price',
+          iconName: 'bank',
+          title: 'Khách trả giá thấp thì sao?',
+          body: 'Mức khách trả hiện ở mục Tin mới để chú quyết. Không ai tự giảm giá thay chú.',
+        },
+        {
+          id: 'question-visits',
+          iconName: 'calendar',
+          title: 'Khách tới bất chợt được không?',
+          body: 'Không. Khách chỉ đặt được trong giờ chú chọn ở mục Nhà của tôi.',
+        },
       ]),
   },
 };
@@ -139,25 +447,21 @@ export const GUIDES = {
   visit: [
     ['visit', 'calendar', 'Việc quan trọng nằm đây', 'Dòng chữ to nhất là điều cần biết.'],
     ['accept', 'check', 'Bấm nút xanh dương', 'Mỗi màn nhiều nhất một nút như vậy.'],
-    ['carer', 'phone', 'Cần hỏi thì bấm Gọi', 'Không cần nhớ số điện thoại.'],
+    ['other-time', 'clock', 'Bận thì tự đổi giờ', 'Chọn giờ còn trống, không cần gọi ai.'],
   ],
   home: [
     ['gallery', 'home', 'Vuốt ngang để xem ảnh', 'Có ảnh từng phòng.'],
-    ['facts', 'home', 'Giá và số phòng ở đây', 'Muốn hỏi giá thì bấm dòng cuối.'],
+    ['home-answers', 'message', 'Bấm vào là có câu trả lời', 'Tiền, vay, quanh nhà đều ở đây.'],
   ],
   papers: [
     ['papers-answer', 'paper', 'Đọc dòng này là đủ', 'Dòng chữ to nói việc cần biết nhất.'],
-    ['papers-list', 'clock', 'Từng giấy tờ ở dưới', 'Giấy chưa xong nằm trên cùng.'],
+    ['papers-list', 'clock', 'Bấm từng giấy để xem rõ', 'Ngày kiểm và ý nghĩa của giấy.'],
   ],
-  support: [
-    ['help', 'phone', 'Gọi là nhanh nhất', 'Bấm nút xanh dương để gọi.'],
-    ['questions', 'message', 'Hoặc chọn việc cần hỏi', 'Người chăm sẽ gọi lại.'],
-  ],
+  support: [['questions', 'message', 'Bấm câu hỏi của mình', 'Câu trả lời hiện ngay bên dưới.']],
 };
 
 /* Only one answer of a group can be chosen at a time. */
 export const ANSWER_GROUPS = [
-  ['accept', 'other-time'],
   ['wants-home', 'needs-time', 'not-suitable'],
-  ['question-time', 'question-papers', 'question-loan'],
+  ['offer-0', 'offer-1'],
 ];

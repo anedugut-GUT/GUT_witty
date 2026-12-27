@@ -385,7 +385,10 @@ h1 {
 .facts svg {
   color: var(--soft-ink);
 }
-.question {
+.expandable + .expandable {
+  border-top: 1px solid #f0eadd;
+}
+.expandable > button {
   display: grid;
   grid-template-columns: 48px minmax(0, 1fr) 24px;
   gap: 14px;
@@ -396,18 +399,123 @@ h1 {
   background: none;
   text-align: left;
 }
-.question b {
-  font-weight: 500;
-  color: var(--ink);
+.expandable b,
+.expandable .soft {
+  display: block;
+  line-height: 1.35;
 }
-.question > svg {
+.expandable b {
+  font-weight: 600;
+}
+.expandable > button > svg {
   color: var(--action);
+  transform: rotate(90deg);
 }
-.question + .question {
+.expandable > [aria-expanded='true'] > svg {
+  transform: rotate(-90deg);
+}
+.expandable .body {
+  padding: 0 16px 18px 78px;
+}
+.expandable ul {
+  margin: 0;
+  padding-left: 18px;
+}
+.bill {
+  margin: 0;
+}
+.bill div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 14px;
+  padding: 7px 0;
   border-top: 1px solid #f0eadd;
 }
-.question.chosen {
+.bill dd {
+  flex: none;
+  margin: 0 0 0 auto;
+  font-weight: 600;
+  text-align: right;
+}
+.bill + .soft {
+  margin-top: 6px;
+  font-size: 16px;
+}
+.chips {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+  margin: 4px 0 8px;
+}
+.chips button {
+  min-height: 54px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 1px solid #bcd0f2;
+  background: #f3f7fe;
+  color: var(--action);
+  font-weight: 600;
+  line-height: 1.25;
+}
+.chips small {
+  display: block;
+  font-size: 16px;
+  font-weight: 400;
+  color: var(--soft-ink);
+}
+.chips [aria-pressed='true'] {
+  border-color: var(--done);
   background: #e8f5ed;
+  color: var(--done);
+}
+.picker-title {
+  margin: 14px 0 8px;
+  font-weight: 600;
+}
+#loan label {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 6px;
+}
+#loan output {
+  font-weight: 600;
+}
+#loan input {
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  accent-color: var(--action);
+}
+#loan-result {
+  margin: 4px 0 6px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f3ede1;
+}
+#loan-result b {
+  font-size: 1.15em;
+}
+.matches {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.matches figure {
+  margin: 0;
+  overflow: hidden;
+}
+.matches img {
+  height: 104px;
+}
+.matches figcaption {
+  padding: 10px 12px 13px;
+  line-height: 1.3;
+}
+.matches b,
+.matches .soft {
+  display: block;
 }
 
 .gallery {

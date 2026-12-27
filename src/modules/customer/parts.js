@@ -1,6 +1,7 @@
 /* Building blocks of the customer screens. Each one returns an HTML string.
    Order on every screen: the answer (biggest text), at most one main button, details, quiet extras. */
 import { icon } from './icons.js';
+import { formatMoney, monthlyPayment } from './rules.js';
 
 const PHOTO_FILES = import.meta.glob('./photos/*.jpg', { eager: true, query: '?url', import: 'default' });
 export const PHOTO_NAMES = {
@@ -27,17 +28,47 @@ export const quietButton = (state, id, text, reply) => {
 const STATUS_ICONS = { done: 'check', waiting: 'clock', needed: 'alert', later: 'clock' };
 export const status = (kind, text) => `<span class="status ${kind}">${icon(STATUS_ICONS[kind], 19)}${text}</span>`;
 
-export const row = (iconName, title, detail, statusLine = '') =>
-  `<div class="row"><span class="round">${icon(iconName)}</span><div><b>${title}</b><p class="soft">${detail}</p>${statusLine}</div></div>`;
-
 export const answer = (text, detail, tone = '', iconName = '') =>
   `<div class="answer ${tone}">${iconName ? icon(iconName, 30) : ''}<h2>${text}</h2><p>${detail}</p></div>`;
 
-export const updatedBy = (name, time) => `<p class="updated">${name} cập nhật ${time}</p>`;
+export const updatedAt = (time) => `<p class="updated">Tự cập nhật khi có giấy mới. Lần cuối: ${time}</p>`;
 
+/* A person is still there, but as the last choice. */
 export const carerCard = (name, detail) =>
   `<div class="card row carer" id="carer"><span class="round initial">${name[0]}</span><div><b>${name}</b><p class="soft">${detail}</p></div>
   <button class="call" id="call" data-choose="call" data-reply="Bản thật sẽ gọi thẳng cho ${name}." aria-label="Gọi ${name}">${icon('phone', 21)}Gọi</button></div>`;
+
+/* A line that opens and shows the answer right there. */
+export const expandable = (state, { id, iconName, title, detail = '', statusLine = '', body }) => {
+  const isOpen = state.open.has(id);
+  return `<div class="expandable"><button id="${id}" data-expand="${id}" aria-expanded="${isOpen}"><span class="round">${icon(iconName)}</span>
+  <span><b>${title}</b>${detail ? `<span class="soft">${detail}</span>` : ''}${statusLine}</span>${icon('next', 22)}</button>${isOpen ? `<div class="body">${body}</div>` : ''}</div>`;
+};
+export const expandableList = (state, id, items) =>
+  `<div class="card" id="${id}">${items.map((item) => expandable(state, item)).join('')}</div>`;
+
+/* Lines of a small bill. The last one is the total. */
+export const bill = (lines) =>
+  `<dl class="bill">${lines.map(([name, amount]) => `<div><dt>${name}</dt><dd>${amount}</dd></div>`).join('')}</dl>`;
+
+export const chips = (list) =>
+  `<div class="chips">${list.map(({ id, text, isChosen, data }) => `<button id="${id}" ${data} aria-pressed="${isChosen}">${text}</button>`).join('')}</div>`;
+
+export const LOAN_FIELDS = [
+  ['own', 'Tiền đang có', 500, 3500, 100],
+  ['years', 'Trả trong', 5, 30, 1],
+  ['rate', 'Lãi một năm', 5, 14, 0.5],
+];
+const LOAN_TEXT = { own: formatMoney, years: (value) => `${value} năm`, rate: (value) => `${String(value).replace('.', ',')}%` };
+export const loanFieldText = (field, value) => LOAN_TEXT[field](value);
+export const loanResult = (price, loan) =>
+  `Vay ${formatMoney(price - loan.own)}, mỗi tháng trả khoảng <b>${formatMoney(Math.round(monthlyPayment(price - loan.own, loan.years, loan.rate) * 10) / 10)}</b>`;
+export const loanCalculator = (state, price) =>
+  `<div id="loan" data-price="${price}"><p id="loan-result" role="status">${loanResult(price, state.loan)}</p>${LOAN_FIELDS.map(
+    ([field, name, min, max, step]) =>
+      `<label for="loan-${field}">${name}: <output id="loan-${field}-text">${loanFieldText(field, state.loan[field])}</output></label>
+      <input type="range" id="loan-${field}" data-loan="${field}" min="${min}" max="${max}" step="${step}" value="${state.loan[field]}">`,
+  ).join('')}<p class="soft">Số ước tính. Kéo các thanh để thử. Lãi thật do ngân hàng quyết.</p></div>`;
 
 export const gallery = (names) =>
   `<div class="gallery" id="gallery" tabindex="0" aria-label="Ảnh nhà, vuốt ngang">${names
@@ -45,14 +76,6 @@ export const gallery = (names) =>
     .join('')}</div>`;
 
 export const facts = (list) => `<div class="facts">${list.map(([iconName, text]) => `<div>${icon(iconName)}${text}</div>`).join('')}</div>`;
-
-export const questionList = (state, questions) =>
-  `<div class="card" id="questions">${questions
-    .map(([id, iconName, title, reply]) => {
-      const isChosen = state.chosen.has(id);
-      return `<button class="question ${isChosen ? 'chosen' : ''}" id="${id}" data-choose="${id}" data-reply="${reply}"><span class="round">${icon(iconName)}</span><b>${title}</b>${icon(isChosen ? 'check' : 'next', 22)}</button>`;
-    })
-    .join('')}</div>`;
 
 /* Progress through the whole journey. It stays small until the customer asks for it. */
 export const journey = (state, steps, current) => {
@@ -65,25 +88,33 @@ export const journey = (state, steps, current) => {
   <button class="link" id="journey-toggle" data-journey aria-expanded="${state.isJourneyOpen}">${state.isJourneyOpen ? 'Thu gọn' : 'Xem tất cả các bước'}</button></div>`;
 };
 
-/* The visit card changes with what the customer already answered, so the next thing to do is always on top. */
+/* The visit card changes with what the customer already answered, so the next thing to do is always on top.
+   Another time is picked here from the free times. Nobody has to call back. */
 export const visitCard = (state, visit) => {
   const hasAccepted = state.chosen.has('accept');
-  const wantsOtherTime = state.chosen.has('other-time');
-  let topLine = `<span class="soft">${visit.title}</span>`;
-  if (hasAccepted) topLine = status('done', visit.isHomeOwner ? 'Đã đồng ý' : 'Đã xác nhận');
-  if (wantsOtherTime) topLine = status('waiting', 'Đang chờ giờ mới');
-  let button = mainButton('accept', visit.accept, 'check', visit.acceptReply);
+  const isPicking = state.open.has('other-time');
+  const [time, date] = visit.times[state.visitTime];
+  let button = mainButton('accept', visit.accept, 'check', `${visit.acceptReply} ${time}.`);
   if (hasAccepted) button = visit.isHomeOwner ? '' : mainButton('directions', 'Chỉ đường', 'pin', 'Bản thật sẽ mở bản đồ tới chỗ gặp.');
-  if (wantsOtherTime) button = '';
-  const change = wantsOtherTime
-    ? quietButton(state, 'accept', 'Giữ giờ cũ', visit.acceptReply)
-    : quietButton(state, 'other-time', 'Đổi giờ khác', `Đã nhận. ${visit.carer} sẽ gọi để chọn giờ khác.`);
-  return `<div class="card raised" id="visit">${topLine}<h2>${visit.time}</h2><p class="place">${icon('pin', 22)}<span>${visit.place}</span></p>${button}${change}</div>`;
+  const picker = `<p class="picker-title">Chọn giờ khác, có hiệu lực ngay</p>${chips(
+    visit.times.map(([otherTime, otherDate], index) => ({
+      id: `time-${index}`,
+      text: `${otherTime.replace(', ', '<br>')} <small>${otherDate}</small>`,
+      isChosen: index === state.visitTime,
+      data: `data-time="${index}" data-reply="${visit.acceptReply} ${otherTime}."`,
+    })),
+  )}`;
+  return `<div class="card raised" id="visit">${hasAccepted ? status('done', visit.isHomeOwner ? 'Đã đồng ý' : 'Đã xác nhận') : `<span class="soft">${visit.title}</span>`}
+  <h2>${time}</h2><p class="place">${icon('pin', 22)}<span>${date} · ${visit.place}</span></p>${isPicking ? picker : button}
+  <button class="quiet-button" id="other-time" data-expand="other-time" aria-expanded="${isPicking}">${isPicking ? 'Giữ giờ này' : 'Đổi giờ khác'}</button></div>`;
 };
 
 /* Asked only after the visit. */
-export const opinionCard = (state, question, wish, wishReply) =>
-  `<div class="card raised" id="visit"><span class="soft">Đã xem thứ Bảy 02/01</span><h2>${question}</h2>
-  ${state.chosen.has('wants-home') ? status('done', 'Đã gửi cho Minh') : mainButton('wants-home', wish, 'check', wishReply)}
-  ${quietButton(state, 'needs-time', 'Tôi cần nghĩ thêm', 'Không sao. Minh sẽ hỏi lại sau vài ngày.')}
-  ${quietButton(state, 'not-suitable', 'Không hợp, tìm căn khác', 'Minh sẽ tìm căn khác hợp hơn.')}</div>`;
+export const opinionCard = (state, { question, wish, wishReply, matches }) => {
+  const isSuitable = !state.chosen.has('not-suitable');
+  return `<div class="card raised" id="visit"><span class="soft">Đã xem thứ Bảy 02/01</span><h2>${question}</h2>
+  ${state.chosen.has('wants-home') ? status('done', wishReply) : isSuitable ? mainButton('wants-home', wish, 'check', wishReply) : ''}
+  ${quietButton(state, 'needs-time', 'Tôi cần nghĩ thêm', 'Đã lưu. Mọi thông tin vẫn ở đây, không ai gọi giục.')}
+  ${quietButton(state, 'not-suitable', 'Không hợp, tìm căn khác', 'Có 2 căn hợp hơn ở ngay dưới.')}</div>
+  ${isSuitable ? '' : `<h3>Căn khác hợp hơn</h3><div class="matches">${matches.map(([photoName, price, detail]) => `<figure class="card">${photo(photoName)}<figcaption><b>${price}</b><span class="soft">${detail}</span></figcaption></figure>`).join('')}</div>`}`;
+};
