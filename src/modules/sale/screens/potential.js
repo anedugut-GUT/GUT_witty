@@ -11,7 +11,30 @@ function closeToDeal() {
 }
 
 /* Each sign in a few words, so it reads at a glance. Same order as the book's five signs. */
-var SHORT_SIGNS = ['Gọi khách mới nhanh', 'Gọi lại đúng hẹn', 'Hỏi đủ 2 câu', 'Dẫn khách đi xem', 'Có khách cọc'];
+var SHORT_SIGNS = [
+  ['clock', 'Gọi khách mới nhanh'],
+  ['calendar', 'Gọi lại đúng hẹn'],
+  ['ask', 'Hỏi đủ 2 câu'],
+  ['home', 'Dẫn khách đi xem'],
+  ['key', 'Có khách cọc'],
+];
+
+/* A ring that fills one fifth for each sign. */
+function scoreRing(score) {
+  var length = 2 * Math.PI * 42,
+    filled = (length * score) / 5;
+  return (
+    '<svg class="score-ring" viewBox="0 0 100 100" role="img" aria-label="' +
+    score +
+    ' trên 5 việc đã đạt"><circle cx="50" cy="50" r="42" class="ring-back"/><circle cx="50" cy="50" r="42" class="ring-fill" stroke-dasharray="' +
+    filled.toFixed(1) +
+    ' ' +
+    length.toFixed(1) +
+    '" transform="rotate(-90 50 50)"/><text x="50" y="58" text-anchor="middle">' +
+    score +
+    '/5</text></svg>'
+  );
+}
 
 /* My potential: one thing to do, the customers close to a deal, and five ticks. No percentages, no explanations. */
 function potentialScreen() {
@@ -26,20 +49,18 @@ function potentialScreen() {
       return sum + (c.price ? book.commissionOf(c, CURRENT_AGENT) : 0);
     }, 0);
   var o =
-    '<div class="hero potential-hero"><div class="who">Tiềm năng của bạn</div><h1>' +
+    '<div class="hero potential-hero"><div class="who">Tiềm năng của bạn</div><div class="potential-top">' +
+    scoreRing(score) +
+    '<div><h1>' +
     level.text +
-    '</h1><div class="potential-dots" aria-hidden="true">' +
-    [0, 1, 2, 3, 4]
-      .map(function (i) {
-        return '<i class="' + (i < score ? 'on' : '') + '"></i>';
-      })
-      .join('') +
-    '</div><p>' +
-    score +
-    '/5 việc đã đạt</p></div>';
+    '</h1><p>' +
+    (score === 5 ? 'Đủ cả 5 việc!' : 'Còn ' + (5 - score) + ' việc nữa là đủ') +
+    '</p></div></div></div>';
   if (missing)
     o +=
-      '<div class="advice"><span class="t">Làm việc này để đạt ' +
+      '<div class="advice next-step"><span class="next-icon">' +
+      icon(SHORT_SIGNS[signs.indexOf(missing)][0], 26) +
+      '</span><span class="t">Làm việc này để đạt ' +
       (score + 1) +
       '/5</span><span class="m">' +
       missing.tip +
@@ -54,7 +75,9 @@ function potentialScreen() {
           return (
             '<button class="close-row" data-open="' +
             c.id +
-            '"><b class="close-name">' +
+            '"><span class="avatar">' +
+            escapeHtml(c.name.split(' ').slice(-1)[0].charAt(0)) +
+            '</span><b class="close-name">' +
             escapeHtml(c.name) +
             '</b>' +
             (c.price ? '<span class="close-value">' + book.formatMoney(book.commissionOf(c, CURRENT_AGENT)) + '</span>' : '') +
@@ -65,16 +88,17 @@ function potentialScreen() {
         .join('') +
       '</div>';
   o +=
-    '<div class="sign-grid">' +
+    '<b class="sign-title">5 việc của sale giỏi</b><div class="sign-grid">' +
     signs
       .map(function (sign, i) {
         return (
           '<div class="sign-tile' +
           (sign.ok ? ' ok' : '') +
-          '">' +
-          (sign.ok ? icon('check', 22) : icon('circle', 22)) +
-          '<span>' +
-          (SHORT_SIGNS[i] || sign.text) +
+          '"><span class="sign-icon">' +
+          icon((SHORT_SIGNS[i] || ['star'])[0], 26) +
+          (sign.ok ? '<i>' + icon('check', 14) + '</i>' : '') +
+          '</span><span>' +
+          (SHORT_SIGNS[i] ? SHORT_SIGNS[i][1] : sign.text) +
           '</span></div>'
         );
       })
