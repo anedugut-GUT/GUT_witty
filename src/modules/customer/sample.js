@@ -2,6 +2,7 @@
    Testers can open one case directly: #renter or #buyer-after (after the visit). */
 import { downloadCalendar, shareVisit } from './calendar.js';
 import { createFrame, element, focusOn } from './app-frame.js';
+import { stageOf } from './guide-words.js';
 import { HOME_BOOK_REPLIES, newHomeBook, pressHomeBook, typeHomeBook, typedDetails } from './after-deposit.js';
 import { isExtra, moveSun, newExtras, pressExtra } from './extras.js';
 import { TOP_PHOTOS, describeCard, describeTabs, drawScreen, greet, guidesOf } from './linked-screens.js';
@@ -23,6 +24,8 @@ const newVisitState = () => ({
   offer: { step: 'edit', text: '', millions: 0, hasError: false },
   matchTimes: new Map(),
   guideStep: -1,
+  guideSteps: [],
+  guideStage: '',
   isJourneyOpen: false,
   reply: '',
   ...newExtras(),
@@ -67,6 +70,7 @@ const frame = createFrame(app, state, () => {
 });
 
 const { showApp, showReply, clearReply, handleFramePress, bringIntoView } = frame;
+const welcome = () => frame.welcome(state.type === 'homeOwner' ? 'owner' : stageOf(state.view));
 
 function readAddress() {
   const [type, moment] = location.hash.slice(1).split('-');
@@ -120,6 +124,7 @@ element('sample-panel').addEventListener('click', (event) => {
   showSamplePanel();
   showApp();
   focusOn(button.id);
+  if (type || moment) welcome();
 });
 
 /** A press on one of the screens after the deposit. Returns false when it belongs to the parts every sample shares. */
@@ -229,6 +234,7 @@ addEventListener('hashchange', () => {
   readAddress();
   showSamplePanel();
   showApp();
+  welcome();
 });
 
 element('sample-bar').hidden = false;
@@ -236,3 +242,4 @@ element('sample-panel').open = matchMedia('(min-width: 900px)').matches;
 readAddress();
 showSamplePanel();
 showApp();
+welcome();

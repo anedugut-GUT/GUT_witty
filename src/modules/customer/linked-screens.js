@@ -693,6 +693,9 @@ const CUSTOMER_GUIDES = {
     ['visit', 'calendar', 'Việc quan trọng nằm đây', 'Dòng chữ to nhất là điều cần biết.'],
     ['accept', 'check', 'Bấm nút xanh dương', 'Mỗi màn nhiều nhất một nút như vậy.'],
     ['other-time', 'clock', 'Bận thì tự đổi giờ', 'Chọn giờ còn trống, không cần gọi ai.'],
+    ['deal-list', 'check', 'Các bước còn lại', 'Ai lo và ngày nào xong, ghi ở từng dòng.'],
+    ['home-book', 'alert', 'Hỏng gì thì bấm "Báo chỗ hỏng"', 'Công ty đang sửa tới đâu cũng hiện ở đây.'],
+    ['wishes', 'message', 'Muốn làm gì tiếp thì bấm ở đây', 'Bấm vào một dòng để xem trước, chưa gửi gì.'],
   ],
   home: [
     ['facts', 'home', 'Giá nằm ở đây', 'Dòng chữ to nhất là giá đang chào.'],
@@ -709,10 +712,17 @@ const CUSTOMER_GUIDES = {
 };
 const OWNER_GUIDES = {
   ...CUSTOMER_GUIDES,
-  visit: [['visit', 'calendar', 'Tin mới nhất nằm đây', 'Có khách hẹn hay trả giá là hiện ngay.']],
+  visit: [
+    ['visit', 'calendar', 'Tin mới nhất nằm đây', 'Có gì mới là hiện ngay chỗ này.'],
+    ['news-list', 'message', 'Tin khác ở bên dưới', 'Bấm vào một dòng để đọc.'],
+    ['deal-list', 'check', 'Các bước còn lại', 'Ai lo và ngày nào xong, ghi ở từng dòng.'],
+    ['reports', 'calendar', 'Các tháng trước', 'Bấm vào một tháng để xem thu chi.'],
+    ['wishes', 'message', 'Muốn làm gì tiếp thì bấm ở đây', 'Bấm vào một dòng để xem trước, chưa gửi gì.'],
+  ],
   home: [
-    ['facts', 'home', 'Giá đang chào', 'Khách thấy đúng giá này.'],
+    ['kept-days', 'calendar', 'Muốn về ở thì giữ ngày', 'Chọn từ ngày nào tới ngày nào.'],
     ['open-times', 'clock', 'Mở giờ cho khách xem', 'Bấm vào, chọn những giờ bạn ở nhà.'],
+    ['facts', 'home', 'Giá đang chào', 'Khách thấy đúng giá này.'],
   ],
 };
 
