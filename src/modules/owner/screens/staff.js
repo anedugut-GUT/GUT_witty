@@ -48,7 +48,7 @@ const coachingScreen = (n) => {
     q = book.customersOf(n).filter(book.isOverdue).length;
   return (
     topBar('Giúp ' + n) +
-    `<div class="body"><div class="cd sos" style="border:none"><b>Vì sao cần giúp</b><br>${q} khách quá hạn gọi lại · đạt ${book.potentialScore(n)}/5 dấu hiệu tốt</div>
+    `<div class="body"><div class="cd sos" style="border:none"><b>Vì sao cần hỗ trợ</b><br>${q} khách trễ hẹn gọi · đạt ${book.potentialScore(n)}/5 dấu hiệu tốt</div>
  <div class="sec">Làm lần lượt</div>
  <div class="cd" style="line-height:1.6"><ol style="margin:0;padding-left:20px">${
    t

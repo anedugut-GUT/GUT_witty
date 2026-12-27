@@ -1,4 +1,4 @@
-import { book, escapeHtml, chevron } from './format.js';
+import { book, escapeHtml } from './format.js';
 import { ui } from './state.js';
 import { toast } from './view.js';
 import { inbox } from '../../shared/frame.js';
@@ -154,16 +154,6 @@ function handleHandover(b) {
   return 0;
 }
 
-function decisionsCard() {
-  const n = book.CUSTOMERS.filter(book.needsNewAgent).length,
-    k = book.HOMES.filter((x) => x.step === 1).length,
-    list = inbox.lead.map((x, i) => [x, i + 1]).filter((a) => !a[0].done && (a[0].requested || a[0].transfer));
-  if (!n && !k && !list.length) return '<div class="done-note">Không còn việc nào chờ quyết định.</div>';
-  return `<div class="sec" style="margin-top:0">Chờ chủ công ty quyết định</div>${list.map(([x, i]) => `<div class="cd"><b>${escapeHtml(x.text)}</b><div class="lb">Đồng ý thì hoa hồng chia 50/50.</div><button class="go" style="margin-top:8px;text-align:center" data-ok="${i}">Đồng ý</button><button class="go ghost" style="margin-top:8px;text-align:center" data-no="${i}">Giữ nguyên</button></div>`).join('')}
- ${n ? `<button class="row rs" data-go="handover"><span><b>${n} khách chưa có người chăm</b><br><span class="lb">Sale cũ đã nghỉ. Bấm để giao.</span></span>${chevron}</button>` : ''}
- ${k ? `<button class="row rs" data-go="paperCheck"><span><b>${k} căn chờ kiểm giấy tờ</b><br><span class="lb">Xem sổ hồng bản gốc rồi mới cho chào</span></span>${chevron}</button>` : ''}`;
-}
-
 const undoBar = () =>
   ui.lastHandover
     ? `<div class="done-note" style="justify-content:space-between"><span>Đã ${escapeHtml(ui.lastHandover.text)}</span><button data-undo style="font-weight:800;min-height:44px;padding:0 8px;text-decoration:underline">Hoàn tác</button></div>`
@@ -185,4 +175,4 @@ const approvalButtons = (x) => {
       : `<button class="go ghost" style="margin-top:8px;text-align:center" data-mortgage="${x.id}|Không">Không thế chấp</button><button class="go ghost" style="margin-top:8px;text-align:center" data-mortgage="${x.id}|Đang thế chấp">Đang thế chấp</button>`)
   );
 };
-export { decisionsCard, agentChoices, approvalButtons, undoBar, suitableAgents, handleHandover, homesWithoutAgent };
+export { agentChoices, approvalButtons, undoBar, suitableAgents, handleHandover, homesWithoutAgent };
