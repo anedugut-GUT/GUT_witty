@@ -2,7 +2,8 @@
    Every second it compares the book on screen with the rows last saved, and sends the rows that changed.
    A row is { cells, version }. The *_FIELDS lists below say what each cell means. New fields go at the end. */
 import { sharedBook as book } from '../../shared/book/index.js';
-import { BOOK_URL, needsSignIn } from '../../shared/config.js';
+import { API, BOOK_URL, needsSignIn } from '../../shared/config.js';
+import { sendNextPhoto, showPhotos, waitingPhotos } from './home-photos.js';
 
 const EDITABLE_TABLES = ['customers', 'care', 'homes', 'tasks', 'commission'];
 const TABLES = [...EDITABLE_TABLES, 'staff'];
@@ -95,7 +96,7 @@ const CONFIRMED = 'Đã chốt';
 
 let savedRows = {}; // cells last saved, by "table|id"
 let versions = {};
-let lastAnswer = Object.fromEntries(TABLES.map((table) => [table, []]));
+let lastAnswer = { ...Object.fromEntries(TABLES.map((table) => [table, []])), photos: {} };
 let isBusy = false;
 let isLoaded = false;
 let failures = 0;
@@ -322,7 +323,7 @@ function parseHistoryLine(text) {
   return { date: parseDay(date) || book.TODAY, who: who || '', text: rest.join(' | ') };
 }
 
-function showHomes(rows) {
+function showHomes(rows, photos) {
   const known = Object.fromEntries(book.HOMES.map((home) => [home.id, home]));
   replaceAll(
     book.HOMES,
@@ -330,8 +331,7 @@ function showHomes(rows) {
       const saved = toRecord(HOME_FIELDS, cells);
       const home = known[saved.id] || {};
       const line = keyOf(LINE_NAMES, saved.line) || 'MB';
-      const photoCount = +saved.photoCount || 0;
-      if (home.photos?.length !== photoCount) home.photos = Array.from({ length: photoCount }, () => ({ url: '' }));
+      showPhotos(home, Object.hasOwn(photos, saved.id) ? photos[saved.id] : [], +saved.photoCount || 0);
       return Object.assign(home, {
         id: saved.id,
         name: String(saved.name),
@@ -390,7 +390,7 @@ function showCommission(rows) {
 function showBook(answer) {
   showStaff(answer.staff);
   showCustomers(answer.customers, careByCustomer(answer.care));
-  showHomes(answer.homes);
+  showHomes(answer.homes, answer.photos);
   showTasks(answer.tasks);
   showCommission(answer.commission);
   versions = {};
@@ -469,7 +469,7 @@ function onlyMyChanges(answer, mine) {
 }
 
 function showIfNew(answer) {
-  const content = (a) => JSON.stringify(TABLES.map((table) => a[table]));
+  const content = (a) => JSON.stringify([...TABLES, 'photos'].map((part) => a[part]));
   if (content(answer) === content(lastAnswer)) return;
   showBook(answer);
   redrawFrames();
@@ -497,15 +497,18 @@ function redrawFrames() {
   for (const id of ['f-owner', 'f-sale']) document.getElementById(id).contentWindow.redraw();
 }
 
-async function callServer(body) {
+async function callServer(body, url = BOOK_URL) {
   // The header asks Cloudflare Access for a plain 401 when nobody is signed in, instead of its sign-in page.
   const options = {
     signal: AbortSignal.timeout(30_000),
     ...(needsSignIn && { redirect: 'manual', headers: { 'X-Requested-With': 'XMLHttpRequest' } }),
   };
-  const response = await fetch(BOOK_URL, body ? { ...options, method: 'POST', body: JSON.stringify(body) } : options);
+  const response = await fetch(url, body ? { ...options, method: 'POST', body: JSON.stringify(body) } : options);
   if (response.type === 'opaqueredirect' || response.status === 401) return { ok: false, signIn: 'needed', error: 'Đăng nhập để mở sổ.' };
-  return response.json();
+  const answer = { ...(await response.json()), status: response.status };
+  // Only opening the book lists the photos. Other answers carry the rows alone.
+  if (answer.data) answer.data.photos = answer.photos ?? lastAnswer.photos;
+  return answer;
 }
 
 /** Another person signed in on this phone. What is on screen belongs to the first one, so start again. */
@@ -625,17 +628,59 @@ async function load() {
   }
 }
 
+/* ---- Photos, and an agent who leaves ---- */
+
+const photoTools = {
+  send: (path, body) => callServer(body, API + path),
+  isHomeSaved: (id) => rowKey('homes', id) in versions,
+  isTurnedAway: (answer) => isTurnedAway(answer),
+  onSent(home, photo) {
+    lastAnswer.photos = { ...lastAnswer.photos, [home.id]: [...(lastAnswer.photos[home.id] || []), photo.id] };
+    const left = waitingPhotos().length;
+    showStatus(left ? `Còn ${left} ảnh đang gửi…` : 'Đã lưu ảnh · ' + clockText(), left ? 'busy' : 'saved');
+  },
+  onWaiting: (count, hasFailed) =>
+    showStatus(
+      hasFailed ? `Mất mạng, còn ${count} ảnh chưa gửi. Đừng đóng trang` : `Còn ${count} ảnh đang gửi…`,
+      hasFailed ? 'failed' : 'busy',
+    ),
+  onRefused(message) {
+    showBlocked(message);
+    redrawFrames();
+  },
+};
+
+/** Takes a photo off a home. Returns what went wrong, or nothing. */
+export async function removePhoto(home, photo) {
+  if (photo.id && !photo.data) {
+    const answer = await callServer({ id: photo.id }, `${API}/photos/remove`).catch(() => ({ error: 'Mất mạng. Thử lại nhé.' }));
+    if (!answer.ok) return isTurnedAway(answer) ? 'Đăng nhập lại nhé.' : answer.error;
+    lastAnswer.photos = { ...lastAnswer.photos, [home.id]: (lastAnswer.photos[home.id] || []).filter((id) => id !== photo.id) };
+  }
+  home.photos = home.photos.filter((other) => other.id !== photo.id);
+}
+
+/** An agent leaves, or comes back. Returns what went wrong, or nothing. */
+export async function saveDeparture(name, change) {
+  const answer = await callServer({ name, ...change }, `${API}/departures`).catch(() => ({ error: 'Mất mạng. Thử lại nhé.' }));
+  if (!answer.ok) return isTurnedAway(answer) ? 'Đăng nhập lại nhé.' : answer.error;
+  // Only the staff list changed. Rows someone is still typing on this phone are left alone.
+  lastAnswer.staff = answer.data.staff;
+  showStaff(answer.data.staff);
+}
+
 export function startSync(screen) {
   signInScreen = screen;
   document.body.classList.add('connected');
   showStatus('Đang mở sổ…', 'busy');
   load();
   setInterval(save, 1000);
+  setInterval(() => isLoaded && sendNextPhoto(photoTools), 1000);
   setInterval(() => !document.hidden && load(), 30_000);
   document.addEventListener('visibilitychange', () => !document.hidden && load());
   const box = document.getElementById('blocked');
   box.querySelector('button').onclick = () => (box.style.display = 'none');
   addEventListener('beforeunload', (event) => {
-    if (isLoaded && changedRows().length) event.preventDefault();
+    if (isLoaded && (changedRows().length || waitingPhotos().length)) event.preventDefault();
   });
 }

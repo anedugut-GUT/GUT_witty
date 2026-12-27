@@ -18,6 +18,9 @@ import { tour, placeTour } from './tour.js';
 import { addToFeed, keepText, render, toast } from './view.js';
 import { inbox } from '../../shared/frame.js';
 import { homeGrid } from '../../shared/widgets/home-grid.js';
+import { shrinkPhoto } from '../../shared/widgets/shrink-photo.js';
+
+var MAX_PHOTOS = 12; // the server refuses more
 
 document.addEventListener('keydown', function (e) {
   if (e.key !== 'Escape') return;
@@ -38,18 +41,40 @@ document.addEventListener('keydown', function (e) {
 });
 
 document.getElementById('phone').addEventListener('change', function (e) {
-  if (e.target.id === 'photo-input' && state.homeForm) {
-    keepText();
-    [].slice.call(e.target.files || []).forEach(function (f) {
-      var u = '';
-      try {
-        u = URL.createObjectURL(f);
-      } catch (_) {}
-      state.homeForm.photos.push({ url: u });
-    });
-    render();
-  }
+  if (e.target.id !== 'photo-input' && e.target.id !== 'more-photos-input') return;
+  keepText();
+  // Kept here because the person may already be on another screen when the last photo is ready.
+  addPhotos(e.target.id === 'photo-input' ? state.homeForm : book.findHome(state.homeId), [].slice.call(e.target.files || []));
 });
+
+/* place: the form of a new home, or a home that is already in the book */
+async function addPhotos(place, files) {
+  if (!place || !place.photos) return;
+  // The drawings make room for the first real photo.
+  var real = place.photos.filter(function (photo) {
+    return photo.url;
+  });
+  var room = MAX_PHOTOS - real.length,
+    unreadable = 0;
+  place.isReadingPhotos = true;
+  for (var file of files.slice(0, Math.max(0, room))) {
+    try {
+      var photo = await shrinkPhoto(file);
+      place.photos = place.photos
+        .filter(function (other) {
+          return other.url;
+        })
+        .concat(photo);
+      keepText();
+      render();
+    } catch (_) {
+      unreadable++;
+    }
+  }
+  place.isReadingPhotos = false;
+  if (unreadable) toast('Có ' + unreadable + ' ảnh không đọc được. Chụp lại nhé');
+  else if (files.length > room) toast('Mỗi căn tối đa ' + MAX_PHOTOS + ' ảnh');
+}
 
 document.getElementById('phone').addEventListener('click', function (e) {
   var t = e.target.closest(
@@ -354,6 +379,15 @@ document.getElementById('phone').addEventListener('click', function (e) {
           fromCareLog: true,
         };
         break;
+      case 'removePhoto':
+        var shownHome = book.findHome(state.homeId),
+          mainPhoto = document.querySelector('[data-main-photo]'),
+          shownPhoto = shownHome.photos[mainPhoto ? +mainPhoto.dataset.index : 0];
+        if (!shownPhoto || !confirm('Bỏ ảnh đang xem khỏi căn này?')) return;
+        parent.removePhoto(shownHome, shownPhoto).then(function (problem) {
+          toast(problem || 'Đã bỏ ảnh');
+        });
+        return;
       case 'samplePhotos':
         state.homeForm.photos.push({ url: '' }, { url: '' }, { url: '' }, { url: '' });
         break;
@@ -394,6 +428,10 @@ document.getElementById('phone').addEventListener('click', function (e) {
         break;
       case 'saveHome':
         var form = state.homeForm;
+        if (form.isReadingPhotos) {
+          toast('Đang xử lý ảnh, chờ vài giây rồi bấm lại');
+          return;
+        }
         form.tried = true;
         var missing = book.missingFields(form);
         if (missing.length) {

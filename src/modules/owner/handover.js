@@ -3,12 +3,18 @@ import { ui } from './state.js';
 import { toast } from './view.js';
 import { inbox } from '../../shared/frame.js';
 
+/* The stronger agents. When there are none, everyone who still works here, so nobody is ever left without a choice. */
+const strongAgents = (c) => {
+  const others = book
+      .activeStaff()
+      .map((p) => p.name)
+      .filter((n) => n !== (c && c.carer)),
+    strong = others.filter((n) => ['high', 'good'].includes(book.levelOf(n).kind));
+  return strong.length ? strong : others;
+};
+
 const suitableAgents = (c) =>
-  book
-    .activeStaff()
-    .map((p) => p.name)
-    .filter((n) => n !== (c && c.carer))
-    .filter((n) => ['high', 'good'].includes(book.levelOf(n).kind))
+  strongAgents(c)
     .sort(
       (a, b) =>
         (c ? (book.STAFF_BY_NAME[b].line === c.line) - (book.STAFF_BY_NAME[a].line === c.line) : 0) ||
@@ -44,8 +50,31 @@ function assignCustomers(list, chooseAgent, t) {
   toast('Đã ' + t);
 }
 
+/* Homes whose agent left and that are not closed yet */
+const homesWithoutAgent = () => book.HOMES.filter((home) => home.step < 4 && book.STAFF_BY_NAME[home.agent]?.leftOn);
+
+/* Each home goes to the agent of the same line who holds the fewest. */
+function assignAllHomes() {
+  const homes = homesWithoutAgent(),
+    held = (name) => book.HOMES.filter((home) => home.agent === name && home.step < 4).length;
+  for (const home of homes) {
+    const staff = book.activeStaff(),
+      sameLine = staff.filter((person) => person.line === home.line),
+      to = (sameLine.length ? sameLine : staff).map((person) => person.name).sort((a, b) => held(a) - held(b))[0];
+    home.history.push({ date: book.TODAY, who: 'Chủ công ty', text: 'Giao căn từ ' + home.agent + ' cho ' + to });
+    home.agent = to;
+    inbox.sale.push({ to, kind: 'reminder', text: 'Chủ công ty giao cho bạn căn ' + home.name + ' (' + home.id + ').', seen: false });
+  }
+  parent.FEED.unshift({ text: 'Giao ' + homes.length + ' căn của người đã nghỉ', who: 'Chủ công ty' });
+  toast('Đã giao ' + homes.length + ' căn');
+}
+
 function handleHandover(b) {
   const d = b.dataset;
+  if ('assignAllHomes' in d) {
+    assignAllHomes();
+    return 1;
+  }
   if ('pickAgent' in d) {
     ui.pickedCustomer = d.pickAgent;
     return 1;
@@ -156,4 +185,4 @@ const approvalButtons = (x) => {
       : `<button class="go ghost" style="margin-top:8px;text-align:center" data-mortgage="${x.id}|Không">Không thế chấp</button><button class="go ghost" style="margin-top:8px;text-align:center" data-mortgage="${x.id}|Đang thế chấp">Đang thế chấp</button>`)
   );
 };
-export { decisionsCard, agentChoices, approvalButtons, undoBar, suitableAgents, handleHandover };
+export { decisionsCard, agentChoices, approvalButtons, undoBar, suitableAgents, handleHandover, homesWithoutAgent };

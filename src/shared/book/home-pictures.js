@@ -1,7 +1,14 @@
-/* Drawn pictures, used until the agent takes real photos */
-function homePicture(x, i) {
+/* The photo at place i, or a drawing until the agent takes real photos. isSmall: enough for a list. */
+function homePicture(x, i, isSmall) {
   var h = x.photos && x.photos[i];
-  if (h && h.url) return '<span style="display:block;width:100%;height:100%;background:url(' + h.url + ') center/cover"></span>';
+  if (h && h.url)
+    return (
+      '<img src="' +
+      ((isSmall && h.smallUrl) || h.url) +
+      '" alt="Ảnh ' +
+      (i + 1) +
+      '" loading="lazy" style="display:block;width:100%;height:100%;object-fit:cover">'
+    );
   var n = 0,
     s = String(x.id || 'moi');
   for (var q = 0; q < s.length; q++) n += s.charCodeAt(q) * (q + 1);
