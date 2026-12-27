@@ -921,6 +921,7 @@
   gap: 8px;
 }
 .own-foot .go {
+  margin-top: 0;
   width: auto;
   min-height: 44px;
   margin: 0;
