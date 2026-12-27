@@ -5,8 +5,17 @@ import { doneTasks } from './state.js';
 const SLOW_CARE_SHARE = 1 / 3;
 const DEPOSIT_STAGE = 4;
 
-/* The closer to signing and the longer without a call, the more there is to lose. */
-const compareRisk = (a, b) => book.stageOf(b) - book.stageOf(a) || book.quietDays(b) - book.quietDays(a);
+/* A long list is never read to the end, so the owner starts with this many. */
+const MOST_URGENT = 5;
+
+/* A deposit is money already on the table. After that, the longer the silence the more there is to lose. */
+const compareRisk = (a, b) =>
+  (book.stageOf(b) === DEPOSIT_STAGE) - (book.stageOf(a) === DEPOSIT_STAGE) ||
+  book.quietDays(b) - book.quietDays(a) ||
+  book.stageOf(b) - book.stageOf(a);
+
+/* Days a customer or a home has waited for the owner to choose a new agent. */
+const daysWithoutAgent = (name) => book.daysBetween(book.STAFF_BY_NAME[name].leftOn, book.TODAY);
 
 const activeCustomers = (lineId) => book.CUSTOMERS.filter((customer) => book.isActive(customer) && (!lineId || customer.line === lineId));
 
@@ -23,7 +32,17 @@ const lateDeposits = () =>
 const isReminded = (customer) => !!doneTasks[customer.id] && !book.needsNewAgent(customer);
 
 /* Someone who left cannot be reminded: those customers need a new agent first. */
-const customersToRemind = (lineId) => lateCustomers(lineId).filter((customer) => !book.needsNewAgent(customer) && !isReminded(customer));
+const customersToRemind = (lineId, limit) =>
+  lateCustomers(lineId)
+    .slice(0, limit)
+    .filter((customer) => !book.needsNewAgent(customer) && !isReminded(customer));
+
+/* A sold home and a rented one bring very different money, so they are never only one number. */
+const signedByLine = () =>
+  book.BUSINESS_LINES.map((line) => ({
+    line,
+    customers: book.signedSince(THIS_MONTH).filter((customer) => customer.line === line.id),
+  })).filter(({ customers }) => customers.length);
 
 /* The month is judged by the day: no blame on the 1st for homes that are not due yet. */
 const describeCompany = ({ signed, goal, day, daysInMonth, late, active }) => {
@@ -47,6 +66,9 @@ const findCompanyState = () => {
   return { ...numbers, ...describeCompany(numbers) };
 };
 export {
+  MOST_URGENT,
+  daysWithoutAgent,
+  signedByLine,
   activeCustomers,
   compareRisk,
   customersToRemind,

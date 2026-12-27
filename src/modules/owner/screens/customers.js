@@ -35,7 +35,7 @@ const customersScreen = () => {
  <div class="cd" style="padding:2px 12px">${
    list
      .slice(0, ui.filters.showAll ? 999 : 8)
-     .map(customerRow)
+     .map((c) => customerRow(c))
      .join('') || '<div class="lb" style="padding:12px 0">Không có khách nào.</div>'
  }</div>${list.length > 8 ? `<button class="go ghost" style="text-align:center" data-show-all>${ui.filters.showAll ? 'Thu gọn' : 'Xem cả ' + list.length + ' khách'}</button>` : ''}</div>`;
 };

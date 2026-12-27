@@ -174,19 +174,24 @@ document.getElementById('shell').addEventListener('click', (e) => {
     if (d.lead) inbox.lead.push({ by: 'Chủ công ty', text: d.lead });
     if (d.remindAll) {
       const q = {};
-      customersToRemind(d.remindAll === 'all' ? '' : d.remindAll).forEach((c) => {
+      customersToRemind(d.remindAll === 'all' ? '' : d.remindAll, +d.limit || undefined).forEach((c) => {
         doneTasks[c.id] = 1;
         q[c.carer] = (q[c.carer] || []).concat(c.name);
       });
       Object.keys(q).forEach((n) =>
-        inbox.sale.push({ to: n, kind: 'reminder', text: 'Chủ công ty nhắc: gọi lại ' + q[n].join(', '), seen: false }),
+        inbox.sale.push({
+          to: n,
+          kind: 'reminder',
+          text: 'Chủ công ty nhắc: gọi lại ' + q[n].join(', ') + '. Gọi rồi thì ghi vào sổ nhé.',
+          seen: false,
+        }),
       );
     }
     if (d.remind)
       inbox.sale.push({
         to: d.remind,
         kind: 'reminder',
-        text: d.feed.replace('Chủ công ty nhắc ' + d.remind + ': ', 'Chủ công ty nhắc: gọi lại '),
+        text: d.feed.replace('Chủ công ty nhắc ' + d.remind + ': ', 'Chủ công ty nhắc: gọi lại ') + '. Gọi rồi thì ghi vào sổ nhé.',
         seen: false,
       });
     const y = scrollY;
