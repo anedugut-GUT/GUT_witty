@@ -21,6 +21,7 @@ import {
 } from './parts.js';
 import { comparison, cardPart, sunItem } from './extras.js';
 import { buyingCosts, depositAdvice, formatMoney } from './rules.js';
+import { questionPicker } from './questions.js';
 import { BUYING_STEPS, RENTING_STEPS } from './steps.js';
 
 export const HOME_PRICE = 3600;
@@ -93,27 +94,24 @@ export const HOME_PAPERS = [
     id: 'paper-planning',
     iconName: 'map',
     name: 'Quy hoạch',
-    title: 'Đất có bị làm đường không?',
+    title: 'Quy hoạch',
     status: 'waiting',
-    detail: 'Giấy quy hoạch, có ngày 05/01',
     body: 'Đã gửi hỏi phường ngày 26/12. Đất sắp làm đường thì nhà có thể bị lấy lại một phần. Có kết quả là hiện ngay tại đây.',
   },
   {
     id: 'paper-title',
     iconName: 'paper',
     name: 'Sổ hồng',
-    title: 'Sổ hồng đúng tên chủ nhà',
+    title: 'Sổ hồng',
     status: 'done',
-    detail: 'Đã xem bản gốc ngày 24/12',
     body: 'Người bán đúng là chủ nhà. Diện tích ghi trên sổ là 72 m².',
   },
   {
     id: 'paper-mortgage',
     iconName: 'bank',
     name: 'Thế chấp ngân hàng',
-    title: 'Nhà không nợ ngân hàng',
+    title: 'Thế chấp ngân hàng',
     status: 'done',
-    detail: 'Đã tra ngày 24/12',
     body: 'Chủ nhà không đem nhà đi vay (không thế chấp). Mua xong, ngân hàng không lấy lại được.',
   },
 ];
@@ -122,7 +120,6 @@ const safeDeposit = (condition) => ({
   id: 'safe-deposit',
   iconName: 'alert',
   title: 'Đặt cọc sao cho an toàn',
-  detail: '3 điều cần nhớ',
   body: `<ul><li>${condition}</li><li>Chỉ chuyển vào tài khoản đứng tên công ty, và nhận phiếu cọc của công ty.</li><li>Ai xin chuyển vào tài khoản riêng hoặc giục cọc gấp thì đừng chuyển. Gọi công ty hỏi lại.</li></ul>`,
 });
 /* One sentence for every place that talks about getting the rent deposit back. */
@@ -135,10 +132,8 @@ const privacyQuestion = (carer) => ({
   title: 'Ai thấy số điện thoại của tôi?',
   body: `Khi chạy thật: chỉ ${carer} và chủ công ty, mỗi lần xem số đều được ghi lại. <a href="/privacy" target="_top">Đọc chính sách dữ liệu</a>`,
 });
-const questionScreen = (state, carer, questions) =>
-  `<div class="card raised">${answer('Có trả lời ngay', 'Bấm vào câu hỏi, không cần chờ ai.')}</div>
-  ${expandableList(state, 'questions', [...questions, privacyQuestion(carer)])}
-  <h3>Vẫn cần người thật?</h3>${carerCard(carer, 'Gặp người thật, trả lời trong ngày')}`;
+const questionScreen = (state, carer, questions) => `${questionPicker(state, [...questions, privacyQuestion(carer)])}
+  ${carerCard(carer, 'Người phụ trách')}`;
 
 /* The visits stand apart from the screens because the calendar and the message to the family need them too. */
 export const VISITS = {
@@ -251,7 +246,6 @@ export const CUSTOMER_TYPES = {
               id: 'before-visit',
               iconName: 'clock',
               title: 'Cần biết trước khi đi',
-              detail: 'Chỗ để xe, thời gian, người đón',
               body: 'Xem khoảng 30 phút. Để xe máy trước nhà, ô tô đậu ở đầu kiệt. Minh đứng đón ở đó. Cô không cần mang giấy tờ.',
             },
           ]) +
@@ -260,13 +254,11 @@ export const CUSTOMER_TYPES = {
       const costs = buyingCosts(HOME_PRICE);
       return (
         gallery(['house', 'living', 'kitchen', 'bedroom', 'bathroom', 'city']) +
-        `<div class="card raised" id="facts">${answer('3,6 tỷ', 'Nhà phố gần sông Hàn, 50 triệu một m²')}${facts([
-          ['map', '72 m²', 'diện tích đất'],
-          ['home', '2', 'tầng'],
+        `<div class="card raised" id="facts">${answer('3,6 tỷ', 'Nhà phố gần sông Hàn')}${facts([
+          ['map', '72 m²', 'diện tích'],
           ['bed', '3', 'phòng ngủ'],
           ['bath', '2', 'nhà vệ sinh'],
           ['compass', 'Nam', 'hướng nhà'],
-          ['car', 'Ô tô', 'vào tận nhà'],
         ])}</div>` +
         expandableList(state, 'home-answers', [
           {
@@ -286,7 +278,6 @@ export const CUSTOMER_TYPES = {
             id: 'loan-question',
             iconName: 'bank',
             title: 'Nếu vay ngân hàng',
-            detail: 'Tự tính tiền trả mỗi tháng',
             body: loanCalculator(state, HOME_PRICE),
           },
           ...sunItem(state, BUYER_HOMES.mine, SAMPLE_DAY),
@@ -295,7 +286,6 @@ export const CUSTOMER_TYPES = {
             id: 'nearby',
             iconName: 'pin',
             title: 'Quanh nhà có gì',
-            detail: 'Chợ, trường học, sông Hàn',
             body: bill([
               ['Chợ', '400 m'],
               ['Trường tiểu học', '600 m'],
@@ -306,7 +296,7 @@ export const CUSTOMER_TYPES = {
             id: 'price-offer',
             iconName: 'edit',
             title: 'Muốn trả giá khác',
-            detail: state.offer.step === 'sent' ? `Đã gửi ${formatMoney(state.offer.millions)}` : 'Chủ nhà còn bớt giá được',
+            detail: state.offer.step === 'sent' ? `Đã gửi ${formatMoney(state.offer.millions)}` : '',
             body: priceOffer(state.offer),
           },
         ]) +
@@ -394,21 +384,18 @@ export const CUSTOMER_TYPES = {
               id: 'before-visit',
               iconName: 'clock',
               title: 'Cần biết trước khi đi',
-              detail: 'Chỗ để xe, thời gian, người đón',
               body: 'Xem khoảng 20 phút. Gửi xe ở hầm B1. Minh chờ ở sảnh. Chị chưa cần mang giấy tờ hay tiền.',
             },
           ]) +
           journey(state, RENTING_STEPS, 1),
     home: (state) =>
       gallery(['studio', 'bathroom', 'apartment']) +
-      `<div class="card raised" id="facts">${answer('7 triệu một tháng', 'Căn hộ gần biển, có sẵn bàn ghế, giường tủ. Thêm khoảng 620 nghìn phí mỗi tháng.')}${facts(
-        [
-          ['bed', '1', 'phòng ngủ'],
-          ['bath', '1', 'nhà vệ sinh'],
-          ['car', 'Có', 'chỗ để xe'],
-          ['clock', '6 tháng', 'thuê ít nhất'],
-        ],
-      )}</div>` +
+      `<div class="card raised" id="facts">${answer('7 triệu một tháng', 'Căn hộ gần biển, có nội thất')}${facts([
+        ['bed', '1', 'phòng ngủ'],
+        ['bath', '1', 'nhà vệ sinh'],
+        ['car', 'Có', 'chỗ để xe'],
+        ['clock', '6 tháng', 'thuê ít nhất'],
+      ])}</div>` +
       expandableList(state, 'home-answers', [
         {
           id: 'move-in-cost',
@@ -426,7 +413,6 @@ export const CUSTOMER_TYPES = {
           id: 'monthly-cost',
           iconName: 'bank',
           title: 'Mỗi tháng tốn thêm gì',
-          detail: 'Phí quản lý, gửi xe, điện nước',
           body: bill([
             ['Phí quản lý', '500 nghìn'],
             ['Gửi xe máy', '120 nghìn'],
@@ -437,7 +423,6 @@ export const CUSTOMER_TYPES = {
           id: 'nearby',
           iconName: 'pin',
           title: 'Quanh nhà có gì',
-          detail: 'Biển, siêu thị, trạm xe buýt',
           body: bill([
             ['Bãi biển', '300 m'],
             ['Siêu thị', '500 m'],
@@ -453,7 +438,6 @@ export const CUSTOMER_TYPES = {
           id: 'paper-identity',
           iconName: 'paper',
           title: 'Căn cước',
-          detail: 'Mang theo khi ký',
           statusLine: status('needed', 'Chị cần chuẩn bị'),
           body: 'Chỉ cần mang bản gốc để so lại khi ký. Không cần gửi ảnh trước. Người nước ngoài mang hộ chiếu.',
         },
@@ -461,7 +445,6 @@ export const CUSTOMER_TYPES = {
           id: 'paper-contract',
           iconName: 'edit',
           title: 'Hợp đồng thuê',
-          detail: 'Xem các điều chính',
           statusLine: status('later', state.chosen.has('wants-home') ? 'Ký ở buổi hẹn' : 'Ký sau khi xem nhà'),
           body:
             bill([
@@ -513,7 +496,6 @@ export const CUSTOMER_TYPES = {
           id: 'views',
           iconName: 'eye',
           title: '3 lượt xem tuần này',
-          detail: 'Từ đầu tới nay 8 lượt',
           body: bill([
             ['Thứ Ba 22/12', '1 lượt'],
             ['Thứ Năm 24/12', '1 lượt'],
@@ -524,7 +506,6 @@ export const CUSTOMER_TYPES = {
           id: 'visitor-words',
           iconName: 'message',
           title: 'Khách nói gì về nhà',
-          detail: '2 ý khen, 1 ý chê',
           body: '<ul><li>"Nhà mát, nhiều cây"</li><li>"Phòng ngủ rộng"</li><li>"Bếp hơi nhỏ"</li></ul>',
         },
       ]),
@@ -548,7 +529,6 @@ export const CUSTOMER_TYPES = {
           id: 'free-times',
           iconName: 'clock',
           title: 'Giờ chú mở cửa cho xem',
-          detail: 'Khách chỉ đặt được trong giờ này',
           body: chips(
             ['Sáng thứ Bảy', 'Chiều thứ Bảy', 'Sáng Chủ nhật', 'Chiều Chủ nhật'].map((text, index) => ({
               id: `free-${index}`,
@@ -570,7 +550,6 @@ export const CUSTOMER_TYPES = {
           id: 'paper-drawing',
           iconName: 'home',
           title: 'Bản vẽ nhà',
-          detail: 'Để khách biết rõ căn nhà',
           statusLine: state.chosen.has('no-drawing') ? status('later', 'Không có, bỏ qua') : status('waiting', 'Nên có'),
           body: 'Là tờ vẽ các phòng, thường kẹp trong sổ hồng. Chụp thẳng, đủ bốn góc.',
         },
@@ -578,7 +557,6 @@ export const CUSTOMER_TYPES = {
           id: 'paper-title',
           iconName: 'paper',
           title: 'Sổ hồng',
-          detail: 'Đã xem bản gốc ngày 20/12',
           statusLine: status('done', 'Xong'),
           body: 'Tên trên sổ đúng với chú. Công ty không giữ bản gốc.',
         },
@@ -586,7 +564,6 @@ export const CUSTOMER_TYPES = {
           id: 'paper-agreement',
           iconName: 'edit',
           title: 'Giấy giao cho thuê',
-          detail: 'Chú ký ngày 20/12',
           statusLine: status('done', 'Xong'),
           body: 'Cho phép công ty giới thiệu nhà và dẫn khách xem.',
         },
@@ -624,7 +601,7 @@ export const GUIDES = {
     ['papers-answer', 'paper', 'Đọc dòng này là đủ', 'Dòng chữ to nói việc cần biết nhất.'],
     ['papers-list', 'clock', 'Bấm từng giấy để xem rõ', 'Ngày kiểm và ý nghĩa của giấy.'],
   ],
-  support: [['questions', 'message', 'Bấm câu hỏi của mình', 'Câu trả lời hiện ngay bên dưới.']],
+  support: [['questions', 'message', 'Chọn chuyện muốn hỏi', 'Chỉ hiện đúng một câu trả lời.']],
 };
 
 /* Only one answer of a group can be chosen at a time. */

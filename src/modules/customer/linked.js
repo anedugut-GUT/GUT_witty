@@ -5,6 +5,7 @@ import { formatDate, formatMoment, formatTime } from './moments.js';
 import { openLink, readLinkCode, sendAction } from './link.js';
 import { stageOf } from './guide-words.js';
 import { HOME_BOOK_REPLIES, loadChecks, newHomeBook, pressHomeBook, typeHomeBook, typedDetails } from './after-deposit.js';
+import { newQuestion } from './questions.js';
 import { isExtra, moveSun, newExtras, pressExtra } from './extras.js';
 import { loadPhotos, photoAddress } from './link-photos.js';
 import { maxOwn, moveLoanSlider, toggle } from './parts.js';
@@ -64,6 +65,7 @@ const state = {
   offerPrice: null,
   ...newExtras(),
   ...newHomeBook(),
+  ...newQuestion(),
 };
 let view = null;
 let isSending = false;
@@ -90,7 +92,6 @@ const frame = createFrame(
     isFirstTab: state.tab === 'visit',
     screen: drawSafely(),
     guides: guidesOf(view),
-    company: '',
     tools: `<button id="text-size" data-text-size aria-label="Cỡ chữ đang ${TEXT_SIZE_NAMES[state.textSize]}. Bấm để đổi"><span aria-hidden="true">Aa</span></button>`,
   }),
   () => loadPhotos(app, code),

@@ -19,23 +19,14 @@ export const HOME_BOOK_REPLIES = {
 /* ---- The steps between the deposit and the keys ---- */
 
 const SALE_STEPS = {
-  contract: ['Ký hợp đồng ở phòng công chứng', 'Hai bên cùng tới, mang căn cước và giấy tờ gốc'],
-  loan: ['Ngân hàng cho vay', 'Ngân hàng xem hồ sơ rồi chuyển tiền'],
-  tax: ['Nộp thuế và lệ phí', 'Có biên lai thì mới sang tên được'],
-  transfer: ['Sang tên sổ hồng', 'Văn phòng đất đai xử lý hồ sơ'],
-  keys: ['Bàn giao nhà', 'Xem lại nhà, ghi số điện nước, nhận chìa khóa'],
+  contract: 'Ký công chứng',
+  loan: 'Ngân hàng cho vay',
+  tax: 'Nộp thuế',
+  transfer: 'Sang tên sổ hồng',
+  keys: 'Bàn giao nhà',
 };
-const RENTAL_STEPS = {
-  contract: ['Ký hợp đồng thuê', 'Đọc kỹ tiền cọc, giá thuê và ngày hết hạn'],
-  payment: ['Đóng tiền cọc và tháng đầu', 'Nhớ giữ lại biên nhận'],
-  keys: ['Bàn giao nhà', 'Chụp ảnh từng phòng, ghi số điện nước'],
-};
-const HOMESTAY_STEPS = {
-  contract: ['Ký giao quản lý', 'Đọc kỹ phần chia tiền và cách dừng hợp đồng'],
-  setup: ['Sửa soạn nhà', 'Mua thêm đồ, chụp ảnh'],
-  listing: ['Đăng lên trang đặt phòng', 'Có giá theo mùa'],
-  keys: ['Giao chìa khóa cho công ty', 'Từ đây công ty lo khách ở'],
-};
+const RENTAL_STEPS = { contract: 'Ký hợp đồng', payment: 'Đóng cọc và tháng đầu', keys: 'Bàn giao nhà' };
+const HOMESTAY_STEPS = { contract: 'Ký giao quản lý', setup: 'Sửa soạn nhà', listing: 'Đăng lên trang đặt phòng', keys: 'Giao chìa khóa' };
 const stepNames = (view) => (view.home.line === 'Homestay' ? HOMESTAY_STEPS : isRental(view) ? RENTAL_STEPS : SALE_STEPS);
 const STATE_WORDS = { done: 'Xong', working: 'Đang làm', waiting: 'Chưa tới', skipped: 'Không cần' };
 
@@ -54,41 +45,35 @@ function whoText(view, who) {
   return words[who] ?? '';
 }
 
-function dayText({ state, day }, today) {
-  if (!day) return state === 'done' || state === 'skipped' ? '' : 'Chưa có ngày hẹn';
-  if (state === 'done') return `Xong ngày ${formatDate(day)}`;
-  return day < today ? `Hẹn ${formatDate(day)}, đang trễ` : `Dự kiến ${formatDate(day)}`;
-}
+const isLate = ({ state, day }, today) => state !== 'done' && Boolean(day) && day < today;
 
 const STEP_ICONS = { done: icon('check', 19), skipped: icon('check', 19), working: icon('clock', 19) };
+/** One line for one step: the name, and the day at the end. Who does it only stands at the step that is going on. */
 const stepList = (view, names) =>
   `<ol class="deal">${view.deal
     .map((step, index) => {
-      const [name, meaning] = names[step.id];
-      const about = [whoText(view, step.who), dayText(step, view.today)].filter(Boolean).join(' · ');
-      return `<li class="${step.state}"><i>${STEP_ICONS[step.state] ?? index + 1}</i><div><b>${name}</b>${
-        step.state === 'skipped' ? '<span class="soft">Không cần cho căn này</span>' : `<span>${about}</span>`
-      }${step.state === 'working' ? `<span class="soft">${meaning}</span>` : ''}</div><span class="state">${STATE_WORDS[step.state]}</span></li>`;
+      const day = step.state === 'skipped' ? 'Không cần' : step.day ? formatDate(step.day) : '';
+      return `<li class="${step.state}"><i role="img" aria-label="${STATE_WORDS[step.state]}">${STEP_ICONS[step.state] ?? index + 1}</i><div><b>${names[step.id]}</b>${
+        step.state === 'working' && step.who ? `<span class="soft">${whoText(view, step.who)}</span>` : ''
+      }</div><span class="state">${day}</span></li>`;
     })
     .join('')}</ol>`;
 
 /** The step everything waits for now: the first one that is not finished. */
 const currentStep = (deal) => deal.find(({ state }) => state === 'working') ?? deal.find(({ state }) => state === 'waiting');
 
-/** The answer to "how far is it?", then all the steps. No news is said as well: silence makes people think of the worst. */
+/** The answer to "how far is it?", then all the steps. A missing day is said as well: silence makes people think of the worst. */
 export function dealProgress(view) {
   const names = stepNames(view);
   const step = currentStep(view.deal) ?? view.deal.at(-1);
   const needed = view.deal.filter(({ state }) => state !== 'skipped');
-  const position = needed.indexOf(step) + 1;
-  const [name, meaning] = names[step.id];
-  const isLate = Boolean(step.day) && step.day < view.today;
-  const about = [whoText(view, step.who) && `${whoText(view, step.who)} đang lo`, dayText(step, view.today)].filter(Boolean).join('. ');
+  const late = isLate(step, view.today);
+  const day = step.day ? `${late ? 'Trễ hẹn' : 'Dự kiến'} ${formatDate(step.day)}` : 'Chưa có ngày hẹn';
   return `${raised(
-    `${status(isLate ? 'needed' : 'waiting', `Bước ${position} trên ${needed.length}`)}<h2>${name}</h2><p>${about}.</p><p class="soft">${meaning}.</p>
+    `${status(late ? 'needed' : 'waiting', `Bước ${needed.indexOf(step) + 1} trên ${needed.length}`)}<h2>${names[step.id]}</h2><p>${[whoText(view, step.who), day].filter(Boolean).join(' · ')}</p>
     <div class="progress">${needed.map((item) => `<i class="${item.state === 'done' ? 'done' : item === step ? 'current' : ''}"></i>`).join('')}</div>
-    <p class="updated">Sale ghi bước nào là hiện ngay tại đây. Xem lúc <span id="read-at">${view.now.slice(11, 16).replace(/^0/, '')}</span> hôm nay.</p>`,
-  )}<h3>Từ lúc cọc tới lúc nhận nhà</h3><div class="card" id="deal-list">${stepList(view, names)}</div>`;
+    <p class="updated">Cập nhật <span id="read-at">${view.now.slice(11, 16).replace(/^0/, '')}</span></p>`,
+  )}<div class="card" id="deal-list">${stepList(view, names)}</div>`;
 }
 
 /* ---- The day of the keys ---- */
@@ -98,7 +83,7 @@ const handoverBill = (handover) =>
   `<dl class="bill">${handover.items.map(({ name, value }) => `<div><dt>${name}</dt><dd>${value}</dd></div>`).join('')}</dl>`;
 const handoverQuestion = (view) =>
   raised(
-    `${status('needed', 'Bạn cần xem lại')}${answer('Nhận nhà có đủ như này không?', 'Sale ghi lúc bàn giao. Đúng thì bấm nhận, sai thì nói sale sửa trước.')}${handoverBill(view.handover)}
+    `${status('needed', 'Bạn cần xem lại')}${answer('Nhận nhà có đủ như này không?', 'Sai chỗ nào thì nói sale sửa trước.')}${handoverBill(view.handover)}
     ${main('confirm-handover', 'Tôi đã nhận đủ', { action: 'confirmHandover', 'handover-mark': view.handover.mark })}`,
   );
 
@@ -111,7 +96,7 @@ const repairLine = ({ place, state, day, doneOn, text }) => {
   return `<div class="repair">${status(kind, words)}<b>${PLACES[place]}</b>${text ? `<p>${text}</p>` : ''}<span class="soft">Báo ngày ${formatDate(day)}${doneOn ? `, xong ngày ${formatDate(doneOn)}` : ''}</span></div>`;
 };
 const openRepairs = (repairs) => repairs.filter(({ state }) => state !== 'done').length;
-const repairsDetail = (repairs) => (openRepairs(repairs) ? `${openRepairs(repairs)} chỗ đang chờ sửa` : 'Thấm, điện, nước, khóa');
+const repairsDetail = (repairs) => (openRepairs(repairs) ? `${openRepairs(repairs)} chỗ đang chờ sửa` : '');
 
 const repairForm = ({ repair }, view) =>
   `<p class="picker-title">Chỗ nào hỏng?</p>${chips(
@@ -121,7 +106,7 @@ const repairForm = ({ repair }, view) =>
       isChosen: repair.place === place,
       data: attributes({ 'repair-place': place }),
     })),
-  )}<label for="repair-text">Kể ngắn gọn, chỉ công ty đọc</label><textarea id="repair-text" maxlength="200" rows="3" placeholder="Ví dụ: vòi bếp chảy yếu từ hôm qua">${repair.typed ?? ''}</textarea>
+  )}<label for="repair-text">Kể ngắn gọn (chỉ công ty đọc)</label><textarea id="repair-text" maxlength="200" rows="3" placeholder="Ví dụ: vòi bếp chảy yếu từ hôm qua">${repair.typed ?? ''}</textarea>
   ${isRental(view) ? '<p class="soft">Chủ nhà chỉ biết chỗ nào hỏng và đã sửa tới đâu.</p>' : ''}${second('send-repair', 'Báo công ty', { action: 'reportRepair' })}`;
 
 /* ---- The end of a lease ---- */
@@ -145,7 +130,7 @@ function leaseQuestion(view) {
         .join('')}`,
     );
   return raised(
-    `${status('needed', 'Bạn cần trả lời')}${answer('Bạn ở tiếp hay trả nhà?', `Hợp đồng hết ngày ${fullDay(lease.end)}. Chủ nhà cũng thấy câu trả lời của bạn.`)}${choice('stay', 'Tôi muốn ở tiếp')}${choice('leave', 'Tôi sẽ trả nhà')}${quiet('lease-unsure', 'Chưa quyết', { action: 'answerLease', wish: 'unsure' })}`,
+    `${status('needed', 'Bạn cần trả lời')}${answer('Bạn ở tiếp hay trả nhà?', `Hết hạn ${fullDay(lease.end)}. Chủ nhà cũng thấy câu trả lời.`)}${choice('stay', 'Tôi muốn ở tiếp')}${choice('leave', 'Tôi sẽ trả nhà')}${quiet('lease-unsure', 'Chưa quyết', { action: 'answerLease', wish: 'unsure' })}`,
   );
 }
 
@@ -192,14 +177,7 @@ export function homeBook(state, view) {
     ? handoverQuestion(view)
     : isLeaseNear(view)
       ? leaseQuestion(view)
-      : raised(
-          answer(
-            'Nhà của bạn',
-            openRepairs(repairs) ? `Đang có ${openRepairs(repairs)} chỗ chờ sửa.` : 'Hỏng gì, cần gì thì báo ở đây.',
-            'done',
-            'home',
-          ),
-        );
+      : raised(answer('Nhà của bạn', openRepairs(repairs) ? `${openRepairs(repairs)} chỗ chờ sửa` : '', 'done', 'home'));
   const items = [
     {
       id: 'repairs',
@@ -214,7 +192,7 @@ export function homeBook(state, view) {
             id: 'handover',
             iconName: 'paper',
             title: 'Biên bản nhận nhà',
-            detail: `Bạn xác nhận ngày ${formatDate(handover.seenOn)}`,
+            detail: `Đã xác nhận ${formatDate(handover.seenOn)}`,
             body: handoverBill(handover),
           },
         ]
@@ -234,7 +212,6 @@ export function homeBook(state, view) {
       id: 'deal-steps',
       iconName: 'check',
       title: 'Các bước đã qua',
-      detail: 'Từ lúc cọc tới lúc nhận nhà',
       body: stepList(view, stepNames(view)),
     },
   ];
@@ -283,7 +260,7 @@ const reportBill = (report) =>
     ['Tiền thu', exactMoney(report.income)],
     ['Tiền chi', exactMoney(report.costs)],
     ['Còn lại', signed(left(report)), 'total'],
-  ])}<p class="soft">${report.paidOn ? `Đã chuyển cho bạn ngày ${formatDate(report.paidOn)}.` : 'Chưa ghi ngày chuyển tiền.'} Phí quản lý tính theo hợp đồng.</p>`;
+  ])}<p class="soft">${report.paidOn ? `Đã chuyển ${formatDate(report.paidOn)}.` : 'Chưa chuyển tiền.'} Chưa tính phí quản lý.</p>`;
 
 const surveyLine = ({ at, state }) =>
   `<p class="place">${icon('calendar', 22)}<span>Công ty hẹn tới xem nhà lúc ${at.slice(11)} ngày ${formatDate(at)}${state === 'waiting' ? ', chờ bạn trả lời' : ''}</span></p>`;
@@ -328,7 +305,7 @@ export function keepDays(state, view) {
     .join('');
   const day = (name, text) =>
     `<label for="keep-${name}">${text}<input type="date" id="keep-${name}" data-keep="${name}" min="${view.today}" value="${state.keep[name]}"></label>`;
-  return `${lines}<p>Tết hay cuối tuần muốn về ở thì giữ trước. Ngày đã có khách đặt, công ty sẽ báo lại bạn.</p><div class="dates">${day('from', 'Từ ngày')}${day('to', 'Tới ngày')}</div>${second('keep-days', 'Giữ nhà cho tôi', { action: 'closeDays' })}`;
+  return `${lines}<p class="soft">Trùng ngày đã có khách đặt thì công ty báo lại bạn.</p><div class="dates">${day('from', 'Từ ngày')}${day('to', 'Tới ngày')}</div>${second('keep-days', 'Giữ nhà cho tôi', { action: 'closeDays' })}`;
 }
 
 /* ---- What to look at during a viewing. Kept on this phone only. ---- */
@@ -356,9 +333,7 @@ export const viewingChecks = (state) => ({
   id: 'viewing-checks',
   iconName: 'eye',
   title: 'Đi xem thì nhìn gì?',
-  detail: state.checks.size
-    ? `Đã xem ${state.checks.size} trên ${Object.keys(CHECKS).length} chỗ`
-    : `${Object.keys(CHECKS).length} chỗ hay hỏng, đánh dấu ngay`,
+  detail: `${state.checks.size}/${Object.keys(CHECKS).length}`,
   body: `<div class="checks">${Object.entries(CHECKS)
     .map(
       ([id, text]) =>

@@ -17,8 +17,7 @@ export const sunItem = (state, home, today) =>
         {
           id: 'sun',
           iconName: 'compass',
-          title: 'Nắng vào nhà lúc mấy giờ',
-          detail: 'Kéo thanh giờ để xem nắng chiếu vào đâu',
+          title: 'Nắng vào nhà',
           body: sunBody(state, { home, today }),
         },
       ]
@@ -56,7 +55,7 @@ export function comparison(state, { mine, others, isRental, chooseButton = () =>
       id: 'compare',
       iconName: 'map',
       title: 'So với căn khác',
-      detail: `${others.length} căn còn trống gần mức giá này`,
+      detail: `${others.length} căn`,
       body: `${picker}<table class="compare"><thead><tr><th scope="col">${mine.name}</th><th scope="col">${other.name}</th></tr></thead><tbody>${rows
         .map((row) => `<tr><th colspan="2">${row.name}</th></tr><tr>${cell(row, 'mine')}${cell(row, 'other')}</tr>`)
         .join('')}</tbody></table>${loanNote}${chooseButton(other)}`,
@@ -67,8 +66,8 @@ export function comparison(state, { mine, others, isRental, chooseButton = () =>
 /** card: what stands on the picture. A picture made from older facts is not offered any more. */
 export function cardPart(state, card) {
   const isReady = state.card?.facts === JSON.stringify(card);
-  return `<div class="card family-card" id="family-card"><h3>Gửi cả nhà cùng xem</h3><p class="soft">Một tấm ảnh có hình nhà, giá và giờ xem. Không có tên, số điện thoại hay link của bạn.</p>
-  ${isReady ? `<img src="${state.card.address}" alt="Thiệp căn nhà: ${escapeHtml(`${card.price}, ${card.title}`)}" width="1080" height="1350"><button class="main-button" id="send-card" data-card="send">${icon('message', 22)}Gửi cho gia đình</button>` : '<button class="second-button" id="make-card" data-card="make">Tạo thiệp căn nhà</button>'}</div>`;
+  return `<div class="card family-card" id="family-card"><h3>Gửi cả nhà cùng xem</h3>
+  ${isReady ? `<img src="${state.card.address}" alt="Thiệp căn nhà: ${escapeHtml(`${card.price}, ${card.title}`)}" width="1080" height="1350"><button class="main-button" id="send-card" data-card="send">${icon('message', 22)}Gửi cho gia đình</button>` : '<button class="second-button" id="make-card" data-card="make">Tạo thiệp</button><p class="soft">Không có tên và số của bạn.</p>'}</div>`;
 }
 
 /** Texts of the server are made safe for HTML. A picture needs them as people read them. */

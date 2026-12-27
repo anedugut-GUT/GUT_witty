@@ -4,6 +4,7 @@ import { downloadCalendar, shareVisit } from './calendar.js';
 import { createFrame, element, focusOn } from './app-frame.js';
 import { stageOf } from './guide-words.js';
 import { HOME_BOOK_REPLIES, newHomeBook, pressHomeBook, typeHomeBook, typedDetails } from './after-deposit.js';
+import { newQuestion } from './questions.js';
 import { isExtra, moveSun, newExtras, pressExtra } from './extras.js';
 import { TOP_PHOTOS, describeCard, describeTabs, drawScreen, greet, guidesOf } from './linked-screens.js';
 import { moveLoanSlider, toggle } from './parts.js';
@@ -30,6 +31,7 @@ const newVisitState = () => ({
   reply: '',
   ...newExtras(),
   ...newHomeBook(),
+  ...newQuestion(),
   asking: '',
   offerPrice: null,
 });
@@ -51,7 +53,6 @@ const describeView = (view) => ({
   greeting: greet(view),
   topPhoto: TOP_PHOTOS[view.role],
   tabs: describeTabs(view),
-  company: 'Nhà đất Đà Nẵng',
   isFirstTab: state.tab === 'visit',
   screen: drawScreen(state, view),
   guides: guidesOf(view),
@@ -62,7 +63,6 @@ const frame = createFrame(app, state, () => {
   return {
     ...customer,
     topPhoto: customer.topPhoto(state),
-    company: 'Nhà đất Đà Nẵng',
     isFirstTab: state.tab === 'visit',
     screen: customer[state.tab](state),
     guides: GUIDES,

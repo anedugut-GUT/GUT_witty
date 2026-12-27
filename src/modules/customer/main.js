@@ -1,5 +1,6 @@
 /* The page of a customer. With a code after #link= it shows that customer's own part of the book.
    Without a code it stays the sample for testers, as before. */
+import { fitPhone } from '../../shared/fit-phone.js';
 import './customer.css';
 import { readLinkCode } from './link.js';
 
@@ -12,3 +13,5 @@ screens.catch(() => {
 addEventListener('hashchange', (event) => {
   if ([event.newURL, event.oldURL].some((address) => /#link=/i.test(address))) location.reload();
 });
+
+fitPhone();

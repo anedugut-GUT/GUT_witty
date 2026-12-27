@@ -18,6 +18,8 @@ const idsIn = (screen, pattern) => [...screen.matchAll(pattern)].map((match) => 
 const newState = (fields) => ({
   ...newExtras(),
   ...newHomeBook(),
+  topic: '',
+  question: '',
   tab: 'visit',
   open: new Set(),
   asking: '',
@@ -340,7 +342,7 @@ test('a person can stop the calls, ask for a correction or deletion, and sees wh
 
 test('real photos of the home take the place of the borrowed picture, which says that it is borrowed', () => {
   const draw = (photos) => drawScreen(newState({ tab: 'home' }), { ...buyer, home: { ...home, photos } });
-  expect(draw([])).toContain('Ảnh minh họa, chưa phải nhà thật');
+  expect(draw([])).toContain('Ảnh minh họa');
   const real = draw(['0a1b2c3d-0000-4000-8000-000000000001', '0a1b2c3d-0000-4000-8000-000000000002']);
   expect(real).not.toContain('Ảnh minh họa');
   expect(count(real, /data-size="full"/g)).toBe(2);

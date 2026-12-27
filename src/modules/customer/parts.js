@@ -46,9 +46,9 @@ export const visitTime = (time, date) => {
 };
 
 export const answer = (text, detail, tone = '', iconName = '') =>
-  `<div class="answer ${tone}">${iconName ? icon(iconName, 30) : ''}<h2>${amount(text)}</h2><p>${detail}</p></div>`;
+  `<div class="answer ${tone}">${iconName ? icon(iconName, 30) : ''}<h2>${amount(text)}</h2>${detail ? `<p>${detail}</p>` : ''}</div>`;
 
-export const updatedAt = (time) => `<p class="updated">Tự cập nhật khi có giấy mới. Lần cuối: ${time}</p>`;
+export const updatedAt = (time) => `<p class="updated">Cập nhật ${time}</p>`;
 
 /* A person is still there, but as the last choice. */
 export const carerCard = (name, detail) =>
@@ -104,7 +104,7 @@ export const gallery = (names) =>
   `<div class="gallery" id="gallery" tabindex="0" aria-label="Ảnh nhà, vuốt ngang">${names
     .map(
       (name, index) =>
-        `<figure>${photo(name, PHOTO_NAMES[name], index ? 'lazy' : 'eager')}<figcaption>${PHOTO_NAMES[name]} · ${index + 1}/${names.length}</figcaption></figure>`,
+        `<figure>${photo(name, PHOTO_NAMES[name], index ? 'lazy' : 'eager')}<figcaption>${index + 1}/${names.length}</figcaption></figure>`,
     )
     .join('')}</div>`;
 
@@ -121,8 +121,8 @@ export const journey = (state, steps, current) => {
       `<li class="${stateOf(index)}"><i>${index < current ? icon('check', 19) : index + 1}</i><div><b>${name}</b><span class="soft">${detail}</span></div></li>`,
   );
   return `<div id="journey"><div class="progress" role="img" aria-label="Bước ${current + 1} trên ${steps.length}">${steps.map((step, index) => `<i class="${stateOf(index)}"></i>`).join('')}</div>
-  <p class="soft">Bước ${current + 1} trên ${steps.length}: <b>${steps[current][0]}</b></p>${state.isJourneyOpen ? `<ol>${list.join('')}</ol>` : ''}
-  <button class="link" id="journey-toggle" data-journey aria-expanded="${state.isJourneyOpen}">${state.isJourneyOpen ? 'Thu gọn' : 'Xem tất cả các bước'}</button></div>`;
+  <p class="soft"><b>${steps[current][0]}</b></p>${state.isJourneyOpen ? `<ol>${list.join('')}</ol>` : ''}
+  <button class="link" id="journey-toggle" data-journey aria-expanded="${state.isJourneyOpen}">${state.isJourneyOpen ? 'Thu gọn' : 'Xem các bước'}</button></div>`;
 };
 
 /* The visit card changes with what the customer already answered, so the next thing to do is always on top.
@@ -150,7 +150,7 @@ export const visitCard = (state, visit) => {
     return `<div class="card raised" id="visit"><span class="soft">${visit.isHomeOwner ? 'Đã từ chối lượt xem' : 'Đã hủy lịch'}</span><h2>Chưa có lịch xem</h2>
     ${isPicking ? picker : `<button class="main-button" id="other-time" data-expand="other-time" aria-expanded="false">${icon('calendar', 22)}Chọn giờ mới</button>`}</div>`;
   }
-  let topLine = `<span class="soft">${visit.title}</span>`;
+  let topLine = visit.isHomeOwner ? `<span class="soft">${visit.title}</span>` : '';
   if (hasAccepted) topLine = status('done', visit.isHomeOwner ? 'Đã đồng ý' : 'Đã xác nhận');
   if (isInviting) topLine = status('waiting', 'Đã mời khách, chờ khách nhận');
   let button = mainButton('accept', visit.accept, 'check', `${visit.acceptReply} ${time}.`);

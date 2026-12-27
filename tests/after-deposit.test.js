@@ -9,6 +9,8 @@ import { afterDepositTasks, readDeal, writeDeal } from '../src/shared/book/after
 const newState = (fields) => ({
   ...newExtras(),
   ...newHomeBook(),
+  topic: '',
+  question: '',
   tab: 'visit',
   open: new Set(),
   asking: '',
@@ -41,13 +43,13 @@ const { deposit, moved } = SAMPLE_VIEWS.buyer;
 
 test('after the deposit the first thing on the screen is the step everything waits for, who does it and when', () => {
   const screen = drawScreen(newState(), deposit);
-  expect(screen).toMatch(/Bước 2 trên 5[\s\S]*<h2>Ngân hàng cho vay<\/h2><p>Ngân hàng đang lo\. Dự kiến 05\/01\./);
+  expect(screen).toMatch(/Bước 2 trên 5[\s\S]*<h2>Ngân hàng cho vay<\/h2><p>Ngân hàng · Dự kiến 05\/01</);
   const late = { ...deposit, today: '2027-01-07' };
-  expect(drawScreen(newState(), late)).toContain('Hẹn 05/01, đang trễ');
+  expect(drawScreen(newState(), late)).toContain('Trễ hẹn 05/01');
   const empty = { ...deposit, deal: deposit.deal.map(({ id }) => ({ id, state: 'waiting', day: '', who: '' })) };
   expect(drawScreen(newState(), empty)).toMatch(/Bước 1 trên 5[\s\S]*Chưa có ngày hẹn/);
   const paidInFull = { ...deposit, deal: deposit.deal.map((step) => (step.id === 'loan' ? { ...step, state: 'skipped' } : step)) };
-  expect(drawScreen(newState(), paidInFull)).toMatch(/Bước 2 trên 4[\s\S]*Nộp thuế và lệ phí/);
+  expect(drawScreen(newState(), paidInFull)).toMatch(/Bước 2 trên 4[\s\S]*Nộp thuế/);
 });
 
 test('the hand-over is confirmed once, then the home book opens', () => {
