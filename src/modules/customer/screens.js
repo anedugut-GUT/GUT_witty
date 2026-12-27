@@ -41,25 +41,28 @@ export const HOME_PAPERS = [
     id: 'paper-planning',
     iconName: 'map',
     name: 'Quy hoạch',
+    title: 'Đất có bị làm đường không?',
     status: 'waiting',
-    detail: 'Dự kiến có ngày 05/01',
-    body: 'Đã gửi hỏi phường ngày 26/12. Giấy này cho biết nhà có nằm trong đất sắp làm đường hay không. Có kết quả là hiện ngay tại đây.',
+    detail: 'Giấy quy hoạch, có ngày 05/01',
+    body: 'Đã gửi hỏi phường ngày 26/12. Đất sắp làm đường thì nhà có thể bị lấy lại một phần. Có kết quả là hiện ngay tại đây.',
   },
   {
     id: 'paper-title',
     iconName: 'paper',
     name: 'Sổ hồng',
+    title: 'Sổ hồng đúng tên chủ nhà',
     status: 'done',
     detail: 'Đã xem bản gốc ngày 24/12',
-    body: 'Tên trên sổ đúng với chủ nhà. Diện tích trên sổ là 72 m².',
+    body: 'Người bán đúng là chủ nhà. Diện tích ghi trên sổ là 72 m².',
   },
   {
     id: 'paper-mortgage',
     iconName: 'bank',
     name: 'Thế chấp ngân hàng',
+    title: 'Nhà không nợ ngân hàng',
     status: 'done',
     detail: 'Đã tra ngày 24/12',
-    body: 'Nhà không thế chấp, không nợ ngân hàng.',
+    body: 'Chủ nhà không đem nhà đi vay (không thế chấp). Mua xong, ngân hàng không lấy lại được.',
   },
 ];
 /* The company takes deposits with its own form and into its own account, so anything else is a warning sign. */
@@ -87,7 +90,7 @@ const questionScreen = (state, carer, questions) =>
 export const VISITS = {
   buyer: {
     title: 'Lịch xem nhà',
-    place: 'Gặp ở đầu kiệt 12 Hoa Sen',
+    place: 'Gặp ở đầu kiệt (hẻm) 12 Hoa Sen',
     accept: 'Tôi sẽ tới',
     cancel: 'Không đi được, hủy lịch',
     cancelReply: 'Đã hủy lịch. Muốn xem lại thì chọn giờ mới.',
@@ -154,7 +157,7 @@ export const CUSTOMER_TYPES = {
               iconName: 'clock',
               title: 'Cần biết trước khi đi',
               detail: 'Chỗ để xe, thời gian, người đón',
-              body: 'Xem khoảng 30 phút. Để xe máy trước nhà, ô tô đậu đầu kiệt. Minh đứng đón ở đầu kiệt. Cô không cần mang giấy tờ.',
+              body: 'Xem khoảng 30 phút. Để xe máy trước nhà, ô tô đậu ở đầu kiệt. Minh đứng đón ở đó. Cô không cần mang giấy tờ.',
             },
           ]) +
           journey(state, BUYING_STEPS, 1),
@@ -162,11 +165,13 @@ export const CUSTOMER_TYPES = {
       const costs = buyingCosts(HOME_PRICE);
       return (
         gallery(['house', 'living', 'kitchen', 'bedroom', 'bathroom', 'city']) +
-        `<div class="card raised" id="facts">${answer('3,6 tỷ', 'Nhà phố 2 tầng, 72 m², 50 triệu một m²')}${facts([
-          ['bed', '3 phòng ngủ'],
-          ['bath', '2 vệ sinh'],
-          ['compass', 'Hướng Nam'],
-          ['car', 'Kiệt xe hơi'],
+        `<div class="card raised" id="facts">${answer('3,6 tỷ', 'Nhà phố gần sông Hàn, 50 triệu một m²')}${facts([
+          ['map', '72 m²', 'diện tích đất'],
+          ['home', '2', 'tầng'],
+          ['bed', '3', 'phòng ngủ'],
+          ['bath', '2', 'nhà vệ sinh'],
+          ['compass', 'Nam', 'hướng nhà'],
+          ['car', 'Ô tô', 'vào tận nhà'],
         ])}</div>` +
         expandableList(state, 'home-answers', [
           {
@@ -177,9 +182,9 @@ export const CUSTOMER_TYPES = {
             body:
               bill([
                 ['Giá nhà', formatMoney(HOME_PRICE)],
-                ['Lệ phí trước bạ 0,5%', formatMoney(costs.registration)],
-                ['Phí công chứng', formatMoney(costs.notary)],
-                ['Tổng', formatMoney(costs.total)],
+                ['Thuế sang tên 0,5% (lệ phí trước bạ)', formatMoney(costs.registration)],
+                ['Phí làm hợp đồng (công chứng)', formatMoney(costs.notary)],
+                ['Tổng', formatMoney(costs.total), 'total'],
               ]) + '<p class="soft">Số ước tính, chưa gồm phí làm hồ sơ.</p>',
           },
           {
@@ -204,7 +209,7 @@ export const CUSTOMER_TYPES = {
             id: 'price-offer',
             iconName: 'edit',
             title: 'Muốn trả giá khác',
-            detail: 'Chủ nhà còn thương lượng',
+            detail: 'Chủ nhà còn bớt giá được',
             body: `${chips(
               ['3,4 tỷ', '3,5 tỷ'].map((price, index) => ({
                 id: `offer-${index}`,
@@ -223,7 +228,7 @@ export const CUSTOMER_TYPES = {
       ${expandableList(
         state,
         'papers-list',
-        HOME_PAPERS.map((paper) => ({ ...paper, title: paper.name, statusLine: status(paper.status, PAPER_STATUS_TEXT[paper.status]) })),
+        HOME_PAPERS.map((paper) => ({ ...paper, statusLine: status(paper.status, PAPER_STATUS_TEXT[paper.status]) })),
       )}${expandableList(state, 'deposit-safety', [safeDeposit('Đủ cả 3 giấy ở trên mới đặt cọc.')])}`;
     },
     support: (state) =>
@@ -277,11 +282,11 @@ export const CUSTOMER_TYPES = {
           journey(state, RENTING_STEPS, 1),
     home: (state) =>
       gallery(['studio', 'bathroom', 'apartment']) +
-      `<div class="card raised" id="facts">${answer('7 triệu một tháng', 'Căn hộ gần biển, có sẵn nội thất')}${facts([
-        ['bed', '1 phòng ngủ'],
-        ['bath', '1 vệ sinh'],
-        ['car', 'Chỗ để xe'],
-        ['clock', 'Từ 6 tháng'],
+      `<div class="card raised" id="facts">${answer('7 triệu một tháng', 'Căn hộ gần biển, có sẵn bàn ghế, giường tủ')}${facts([
+        ['bed', '1', 'phòng ngủ'],
+        ['bath', '1', 'nhà vệ sinh'],
+        ['car', 'Có', 'chỗ để xe'],
+        ['clock', '6 tháng', 'thuê ít nhất'],
       ])}</div>` +
       expandableList(state, 'home-answers', [
         {
@@ -292,7 +297,7 @@ export const CUSTOMER_TYPES = {
           body: bill([
             ['Cọc 1 tháng, trả lại khi hết hạn', formatMoney(MONTHLY_RENT)],
             ['Tháng đầu', formatMoney(MONTHLY_RENT)],
-            ['Tổng', formatMoney(MONTHLY_RENT * 2)],
+            ['Tổng', formatMoney(MONTHLY_RENT * 2), 'total'],
           ]),
         },
         {
@@ -327,7 +332,7 @@ export const CUSTOMER_TYPES = {
           title: 'Căn cước',
           detail: 'Mang theo khi ký',
           statusLine: status('needed', 'Chị cần chuẩn bị'),
-          body: 'Chỉ cần mang bản gốc để đối chiếu khi ký. Không cần gửi ảnh trước.',
+          body: 'Chỉ cần mang bản gốc để so lại khi ký. Không cần gửi ảnh trước.',
         },
         {
           id: 'paper-contract',
@@ -402,10 +407,10 @@ export const CUSTOMER_TYPES = {
     home: (state) =>
       gallery(['garden-house', 'living', 'kitchen', 'bedroom']) +
       `<div class="card raised" id="facts">${answer('9 triệu một tháng', 'Đang tìm người thuê, 8 lượt xem')}${facts([
-        ['home', '3 tầng'],
-        ['bed', '3 phòng ngủ'],
-        ['bath', '2 vệ sinh'],
-        ['clock', 'Đăng 12 ngày'],
+        ['home', '3', 'tầng'],
+        ['bed', '3', 'phòng ngủ'],
+        ['bath', '2', 'nhà vệ sinh'],
+        ['clock', '12 ngày', 'đã đăng'],
       ])}</div>` +
       expandableList(state, 'home-answers', [
         {

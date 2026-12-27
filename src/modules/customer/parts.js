@@ -30,8 +30,22 @@ export const quietButton = (state, id, text, reply) => {
 const STATUS_ICONS = { done: 'check', waiting: 'clock', needed: 'alert', later: 'clock' };
 export const status = (kind, text) => `<span class="status ${kind}">${icon(STATUS_ICONS[kind], 19)}${text}</span>`;
 
+/* "3,6 tỷ" becomes a big number and a small unit, so the eye finds the number first. Other text stays as it is. */
+export const amount = (text) =>
+  text.replace(
+    /^(Khoảng )?([\d.,]+%?)(?: (.+))?$/,
+    (whole, about = '', number, unit = '') =>
+      `<span class="amount">${about ? `<small>${about}</small>` : ''}<span class="number">${number}</span>${unit ? ` <small>${unit}</small>` : ''}</span>`,
+  );
+
+/* "Thứ Bảy, 9:30" and "02/01" become the day on one line and the hour, much bigger, on the next. */
+export const visitTime = (time, date) => {
+  const [day, hour] = time.split(', ');
+  return `<h2><span class="day">${day}, ${date}</span> <span class="number hour">${hour}</span></h2>`;
+};
+
 export const answer = (text, detail, tone = '', iconName = '') =>
-  `<div class="answer ${tone}">${iconName ? icon(iconName, 30) : ''}<h2>${text}</h2><p>${detail}</p></div>`;
+  `<div class="answer ${tone}">${iconName ? icon(iconName, 30) : ''}<h2>${amount(text)}</h2><p>${detail}</p></div>`;
 
 export const updatedAt = (time) => `<p class="updated">Tự cập nhật khi có giấy mới. Lần cuối: ${time}</p>`;
 
@@ -51,7 +65,7 @@ export const expandableList = (state, id, items) =>
 
 /* Lines of a small bill. The last one is the total. */
 export const bill = (lines) =>
-  `<dl class="bill">${lines.map(([name, amount]) => `<div><dt>${name}</dt><dd>${amount}</dd></div>`).join('')}</dl>`;
+  `<dl class="bill">${lines.map(([name, value, kind = '']) => `<div class="${kind}"><dt>${name}</dt><dd>${amount(value)}</dd></div>`).join('')}</dl>`;
 
 export const chips = (list) =>
   `<div class="chips">${list.map(({ id, text, isChosen, data }) => `<button id="${id}" ${data} aria-pressed="${isChosen}">${text}</button>`).join('')}</div>`;
@@ -64,7 +78,7 @@ export const LOAN_FIELDS = [
 const LOAN_TEXT = { own: formatMoney, years: (value) => `${value} năm`, rate: (value) => `${String(value).replace('.', ',')}%` };
 export const loanFieldText = (field, value) => LOAN_TEXT[field](value);
 export const loanResult = (price, loan) =>
-  `Vay ${formatMoney(price - loan.own)}, mỗi tháng trả khoảng <b>${formatMoney(Math.round(monthlyPayment(price - loan.own, loan.years, loan.rate) * 10) / 10)}</b>`;
+  `Vay ${formatMoney(price - loan.own)}, mỗi tháng trả khoảng <b>${amount(formatMoney(Math.round(monthlyPayment(price - loan.own, loan.years, loan.rate) * 10) / 10))}</b>`;
 export const loanCalculator = (state, price) =>
   `<div id="loan" data-price="${price}"><p id="loan-result" role="status">${loanResult(price, state.loan)}</p>${LOAN_FIELDS.map(
     ([field, name, min, max, step]) =>
@@ -80,7 +94,9 @@ export const gallery = (names) =>
     )
     .join('')}</div>`;
 
-export const facts = (list) => `<div class="facts">${list.map(([iconName, text]) => `<div>${icon(iconName)}${text}</div>`).join('')}</div>`;
+/* A fact is [icon, value, what it is]. */
+export const facts = (list) =>
+  `<div class="facts">${list.map(([iconName, value, name]) => `<div>${icon(iconName)}<span><b>${value}</b>${name}</span></div>`).join('')}</div>`;
 
 /* Progress through the whole journey. It stays small until the customer asks for it.
    A step is [name, what it takes]. */
@@ -105,7 +121,7 @@ export const visitCard = (state, visit) => {
   const picker = `<p class="picker-title">Chọn giờ khác, có hiệu lực ngay</p>${chips(
     visit.times.map(([otherTime, otherDate], index) => ({
       id: `time-${index}`,
-      text: `${otherTime.replace(', ', '<br>')} <small>${otherDate}</small>`,
+      text: `<small>${otherTime.split(', ')[0]}, ${otherDate}</small> <span class="number">${otherTime.split(', ')[1]}</span>`,
       isChosen: index === state.visitTime && !isCancelled,
       data: `data-time="${index}" data-reply="${visit.acceptReply} ${otherTime}."`,
     })),
@@ -118,7 +134,7 @@ export const visitCard = (state, visit) => {
   if (hasAccepted) button = visit.isHomeOwner ? '' : mainButton('directions', 'Chỉ đường', 'pin', 'Bản thật sẽ mở bản đồ tới chỗ gặp.');
   const keep = `<div class="chips"><button id="save-calendar" data-calendar>Lưu vào lịch</button><button id="send-family" data-family>Gửi người nhà</button></div>`;
   return `<div class="card raised" id="visit">${hasAccepted ? status('done', visit.isHomeOwner ? 'Đã đồng ý' : 'Đã xác nhận') : `<span class="soft">${visit.title}</span>`}
-  <h2>${time}</h2><p class="place">${icon('pin', 22)}<span>${date} · ${visit.place}</span></p>${isPicking ? picker : button}${hasAccepted && !isPicking ? keep : ''}
+  ${visitTime(time, date)}<p class="place">${icon('pin', 22)}<span>${visit.place}</span></p>${isPicking ? picker : button}${hasAccepted && !isPicking ? keep : ''}
   <button class="quiet-button" id="other-time" data-expand="other-time" aria-expanded="${isPicking}">${isPicking ? 'Giữ giờ này' : hasAccepted ? 'Đổi hoặc hủy lịch' : 'Đổi giờ khác'}</button>
   ${isPicking ? quietButton(state, 'cannot-come', visit.cancel, visit.cancelReply) : ''}</div>`;
 };
@@ -132,5 +148,5 @@ export const opinionCard = (state, { question, wish, wishReply, matches }) => {
   ${state.chosen.has('wants-home') ? '' : quietButton(state, 'needs-time', 'Tôi cần nghĩ thêm', 'Đã lưu. Mọi thông tin vẫn ở đây, không ai gọi giục.')}
   ${state.chosen.has('wants-home') ? '' : quietButton(state, 'not-suitable', 'Không hợp, tìm căn khác', 'Có 2 căn hợp hơn ở ngay dưới.')}
   ${hasAnswered ? '<button class="quiet-button" id="undo-opinion" data-undo="wants-home">Bấm nhầm, chọn lại</button>' : ''}</div>
-  ${isSuitable ? '' : `<h3>Căn khác hợp hơn</h3><div class="matches">${matches.map(([photoName, price, detail]) => `<figure class="card">${photo(photoName)}<figcaption><b>${price}</b><span class="soft">${detail}</span></figcaption></figure>`).join('')}</div>`}`;
+  ${isSuitable ? '' : `<h3>Căn khác hợp hơn</h3><div class="matches">${matches.map(([photoName, price, detail]) => `<figure class="card">${photo(photoName)}<figcaption><b>${amount(price)}</b><span class="soft">${detail}</span></figcaption></figure>`).join('')}</div>`}`;
 };

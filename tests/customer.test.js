@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import { calendarFile, calendarTime, familyMessage } from '../src/modules/customer/calendar.js';
+import { amount } from '../src/modules/customer/parts.js';
 import { buyingCosts, depositAdvice, monthlyPayment } from '../src/modules/customer/rules.js';
 import { CUSTOMER_TYPES, GUIDES, HOME_PAPERS, VISITS } from '../src/modules/customer/screens.js';
 
@@ -56,7 +57,7 @@ test('after accepting the visit, the next button is the way there', () => {
 
 test('another time takes effect at once', () => {
   const screen = CUSTOMER_TYPES.buyer.visit(stateWith({ chosen: new Set(['accept']), visitTime: 2 }));
-  expect(screen).toContain('<h2>Chủ nhật, 9:00</h2>');
+  expect(screen).toContain('Chủ nhật, 03/01</span> <span class="number hour">9:00</span>');
   expect(screen).toContain('Đã xác nhận');
 });
 
@@ -113,4 +114,19 @@ test('the written time and the calendar time of every visit agree', () => {
 test('the message to the family has the time and the place, and no link', () => {
   const message = familyMessage({ title: 'Lịch xem nhà', time: 'Thứ Bảy, 9:30', date: '02/01', place: 'Gặp ở đầu kiệt 12 Hoa Sen' });
   expect(message).toBe('Lịch xem nhà: Thứ Bảy, 9:30, ngày 02/01. Gặp ở đầu kiệt 12 Hoa Sen.');
+});
+
+test('the number of an amount is set apart from its unit, other text is left alone', () => {
+  expect(amount('3,6 tỷ')).toContain('<span class="number">3,6</span> <small>tỷ</small>');
+  expect(amount('Khoảng 3,62 tỷ')).toContain('<small>Khoảng </small><span class="number">3,62</span>');
+  expect(amount('9 triệu một tháng')).toContain('<span class="number">9</span> <small>triệu một tháng</small>');
+  expect(amount('Chưa nên đặt cọc')).toBe('Chưa nên đặt cọc');
+  expect(amount('Theo đồng hồ')).toBe('Theo đồng hồ');
+});
+
+test('difficult words are explained where they are used', () => {
+  const papers = CUSTOMER_TYPES.buyer.papers(stateWith({}));
+  for (const title of ['Đất có bị làm đường không?', 'Sổ hồng đúng tên chủ nhà', 'Nhà không nợ ngân hàng']) expect(papers).toContain(title);
+  const home = CUSTOMER_TYPES.buyer.home(stateWith({ open: new Set(['total-cost']) }));
+  expect(home).toContain('Thuế sang tên 0,5% (lệ phí trước bạ)');
 });
