@@ -469,6 +469,8 @@ document.getElementById('phone').addEventListener('click', function (e) {
         }
         form.tried = true;
         var missing = book.missingFields(form);
+        // Without it a customer sees no price and cannot make an offer.
+        if (form.line === 'MB' && !(parseFloat(String(form.ownerPrice || '').replace(',', '.')) > 0)) missing.push('Giá bán');
         if (missing.length) {
           render();
           toast('Chưa lưu được. Còn thiếu: ' + missing.join(', '));

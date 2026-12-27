@@ -45,7 +45,8 @@ export function dropListening() {
 
 /** The microphone lives only as long as the open form it was pressed in. */
 export function stopListeningElsewhere() {
-  if (listening && (state.log !== listening.log || state.log.miss)) dropListening();
+  const isCovered = state.homeForm || state.add || state.visitForm || state.chat;
+  if (listening && (isCovered || state.log !== listening.log || state.log.miss)) dropListening();
 }
 document.addEventListener('visibilitychange', () => document.hidden && dropListening());
 window.addEventListener('pagehide', dropListening);
