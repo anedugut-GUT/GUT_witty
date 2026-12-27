@@ -18,7 +18,7 @@ beforeEach(() => {
   home.photos = [];
 });
 
-test('drawings stand in until there is a real photo', () => {
+test('photos from the internet stand in until there is a real photo', () => {
   showPhotos(home, [], 4);
   expect(home.photos.map((photo) => photo.url)).toEqual(['', '', '', '']);
   showPhotos(home, ['one'], 4);
@@ -69,4 +69,23 @@ test('no signal, a busy server, an ended sign-in or a full store keep the photo,
   await sendNextPhoto(unreadable);
   expect(unreadable.onRefused).toHaveBeenCalledWith('Unreadable');
   expect(home.photos).toEqual([]);
+});
+
+test('a photo from the internet says so and names its author; a real one does not', () => {
+  const homes = [
+    { id: 'MB-01', line: 'MB', rooms: 3 },
+    { id: 'CT-02', line: 'CT', rooms: 1 },
+    { id: 'HS-03', line: 'HS', rooms: 2 },
+    { id: 'new', line: 'CT', rooms: '' },
+  ];
+  for (const given of homes)
+    for (let number = 0; number < 30; number++)
+      for (const place of [0, 1, 2, 3]) {
+        const shown = { ...given, id: given.id.replace(/\d+/, number), photos: [{ url: '' }, { url: '' }, { url: '' }, { url: '' }] };
+        expect(sharedBook.homePicture(shown, place)).toMatch(/src="[^"]+\.jpg/);
+        expect(sharedBook.photoCredit(shown, place)).toMatch(/giả định.*(CC BY 2\.0|Pexels)/);
+      }
+  const real = { ...homes[0], photos: [taken('one')] };
+  expect(sharedBook.homePicture(real, 0)).toContain('blob:one');
+  expect(sharedBook.photoCredit(real, 0)).toBe('');
 });

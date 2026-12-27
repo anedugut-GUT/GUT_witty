@@ -50,6 +50,7 @@ Muốn thử cả phần lưu: chạy backend trên máy, rồi `VITE_API_URL=ht
 | Bấm nút thì làm gì | `events.js` trong `owner/` hoặc `sale/` |
 | Luật của sổ: bước, việc tiếp theo, hoa hồng, điểm sale | `src/shared/book/` |
 | Màu, cỡ chữ | tệp `.css` cạnh mỗi phần, phần chung ở `src/shared/shared.css` |
+| Ảnh nhà giả định và nguồn ảnh | `src/shared/book/stand-in-photos.js`, tệp ảnh ở `src/shared/home-photos/` |
 | Số liệu mẫu trên máy | `src/shared/book/records.js`, `sample.js` |
 | Lưu và đồng bộ các máy | `src/modules/shell/sync.js` |
 
