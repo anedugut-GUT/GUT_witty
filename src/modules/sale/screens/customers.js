@@ -389,8 +389,6 @@ function customerScreen() {
     escapeHtml(n.why) +
     '</small></div>' +
     contactButtons +
-    // After the call button the number stays in sight; before that it waits in the folded row with the phone.
-    (state.shownPhone === c.id ? '<div class="sub">' + icon('lock', 14) + ' Số khách: <b>' + escapeHtml(c.phone) + '</b></div>' : '') +
     '</div>';
   o += rememberCard(c, st) + '<!--money-->';
   /* The rest folds away: one short row each, opened one at a time, so the page fits on one screen. */
@@ -591,7 +589,7 @@ function customerScreen() {
     '<div class="card" style="padding:14px 16px;display:flex;flex-direction:column;gap:10px"><div class="sub">' +
       icon('lock', 14) +
       ' Số khách: <b>' +
-      (state.shownPhone === c.id ? escapeHtml(c.phone) : book.maskPhone(c.phone)) +
+      book.maskPhone(c.phone) +
       '</b></div><div class="sub">Khách đến từ ' +
       escapeHtml(c.from) +
       '</div>' +

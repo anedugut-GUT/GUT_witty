@@ -56,9 +56,14 @@ document.getElementById('phone').addEventListener('change', function (e) {
 function callCustomer(customer) {
   if (!customer || !isCallable(customer)) return render();
   book.viewPhone(customer, CURRENT_AGENT);
-  state.shownPhone = customer.id;
-  addToFeed(CURRENT_AGENT + ' xem số ' + customer.name + ' để gọi', 'Sale ' + CURRENT_AGENT);
-  toast('Bản mẫu: gọi ' + customer.phone + '. Gọi xong, bấm "Ghi lại lần chăm".');
+  addToFeed(CURRENT_AGENT + ' gọi ' + customer.name, 'Sale ' + CURRENT_AGENT);
+  // The full number never shows on the screen: the phone's own dialer gets it. On sample data nothing is dialled.
+  if (isConnected()) {
+    var dialler = document.createElement('a');
+    dialler.href = 'tel:' + customer.phone;
+    dialler.click();
+    toast('Đang mở cuộc gọi. Gọi xong, bấm "Ghi lại".');
+  } else toast('Bản mẫu: trên máy thật, nút này mở cuộc gọi luôn. Gọi xong, bấm "Ghi lại".');
 }
 
 /* place: the form of a new home, or a home that is already in the book */
@@ -121,7 +126,6 @@ document.getElementById('phone').addEventListener('click', function (e) {
   }
   if (d.dial) {
     state.section = '';
-    if (state.current !== d.dial) state.shownPhone = '';
     state.add = null;
     state.current = d.dial;
     state.tab = 'customers';
@@ -139,7 +143,6 @@ document.getElementById('phone').addEventListener('click', function (e) {
     }
     state.add = null;
     state.section = '';
-    if (state.current !== d.open) state.shownPhone = '';
     state.current = d.open;
     state.tab = 'customers';
     screenEl.scrollTop = 0;
@@ -183,7 +186,6 @@ document.getElementById('phone').addEventListener('click', function (e) {
     switch (d.act) {
       case 'back':
         state.current = null;
-        state.shownPhone = '';
         break;
       case 'add':
         state.add = emptyDraft();
