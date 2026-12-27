@@ -15,7 +15,7 @@ body {
   align-items: center;
 }
 .phone {
-  width: min(390px, calc((100vh - 48px) * 0.4621));
+  width: clamp(360px, calc((100vh - 48px) * 0.4621), 390px);
   height: min(844px, calc(100vh - 48px));
   border-radius: 40px;
   box-shadow:

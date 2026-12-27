@@ -107,7 +107,7 @@
 .h1 {
   font-weight: 600;
   font-size: 22px;
-  color: var(--navy);
+  color: var(--ink);
   margin: 4px 0 0;
 }
 .lb {
@@ -145,8 +145,8 @@
   font-size: 14px;
 }
 .period-tabs button.on {
-  background: #fff;
-  color: var(--navy);
+  background: var(--card);
+  color: var(--ink);
 }
 .g2 {
   display: grid;
@@ -159,7 +159,7 @@
   padding: 14px;
   text-align: left;
   min-height: 96px;
-  background: #fff;
+  background: var(--card);
   color: var(--ink);
   border: 1px solid var(--line);
   border-radius: 18px;
@@ -171,11 +171,11 @@
   font-style: normal;
   font-size: 32px;
   font-weight: 800;
-  color: var(--red);
+  color: var(--redText);
   line-height: 1.1;
 }
 .tile:active {
-  background: #f7f8fa;
+  background: var(--soft);
 }
 .tile b {
   font-size: 17px;
@@ -197,7 +197,7 @@
   background: var(--greenD);
 }
 .go.ghost {
-  background: #fff;
+  background: var(--card);
   color: var(--ink);
   border: 1.5px solid var(--line);
   box-shadow: none;
@@ -210,16 +210,16 @@
   padding: 14px;
   border-radius: 18px;
   border: 1px solid var(--line);
-  background: #fff;
+  background: var(--card);
   width: 100%;
   min-height: 64px;
   text-align: left;
 }
 .row:active {
-  background: #f7f8fa;
+  background: var(--soft);
 }
 .row.rs {
-  background: #fff;
+  background: var(--card);
   color: var(--ink);
 }
 .sos {
@@ -248,7 +248,7 @@
   gap: 8px;
   padding: 12px 2px;
   border: none;
-  border-bottom: 1px solid #e1e4ea;
+  border-bottom: 1px solid var(--line);
   background: none;
   width: 100%;
   text-align: left;
@@ -273,9 +273,9 @@
   width: 100%;
   padding: 12px;
   border-radius: 12px;
-  border: 1.5px solid #b8bec8;
+  border: 1.5px solid var(--edge);
   font: inherit;
-  background: #fff;
+  background: var(--card);
   color: var(--ink);
 }
 .fb {
@@ -297,7 +297,7 @@
 .fb .track {
   flex: 1;
   height: 14px;
-  background: #eceef2;
+  background: var(--track);
   border-radius: 4px;
   overflow: hidden;
 }
@@ -323,7 +323,7 @@
   display: block;
   height: 8px;
   border-radius: 4px;
-  background: #e1e4ea;
+  background: var(--track);
   margin-bottom: 4px;
 }
 .steps .done i {
@@ -333,14 +333,14 @@
   background: var(--navy);
 }
 .steps .now {
-  color: var(--navy);
+  color: var(--ink);
   font-weight: 600;
 }
 .steps .stuck i {
   background: var(--red);
 }
 .steps .stuck {
-  color: var(--red);
+  color: var(--redText);
   font-weight: 600;
 }
 .st {
@@ -352,7 +352,7 @@
 .st b {
   font-size: 22px;
   font-weight: 600;
-  color: var(--navy);
+  color: var(--ink);
   line-height: 1.2;
 }
 .login {
@@ -454,7 +454,7 @@
   position: fixed;
   z-index: 60;
   display: none;
-  background: #fff;
+  background: var(--card);
   color: var(--ink);
   border-radius: 16px;
   padding: 14px;
@@ -482,7 +482,7 @@
   left: calc(var(--ax, 50%) - 9px);
   width: 18px;
   height: 18px;
-  background: #fff;
+  background: var(--card);
   transform: rotate(45deg);
   border-radius: 3px;
 }
@@ -495,7 +495,7 @@
 #tip .tt {
   font-weight: 600;
   font-size: 16px;
-  color: var(--navy);
+  color: var(--ink);
   margin-bottom: 4px;
   position: relative;
 }
@@ -548,7 +548,7 @@
   bottom: 0;
   z-index: 5;
   display: flex;
-  background: #fff;
+  background: var(--card);
   border-top: 1px solid var(--line);
   box-shadow: 0 -4px 12px rgba(27, 42, 78, 0.08);
 }
@@ -558,7 +558,7 @@
   background: none;
   font-size: 13px;
   font-weight: 600;
-  color: #5b6678;
+  color: var(--sub);
   padding: 8px 0 12px;
   border-top: 3px solid transparent;
   display: flex;
@@ -567,7 +567,7 @@
   gap: 2px;
 }
 .nb.on {
-  color: var(--navy);
+  color: var(--ink);
   font-weight: 600;
   border-top-color: var(--navy);
 }
@@ -609,7 +609,7 @@
   min-height: 48px;
   border: 1px solid var(--line);
   border-radius: 14px;
-  background: #fff;
+  background: var(--card);
   font: inherit;
   font-weight: 600;
   color: inherit;
@@ -625,7 +625,7 @@
   min-height: 44px;
   border: 1px solid var(--line);
   border-radius: 99px;
-  background: #fff;
+  background: var(--card);
   padding: 0 14px;
   font-size: 14px;
   font-weight: 600;
@@ -648,7 +648,7 @@
   display: block;
   width: 100%;
   text-align: left;
-  background: #fff;
+  background: var(--card);
   border: 1px solid var(--line);
   border-radius: 18px;
   padding: 14px;
@@ -669,7 +669,7 @@
 }
 .line-card .d3 span {
   flex: 1;
-  background: #f2f3f5;
+  background: var(--soft);
   border-radius: 12px;
   padding: 8px;
   font-size: 13px;
@@ -708,11 +708,11 @@
 .grid-search {
   width: 100%;
   min-height: 48px;
-  border: 1px solid #c3c8d0;
+  border: 1px solid var(--edge);
   border-radius: 14px;
   padding: 0 14px;
   font: inherit;
-  background: #fff;
+  background: var(--card);
   box-sizing: border-box;
 }
 .grid-filters {
@@ -724,19 +724,19 @@
   flex: 1 1 0;
   min-width: 0;
   min-height: 44px;
-  border: 1px solid #c3c8d0;
+  border: 1px solid var(--edge);
   border-radius: 12px;
-  background: #fff;
+  background: var(--card);
   padding: 0 6px;
   font: inherit;
   font-size: 13px;
   font-weight: 600;
-  color: #1b2a4e;
+  color: var(--ink);
 }
 .grid-select.on {
-  border-color: #1f5fa8;
-  background: #e6f0fa;
-  color: #12406b;
+  border-color: var(--blueInk);
+  background: var(--blueBg);
+  color: var(--blueInk);
 }
 .grid-head {
   display: flex;
@@ -751,7 +751,7 @@
   padding: 0 4px;
   border: 0;
   background: none;
-  color: #1f5fa8;
+  color: var(--blueInk);
   font: inherit;
   font-size: 14px;
   font-weight: 700;
@@ -764,14 +764,14 @@
 .grid-card {
   display: flex;
   flex-direction: column;
-  background: #fff;
-  border: 1px solid #e1e4ea;
+  background: var(--card);
+  border: 1px solid var(--line);
   border-radius: 14px;
   overflow: hidden;
   padding: 0;
   text-align: left;
   font: inherit;
-  color: #1b2a4e;
+  color: var(--ink);
   min-width: 0;
   box-shadow: 0 2px 8px rgba(27, 42, 78, 0.07);
 }
@@ -801,7 +801,7 @@
   color: #774400;
 }
 .grid-tag.closed {
-  background: #e1e4ea;
+  background: var(--track);
   color: #3b455c;
 }
 .grid-body {
@@ -818,7 +818,7 @@
 .grid-name small {
   font-size: 12px;
   font-weight: 500;
-  color: #5e6573;
+  color: var(--sub);
 }
 .grid-price {
   font-size: 18px;
@@ -826,15 +826,15 @@
 }
 .grid-meta {
   font-size: 12px;
-  color: #5e6573;
+  color: var(--sub);
   line-height: 1.35;
 }
 .grid-count {
-  color: #12406b;
+  color: var(--blueInk);
 }
 .grid-empty {
   text-align: center;
-  color: #5e6573;
+  color: var(--sub);
   padding: 28px 0;
   line-height: 1.5;
 }
@@ -842,10 +842,10 @@
   width: 100%;
   min-height: 48px;
   margin-top: 10px;
-  border: 1px solid #c3c8d0;
+  border: 1px solid var(--edge);
   border-radius: 14px;
-  background: #fff;
+  background: var(--card);
   font: inherit;
   font-weight: 700;
-  color: #1b2a4e;
+  color: var(--ink);
 }

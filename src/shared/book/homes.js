@@ -1,7 +1,7 @@
 import { TODAY } from './clock.js';
 import { formatMoney } from './commission.js';
 import { lineOf, stageOf } from './customers.js';
-import { PIN_ICON, PICTURE_NAMES, homePicture } from './home-pictures.js';
+import { PIN_ICON, PICTURE_NAMES, homePicture, photoCredit } from './home-pictures.js';
 import { HOMES, CUSTOMERS } from './records.js';
 import { REQUIRED_HOME_FIELDS, homeStepName } from './steps.js';
 
@@ -58,7 +58,7 @@ function homeSummary(x) {
       return (
         '<span style="flex:1;min-width:0;text-align:center"><b style="display:block;font-size:15px">' +
         a[0] +
-        '</b><span style="font-size:12px;color:#5E6573">' +
+        '</b><span style="font-size:12px;color:var(--sub,#5E6573)">' +
         a[1] +
         '</span></span>'
       );
@@ -88,19 +88,17 @@ function photoGallery(x) {
           (i + 1) +
           '" style="flex:1 0 22%;min-width:0;border:0;background:none;padding:0;font:inherit;text-align:center"><span style="display:block;height:54px;border-radius:10px;overflow:hidden">' +
           homePicture(x, i, true) +
-          '</span><span style="font-size:12px;color:#5E6573">' +
+          '</span><span style="font-size:12px;color:var(--sub,#5E6573)">' +
           (h.url ? 'Ảnh ' + (i + 1) : PICTURE_NAMES[i % 4]) +
           '</span></button>'
         );
       })
       .join('') +
     '</div>' +
-    (x.photos.some(function (h) {
-      return !h.url;
-    })
-      ? '<div style="font-size:12px;color:#5E6573;margin-top:4px">Ảnh minh họa, không phải nhà thật</div>'
-      : '') +
-    '<div style="display:flex;gap:4px;background:#fff;border:1px solid #E1E4EA;border-radius:14px;padding:10px 6px;margin-top:10px">' +
+    '<div data-photo-credit style="font-size:12px;color:var(--sub,#5E6573);margin-top:4px">' +
+    photoCredit(x, 0) +
+    '</div>' +
+    '<div style="display:flex;gap:4px;background:var(--card,#fff);border:1px solid var(--line,#E1E4EA);border-radius:14px;padding:10px 6px;margin-top:10px">' +
     homeSummary(x) +
     '</div></div>'
   );

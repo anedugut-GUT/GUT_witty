@@ -65,7 +65,7 @@ document.getElementById('phone').addEventListener('change', function (e) {
 /* place: the form of a new home, or a home that is already in the book */
 async function addPhotos(place, files) {
   if (!place || !place.photos) return;
-  // The drawings make room for the first real photo.
+  // The stand-in photos make room for the first real photo.
   var real = place.photos.filter(function (photo) {
     return photo.url;
   });
