@@ -203,7 +203,7 @@ export const CUSTOMER_TYPES = {
               iconName: 'clock',
               title: 'Cần biết trước khi đi',
               detail: 'Chỗ để xe, thời gian, người đón',
-              body: 'Xem khoảng 30 phút. Để xe máy trước nhà, ô tô đậu ở đầu kiệt. Minh đứng đón ở đó. Cô không cần mang giấy tờ.',
+              body: 'Xem khoảng 30 phút. Để xe máy trước nhà, ô tô đậu ở đầu hẻm. Minh đứng đón ở đó. Cô không cần mang giấy tờ.',
             },
           ]) +
           journey(state, BUYING_STEPS, 1),
@@ -489,7 +489,7 @@ export const CUSTOMER_TYPES = {
           iconName: 'bank',
           title: 'Nhà tương tự quanh đây',
           detail: 'Từ 8 tới 10 triệu',
-          body: 'Giá của chú nằm ở giữa. Muốn đổi giá, gọi Hà ở cuối mục Hỏi đáp.',
+          body: 'Giá của chú nằm ở giữa. Khách trả mức khác thì mức đó hiện ở mục Tin mới để chú quyết.',
         },
         {
           id: 'free-times',

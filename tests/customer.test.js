@@ -45,6 +45,17 @@ test.each(everyScreen)('%s, %s, after the visit: %s answers by itself instead of
   for (const id of open) expect(screen, id).toContain(`id="${id}"`);
 });
 
+test.each(everyScreen)(
+  '%s, %s, after the visit: %s sends nobody to the phone and explains words of one region',
+  (type, tab, isAfterVisit) => {
+    const customerScreen = CUSTOMER_TYPES[type][tab];
+    const open = new Set(idsIn(customerScreen(stateWith({ isAfterVisit })), /data-expand="([^"]+)"/g));
+    const screen = customerScreen(stateWith({ isAfterVisit, open }));
+    expect(screen).not.toMatch(/gọi (Minh|Hà)/);
+    expect(screen).not.toMatch(/kiệt(?! \(hẻm\))/); // only said in central Vietnam
+  },
+);
+
 test.each(everyScreen)('%s, %s, after the visit: %s has something for the guide to point at', (type, tab, isAfterVisit) => {
   const screen = CUSTOMER_TYPES[type][tab](stateWith({ isAfterVisit }));
   expect(GUIDES[tab].some(([id]) => screen.includes(`id="${id}"`))).toBe(true);
