@@ -39,8 +39,8 @@ Everything in the code is English: names of variables, functions, fields, files,
 
 ## How it fits together
 
-- Vite, plain JavaScript modules, no framework. Three pages: `index.html` (role choice, saving) holds `owner.html` and `sale.html` in frames, so their styles and ids do not clash.
-- There is one book. `src/shared/book/index.js` builds it in `index.html` and puts it on `window.book`. The frames read it through `src/shared/frame.js`. Never import `shared/book/` from `modules/owner` or `modules/sale`: that would create a second book.
+- Vite, plain JavaScript modules, no framework. Three pages: `team.html` (role choice, saving) holds `owner.html` and `sale.html` in frames, so their styles and ids do not clash.
+- There is one book. `src/shared/book/index.js` builds it in `team.html` and puts it on `window.book`. The frames read it through `src/shared/frame.js`. Never import `shared/book/` from `modules/owner` or `modules/sale`: that would create a second book.
 - Screens are functions that return an HTML string. Clicks are handled in each module's `events.js` through `data-*` attributes. After changing data, call `render`.
 - `customer.html` is the page a customer opens with `#link=<code>`; without a code it goes to `/start`. One page holds everything: pictures, the price, one card with the thing to do now (gold when it is the person's turn), and lines that open where they are. `customer-page.js` is the page of buyers and renters, `after-deposit.js` the time from the deposit on, `owner-page.js` that of home owners, `linked.js` the presses. The parts are in `pieces.js`, the look of all customer pages in `look.css`. The code never goes into an address that is requested. Fees, totals, free times and the deposit advice come from the server; do not work them out here.
 - Anything a person typed must go through `escapeHtml()` before it is put in HTML, also inside an attribute such as `data-reply`. The customer screens do this once for the whole answer in `link.js`.
@@ -55,6 +55,8 @@ Everything in the code is English: names of variables, functions, fields, files,
 - Photos on a customer's link are asked for with a POST and shown from memory (`src/modules/customer/link-photos.js`). Never put the code of a link into an address.
 - A customer who asked not to be called (`book.wantsNoContact`) is never on a list of calls, and has no call or message button.
 - `start.html` is what someone new sees: hello, the homes on offer (`GET /homes` of the backend), one home, and the time to see it. The part after `#` in the address says which screen is open. The words, `src/modules/start/screens.js`; the steps, `main.js`. The person, the home and the time go to the agent as one line in the history. The time is a wish until the agent agrees on it.
+- The first page of the website (`index.html`) is the same page as `start.html`, so the plain address can be sent to customers. Agents and the company owner open `/team` (`team.html`). No customer page links to it.
+- "Nhà của tôi" (`/start#mine`) holds the homes somebody new saved or asked about, on their own phone only (`my-homes.js`). On the first page it also lends made-up people from the book to look as; the shell decides whether that is allowed (`listTryPeople` in `shell/main.js`), and it is not once staff has to sign in.
 - Someone also leaves their number there. When the words they agree to change, change the day in `CONSENT_WORDS` of the backend (`src/new-customers.js`) too.
 - Reminders of viewings are written for the agent and sent by hand (`src/modules/sale/reminders.js`). Nothing is sent by itself.
 - Local runs use sample data and save nothing (`src/shared/config.js`).

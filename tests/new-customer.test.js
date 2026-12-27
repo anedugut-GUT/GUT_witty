@@ -2,7 +2,17 @@ import { expect, test } from 'vitest';
 import { readScreen } from '../src/modules/start/form.js';
 import { findHomes, groupByDay, listChoices, picturesOf } from '../src/modules/start/homes.js';
 import { SAMPLE_HOMES } from '../src/modules/start/sample-homes.js';
-import { drawAsk, drawDone, drawGone, drawHello, drawHome, drawList, drawTime, momentText } from '../src/modules/start/screens.js';
+import {
+  drawAsk,
+  drawDone,
+  drawGone,
+  drawHello,
+  drawHome,
+  drawList,
+  drawMine,
+  drawTime,
+  momentText,
+} from '../src/modules/start/screens.js';
 
 const [small, , flat] = SAMPLE_HOMES;
 const noFilter = { area: '', budget: '', rooms: '' };
@@ -22,7 +32,7 @@ const newState = (fields) => ({
   ...fields,
 });
 const listOf = (homes, wish = homes[0].wish) => drawList({ homes, wish, filter: noFilter });
-const pageOf = (home) => drawHome({ home, own: 1000, reply: '' });
+const pageOf = (home) => drawHome({ homes: SAMPLE_HOMES, isSaved: false, home, own: 1000, reply: '' });
 const allScreensOf = (home) => [listOf([home]), pageOf(home), drawTime(newState(), home)];
 
 test('the choices above the list are only what is on offer for this wish', () => {
@@ -166,4 +176,37 @@ test('a problem shows next to its field on the time screen', () => {
     );
   expect(screen).toMatch(/id="channel-call"[^]*?<\/div><p class="problem" id="channel-problem"/);
   expect(screen).toMatch(/id="isAgreed"[^]*?<\/label><p class="problem" id="isAgreed-problem"/);
+});
+
+test('the homes of somebody new say how far each one is, and lend people to look as only when there are some', () => {
+  const [first, second] = SAMPLE_HOMES;
+  const mine = [
+    { id: first.id, time: '2030-01-05T09:00', isSent: true },
+    { id: second.id, time: '', isSent: false },
+    { id: 'MB-99', time: '', isSent: false },
+  ];
+  const screen = drawMine({ homes: SAMPLE_HOMES, mine, people: [] });
+  expect(screen).toContain('Chờ sale chốt 9:00, Thứ Bảy 05/01');
+  expect(screen).toContain('Đã lưu');
+  expect(screen).not.toMatch(/MB-99|undefined|data-person/);
+  expect(drawMine({ homes: [], mine: [], people: [] })).toContain('Chưa có căn nào');
+  const people = [{ id: 'paid', text: 'Người đã đặt cọc', name: '<b>', price: '3 tỷ', picture: 'x" onerror="y' }];
+  const lent = drawMine({ homes: [], mine: [], people });
+  expect(lent).toContain('data-person="paid"');
+  expect(lent).not.toMatch(/<b><\/span>|" onerror="/);
+});
+
+test('a home somebody asked about stays on their list after it left the offer, and a passed time is not promised', () => {
+  const [first] = SAMPLE_HOMES;
+  const screen = drawMine({
+    homes: SAMPLE_HOMES,
+    mine: [
+      { id: 'MB-99', time: '', isSent: true },
+      { id: first.id, time: '2020-01-01T09:00', isSent: true },
+    ],
+    people: [],
+  });
+  expect(screen).toContain('Căn này không còn chào');
+  expect(screen).toContain('Chờ sale gọi');
+  expect(screen).not.toContain('Chờ sale chốt');
 });

@@ -592,6 +592,73 @@ section h3 {
   font-size: 22px;
   font-weight: 800;
 }
+.thumbs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+.thumbs button {
+  height: 78px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 14px;
+  background: #dfe3ea;
+}
+.price-card {
+  position: relative;
+}
+.save {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 0;
+  border-radius: 50%;
+  background: #eef2f9;
+}
+.save[aria-pressed='true'] {
+  color: var(--action);
+}
+.save[aria-pressed='true'] path {
+  fill: currentColor;
+}
+.my-home {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 14px;
+  border: 0;
+  border-radius: 20px;
+  background: #fff;
+  color: var(--ink);
+  text-align: left;
+  text-decoration: none;
+}
+.my-home img {
+  flex: none;
+  width: 96px;
+  height: 84px;
+  border-radius: 14px;
+}
+.my-home[aria-busy] {
+  opacity: 0.5;
+}
+.small-credit {
+  font-size: 13px;
+}
+.my-home > span {
+  display: grid;
+  gap: 2px;
+}
+.my-home b {
+  font-size: 19px;
+  font-weight: 800;
+}
 .credit {
   padding: 0 4px;
   font-size: 14px;
@@ -1107,23 +1174,23 @@ section.now {
   margin: 0;
   accent-color: var(--action);
 }
-.person-page table {
+.page table {
   width: 100%;
   border-collapse: collapse;
   table-layout: fixed;
   font-size: 16px;
 }
-.person-page :is(th, td) {
+.page :is(th, td) {
   padding: 11px 4px;
   border-bottom: 1px solid var(--line);
   text-align: left;
   vertical-align: top;
 }
-.person-page tbody th {
+.page tbody th {
   color: var(--soft-ink);
   font-weight: 400;
 }
-.person-page td {
+.page td {
   font-weight: 700;
 }
 .others {

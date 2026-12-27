@@ -1,6 +1,7 @@
 /* Someone new looks at homes, picks one and says when they can come. No account. The part after # says which screen is open,
    so the back button of the phone goes back one screen. */
-import { cardAddress } from '../../shared/home-code.js';
+import { shareHome } from '../customer/share.js';
+import { isMine, readMyHomes, rememberSent, toggleMyHome } from './my-homes.js';
 import { callServer, loadHomes } from './homes.js';
 import { findProblems, readScreen, showPhone } from './form.js';
 import {
@@ -14,11 +15,12 @@ import {
   drawHello,
   drawHome,
   drawList,
+  drawMine,
   drawTime,
   drawWaiting,
   sendText,
 } from './screens.js';
-import { firstOwn, payChoice, paymentText } from '../customer/pieces.js';
+import { firstOwn, payChoice, paymentText, pressThumb } from '../customer/pieces.js';
 import { exactMoney } from '../customer/rules.js';
 
 const page = document.getElementById('start');
@@ -48,6 +50,24 @@ let screen = readScreen(location.hash);
 let leftAt = 0; // how far down the page was when the address changed
 addEventListener('scroll', () => (leftAt = scrollY), { passive: true });
 
+/** On the first page, while the book holds made-up people only, it lends some of them to look as. */
+function listTryPeople() {
+  try {
+    return (window.parent !== window && window.parent.listTryPeople?.()) || [];
+  } catch {
+    return []; // another website holds this page in a frame
+  }
+}
+async function openPerson(button) {
+  if (state.isSending) return;
+  state.isSending = true;
+  button.setAttribute('aria-busy', 'true');
+  const isOpened = await window.parent.openPerson(button.dataset.person).catch(() => false);
+  state.isSending = false;
+  if (isOpened || !button.isConnected) return;
+  button.removeAttribute('aria-busy');
+  document.getElementById('try-problem').hidden = false;
+}
 const findHome = (id) => state.homes?.find((home) => home.id === id);
 const ownFor = (home) => state.own[home.id] ?? firstOwn(home.price);
 
@@ -55,12 +75,15 @@ function drawScreen() {
   const { name, wish, homeId } = screen;
   if (name === 'done' && state.sent) return drawDone(state);
   if (name === 'ask') return drawAsk(state, wish);
-  if (!['list', 'home', 'time'].includes(name)) return drawHello();
+  if (!['list', 'home', 'time', 'mine'].includes(name)) return drawHello();
   if (!state.homes) return state.hasFailed ? drawFailed() : drawWaiting();
   if (name === 'list') return drawList({ ...state, wish });
+  if (name === 'mine') return drawMine({ homes: state.homes, mine: readMyHomes(), people: listTryPeople() });
   const home = findHome(homeId);
   if (!home) return drawGone(wish);
-  return name === 'home' ? drawHome({ home, own: ownFor(home), pay: state.pay, reply: state.reply }) : drawTime(state, home);
+  return name === 'home'
+    ? drawHome({ home, homes: state.homes, isSaved: isMine(homeId), own: ownFor(home), pay: state.pay, reply: state.reply })
+    : drawTime(state, home);
 }
 
 function draw(focusId) {
@@ -136,6 +159,7 @@ async function send() {
   state.isSending = false;
   if (answer.ok === true) {
     Object.assign(state, { sent, from });
+    if (sent.home) rememberSent(sent.home.id, sent.time);
     location.hash = '#done';
     return;
   }
@@ -150,17 +174,8 @@ async function send() {
   page.querySelector('.problem.big')?.scrollIntoView({ block: 'center' });
 }
 
-async function shareHome() {
-  const home = findHome(screen.homeId);
-  const url = cardAddress(location.origin, home.id);
-  try {
-    if (navigator.share) return await navigator.share({ title: 'Căn nhà mình đang xem', url });
-    await navigator.clipboard.writeText(url);
-    state.reply = 'Đã chép link. Dán vào Zalo để gửi.';
-  } catch (problem) {
-    if (problem.name === 'AbortError') return; // closed the list of apps
-    state.reply = `Chép link này để gửi: ${url}`;
-  }
+async function sendHome() {
+  state.reply = await shareHome(screen.homeId);
   const opened = [...page.querySelectorAll('details[open]')].map(({ id }) => id);
   draw('share-home');
   for (const id of opened) document.getElementById(id).open = true;
@@ -169,7 +184,14 @@ async function shareHome() {
 page.addEventListener('click', async (event) => {
   const button = event.target.closest('button');
   if (!button) return;
-  if (button.id === 'share-home') return shareHome();
+  if (button.id === 'share-home') return sendHome();
+  if (pressThumb(button)) return;
+  if (button.id === 'save-home') {
+    toggleMyHome(screen.homeId);
+    button.setAttribute('aria-pressed', String(isMine(screen.homeId)));
+    return;
+  }
+  if (button.dataset.person) return openPerson(button);
   if (button.id === 'clear-filter') {
     state.filter = { area: '', budget: '', rooms: '' };
     return draw('pick-area');
@@ -252,4 +274,4 @@ if (HAS_SERVER)
     })
     .catch(() => {}); // the server says it again when something is sent
 await fetchHomes();
-if (['list', 'home', 'time'].includes(screen.name)) draw();
+if (['list', 'home', 'time', 'mine'].includes(screen.name)) draw();

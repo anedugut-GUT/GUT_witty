@@ -3,7 +3,7 @@ import './shell.css';
 import { sharedBook } from '../../shared/book/index.js';
 import { BOOK_URL } from '../../shared/config.js';
 import { fitPhone } from '../../shared/fit-phone.js';
-import { listPeople, openAs } from './try-customer.js';
+import { describePerson, listPeople, openAs } from './try-customer.js';
 import { houseDrawing } from '../../shared/widgets/house.js';
 
 // Read by the owner and sale frames through window.parent.
@@ -72,41 +72,30 @@ function askToSignIn(reason, message) {
 }
 
 login.addEventListener('click', (e) => {
-  const { role, person } = e.target.closest('[data-role], [data-person]')?.dataset ?? {};
-  if (person) openPerson(person);
-  else if (role === 'customer' && isTrial()) choosePerson(true);
+  const { role } = e.target.closest('[data-role]')?.dataset ?? {};
+  if (role === 'customer') openCustomer('/start.html', 'Khách');
   else if (role) openRole(role);
 });
 
-/* While nobody has to sign in, the role "Khách" is a person from the book. */
-const isTrial = () => Boolean(BOOK_URL) && !window.person && el('sign-in').hidden;
-let people = [];
-
-function choosePerson(isChoosing) {
-  people = isChoosing ? listPeople(sharedBook) : [];
-  const rows = people.map(({ id, text }) => `<button data-person="${id}">${text}</button>`);
-  el('people').innerHTML = rows.join('');
-  for (const id of ['people', 'people-back']) el(id).hidden = !isChoosing;
-  login.classList.toggle('choosing', isChoosing);
-  el('title').textContent = isChoosing ? 'Bạn là khách nào?' : 'Sổ khách chung';
-  (isChoosing ? el('people').querySelector('button') : roleButton('customer')).focus();
-}
-
-async function openPerson(id) {
-  const person = people.find((other) => other.id === id);
-  el('people').setAttribute('aria-busy', true);
-  const address = await openAs(person);
-  el('people').removeAttribute('aria-busy');
-  const bar = el('customer-bar');
-  bar.querySelector('span').textContent = address ? person.text : 'Bản mẫu';
-  // A new code in the same address does not load the page again, so every person gets a frame of their own.
+/** The customer pages, always from the start: a new code in the same address would not load the page again. */
+function openCustomer(address, title) {
+  el('customer-bar').querySelector('span').textContent = title;
   const frame = el('f-customer').cloneNode();
-  frame.src = address || '/start.html';
+  frame.src = address;
   el('f-customer').replaceWith(frame);
-  choosePerson(false);
   show('f-customer');
 }
-el('people-back').addEventListener('click', () => choosePerson(false));
+
+/* While nobody has to sign in, "Nhà của tôi" also lends people from the book to look as. The customer page asks for them. */
+const isTrial = () => Boolean(BOOK_URL) && !window.person && el('sign-in').hidden;
+window.listTryPeople = () => (isTrial() ? listPeople(sharedBook).map((person) => describePerson(sharedBook, person)) : []);
+window.openPerson = async (id) => {
+  const person = isTrial() && listPeople(sharedBook).find((other) => other.id === id);
+  const address = person && (await openAs(person));
+  // Somebody who went back to the choice of roles while waiting stays there.
+  if (address && el('f-customer').style.display !== 'none') openCustomer(address, person.text);
+  return Boolean(address);
+};
 el('customer-bar')
   .querySelector('button')
   .addEventListener('click', async () => {
@@ -116,11 +105,6 @@ el('customer-bar')
 
 function openRole(role) {
   show(`f-${role}`);
-  if (role === 'customer') {
-    // This sample does not use the book, so it loads only when someone opens it.
-    if (!el('f-customer').src) openFrame('customer');
-    return;
-  }
   const frame = el(`f-${role}`).contentWindow;
   if (role === 'sale') {
     frame.refresh();
@@ -138,7 +122,7 @@ el('skyline').innerHTML =
 fitPhone();
 show('login');
 
-// index.html starts with the role buttons locked (class "locked"). They open when both screens and the book are ready.
+// team.html starts with the role buttons locked (class "locked"). They open when both screens and the book are ready.
 await Promise.all([openFrame('owner'), openFrame('sale')]);
 // With a saved book, sync opens them once it has arrived. Never before, or people would see sample data.
 if (BOOK_URL) (await import('./sync.js')).startSync({ welcome, askToSignIn });
