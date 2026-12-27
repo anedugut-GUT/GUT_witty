@@ -88,10 +88,17 @@ function contactCount(c) {
   }).length;
 }
 
+/* True when a person of the company got in touch after the last press on the link. */
+function hasContactAfterPress(c) {
+  const lastPress = c.hist.findLastIndex((h) => /^(Khách|Chủ nhà) tự bấm: /.test(h.note || ''));
+  return c.hist.slice(lastPress + 1).some((h) => h.channel !== 'Tự động' && h.channel !== 'Bàn giao');
+}
+
 /* What the customer or the home owner did on their own link, when it needs an answer. A call that is already promised comes first. */
 function taskAfterPress(c) {
   if (c.offerState === 'Chờ chủ nhà')
     return { text: 'Hỏi chủ nhà về mức khách trả', why: 'Khách vừa trả giá trên màn của họ', urgent: true };
+  if (hasContactAfterPress(c)) return null;
   if (c.viewingState === 'Chủ nhà bận')
     return { text: 'Xem khách đã chọn giờ khác chưa', why: 'Chủ nhà vừa báo bận giờ đã hẹn', urgent: true };
   if (c.opinion === 'Muốn lấy căn này') return { text: 'Chốt giá với khách', why: 'Khách bấm là muốn lấy căn này', urgent: true };

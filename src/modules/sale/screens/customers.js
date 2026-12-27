@@ -412,7 +412,7 @@ function customerScreen() {
       '</span><span class="chip" style="background:#F2F3F5">' +
       book.stageName(c, es) +
       '</span><b style="font-size:13px">' +
-      (book.visits.ownPress(e) ? 'Khách tự bấm' : escapeHtml(e.who)) +
+      (book.visits.pressedBy(e) ? book.visits.pressedBy(e) + ' tự bấm' : escapeHtml(e.who)) +
       '</b><span class="sub" style="display:inline-flex;align-items:center;gap:4px">' +
       channelIcon(e.channel, 16) +
       escapeHtml(e.channel) +

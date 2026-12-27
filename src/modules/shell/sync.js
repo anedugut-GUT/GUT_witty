@@ -431,10 +431,29 @@ function changedRows() {
   return changed;
 }
 
-/** Puts my changed cells on top of the newest saved row. History lines and open times from both people are kept, a home never steps back. */
+const visitCells = VISIT_FIELDS.map((field) => CUSTOMER_FIELDS.indexOf(field));
+const HOME_ID_CELL = CUSTOMER_FIELDS.indexOf('homeId');
+
+/** A customer pressed something about their viewing or offer at the same moment as the agent. What the customer pressed stands:
+    an answer to an old offer must never land on a new one. Returns true when a change of the agent had to go. */
+function keepOwnPresses(mine, before, saved) {
+  if (mine.cells[HOME_ID_CELL] !== before[HOME_ID_CELL]) {
+    // The agent moved the customer to another home, so everything about the old one goes, also a press of a second ago.
+    for (const i of visitCells) saved.cells[i] = mine.cells[i];
+    return false;
+  }
+  if ([HOME_ID_CELL, ...visitCells].every((i) => saved.cells[i] === before[i])) return false;
+  const isMineLost = visitCells.some((i) => mine.cells[i] !== before[i]);
+  for (const i of visitCells) mine.cells[i] = before[i];
+  return isMineLost;
+}
+
+/** Puts my changed cells on top of the newest saved row. History lines and open times from both people are kept, a home never steps back.
+    Returns true when a viewing or an answer of mine could not be kept. */
 function mergeRow(mine, saved) {
   const before = savedRows[rowKey(mine.table, mine.cells[0])];
-  if (!before) return;
+  if (!before) return false;
+  const isMineLost = mine.table === 'customers' && keepOwnPresses(mine, before, saved);
   mine.cells.forEach((cell, i) => {
     if (cell === before[i]) return;
     const field = mine.table === 'homes' ? HOME_FIELDS[i] : '';
@@ -456,36 +475,58 @@ function mergeRow(mine, saved) {
     }
     saved.cells[i] = cell;
   });
+  return isMineLost;
 }
 
+/** Returns the customers whose viewing or offer changed on their own screen at the same moment, so mine was left out. */
 function mergeRows(mine, answer) {
+  const lost = new Set();
   for (const change of mine) {
     const saved = answer[change.table].find((row) => row.cells[0] === change.cells[0]);
     if (change.undo) {
       if (saved) saved.version = UNDONE;
     } else if (change.table === 'care' || !saved) answer[change.table].push({ cells: change.cells, version: 0 });
-    else mergeRow(change, saved);
+    else if (mergeRow(change, saved)) lost.add(change.cells[0]);
   }
-  return answer;
+  // The history must not say that something was agreed when it was left out.
+  const isLostLine = ({ cells }) => {
+    const entry = toRecord(CARE_FIELDS, cells);
+    return lost.has(entry.customerId) && !savedRows[rowKey('care', entry.id)] && book.visits.isAgentVisitLine(entry);
+  };
+  answer.care = answer.care.filter((row) => row.version !== 0 || !isLostLine(row));
+  return lost;
 }
 
-/** Shows the merged book but leaves my rows marked as unsaved, so the next round sends them again. */
+/** Shows the merged book. My rows are compared with what the server holds now, so the next round sends what is still different. */
 function applyMerged(answer, mine) {
+  const cellsByRow = () =>
+    Object.fromEntries(EDITABLE_TABLES.flatMap((table) => answer[table].map(({ cells }) => [rowKey(table, cells[0]), cells.slice()])));
+  const onServer = cellsByRow();
+  const lost = mergeRows(mine, answer);
+  const merged = cellsByRow();
   const mergedVersions = Object.fromEntries(
     EDITABLE_TABLES.flatMap((table) => answer[table].map(({ cells, version }) => [rowKey(table, cells[0]), version])),
   );
   showBook(answer);
-  for (const change of mine) savedRows[rowKey(change.table, change.cells[0])] = change.undo ? change.cells : null;
+  for (const change of mine) {
+    const key = rowKey(change.table, change.cells[0]);
+    if (change.undo) savedRows[key] = change.cells;
+    else if (savedRows[key] && onServer[key])
+      savedRows[key] = savedRows[key].map((cell, i) => (merged[key][i] === onServer[key][i] ? cell : onServer[key][i]));
+    else delete savedRows[key]; // new, or left out by mergeRows
+  }
   versions = mergedVersions;
   redrawFrames();
+  const names = book.CUSTOMERS.filter(({ id }) => lost.has(id)).map(({ name }) => name);
+  if (names.length) showBlocked(`${names.join(', ')} vừa bấm trên màn của họ cùng lúc với bạn. Xem lại rồi làm lại nhé.`);
 }
 
-/** True when nobody else changed anything. The screen is then left alone, so the undo button still works. */
+/** True when nobody else changed anything and the server kept my rows as they are. The screen is then left alone, so the undo button still works. */
 function onlyMyChanges(answer, mine) {
-  const mineOrKnown = new Set(mine.map((change) => rowKey(change.table, change.cells[0])));
+  const sentCells = Object.fromEntries(mine.map((change) => [rowKey(change.table, change.cells[0]), change.cells]));
   const known = new Set(TABLES.flatMap((table) => lastAnswer[table].map((row) => table + JSON.stringify(row))));
   return TABLES.every((table) =>
-    answer[table].every((row) => known.has(table + JSON.stringify(row)) || mineOrKnown.has(rowKey(table, row.cells[0]))),
+    answer[table].every((row) => known.has(table + JSON.stringify(row)) || sameCells(sentCells[rowKey(table, row.cells[0])], row.cells)),
   );
 }
 
@@ -590,8 +631,7 @@ async function save() {
       }
       showStatus('Đã lưu · ' + clockText(), 'saved');
     } else if (answer.outdated) {
-      const mine = changedRows();
-      applyMerged(mergeRows(mine, answer.data), mine);
+      applyMerged(answer.data, changedRows());
     } else if (answer.blocked && answer.data) {
       showBook(answer.data);
       redrawFrames();
