@@ -83,7 +83,7 @@ function customersShown() {
 }
 
 /* The top of the screen: how far today is, and what is waiting in money. */
-function todayHero(plan) {
+function todayHero(plan, callCard) {
   var money = commissionInReach(CUSTOMERS),
     left = plan.waiting.length;
   return (
@@ -102,6 +102,7 @@ function todayHero(plan) {
     '</h1><p>' +
     (left ? 'Còn ' + left + ' khách nữa là xong.' : plan.total ? 'Giỏi lắm!' : 'Hỏi thăm một khách cũ nhé.') +
     '</p></div></div>' +
+    callCard +
     (money
       ? '<button class="money-pill" data-tab="commission" style="margin-bottom:18px">' +
         icon('coin', 18) +
@@ -126,25 +127,25 @@ function callNowCard(customer) {
     // What to say on the phone: the customer's own words from last time, else the next task when the label does not already say it.
     hint = quote ? 'Lần trước: “' + quote.said + '”' : /^Gọi (ngay|lại)/.test(task) ? '' : task;
   return (
-    '<div id="call-now" class="card call-now"><div class="row" style="justify-content:space-between"><span class="lbl">Gọi ngay</span><span class="chip ' +
-    label[1] +
-    '">' +
-    escapeHtml(label[0]) +
-    '</span></div><button data-open="' +
+    '<div id="call-now" class="call-now"><button data-open="' +
     customer.id +
     '" class="call-now-name">' +
     avatar(customer.name, label[1]) +
-    '<span><b>' +
+    '<span><span class="call-now-label">Gọi ngay</span><b>' +
     escapeHtml(customer.name) +
-    '</b>' +
-    (hint ? '<span>' + escapeHtml(hint) + '</span>' : '') +
-    '</span></button><div class="row contact-row"><button class="btn y" data-dial="' +
+    '</b><span class="chip ' +
+    label[1] +
+    '">' +
+    escapeHtml(label[0]) +
+    '</span></span></button>' +
+    (hint ? '<p class="call-now-hint">' + escapeHtml(hint) + '</p>' : '') +
+    '<button class="btn y big" data-dial="' +
     customer.id +
     '">' +
-    icon('phone', 18) +
-    'Gọi</button><button class="btn w" data-open="' +
-    customer.id +
-    '">Xem hồ sơ</button></div></div>'
+    icon('phone', 20) +
+    'Gọi ' +
+    escapeHtml(customer.name) +
+    '</button></div>'
   );
 }
 
@@ -164,7 +165,7 @@ function customerListScreen() {
     });
   var show = customersShown(),
     plan = todayPlan(CUSTOMERS);
-  var o = todayHero(plan);
+  var o = todayHero(plan, callNowCard(plan.waiting[0]));
   var messages = inbox.sale.filter(function (x) {
       return x.to === CURRENT_AGENT;
     }),
@@ -194,7 +195,7 @@ function customerListScreen() {
       '<div id="note-input" class="advice" style="gap:2px"><span class="t">Điều cần nhớ tuần này</span><span class="m" style="font-size:15px">' +
       escapeHtml(oldAgent[0].text) +
       '</span></div>';
-  o += callNowCard(plan.waiting[0]) + remindersCard(mine);
+  o += remindersCard(mine);
 
   o +=
     '<div class="row list-head"><b>Khách của tôi</b><button class="add-small" data-act="add">' +
@@ -245,7 +246,7 @@ function customerListScreen() {
       escapeHtml(state.query) +
       '">';
   o += '<div id="customer-list" style="display:flex;flex-direction:column;gap:12px">' + customerCards(show) + '</div>';
-  o += '<button class="btn w" data-tab="overview">' + icon('chart', 20) + 'Xem cả sổ</button>';
+  o += '<button class="link-button" data-tab="overview">' + icon('chart', 18) + ' Xem cả sổ</button>';
   return o;
 }
 
@@ -597,20 +598,27 @@ function customerScreen() {
         : '') +
       '</div>',
   ]);
+  /* The folded rows sit together in one list; an opened row shows its content right under it, then the list goes on. */
+  var rows = [];
+  function closeRows() {
+    if (rows.length) o += '<div class="card more-list">' + rows.join('') + '</div>';
+    rows = [];
+  }
   if (c.homeId) {
     var kc = book.findHome(c.homeId);
-    o +=
+    rows.push(
       '<button data-home="' +
-      kc.id +
-      '" class="card more-row">' +
-      icon('home', 20) +
-      '<span class="more-name">' +
-      (c.line === 'HS' ? 'Nhà của khách' : 'Căn khách xem') +
-      '<b>' +
-      escapeHtml(kc.name) +
-      '</b></span>' +
-      homeStepChip(kc) +
-      '</button>';
+        kc.id +
+        '" class="more-row">' +
+        icon('home', 20) +
+        '<span class="more-name">' +
+        (c.line === 'HS' ? 'Nhà của khách' : 'Căn khách xem') +
+        '<b>' +
+        escapeHtml(kc.name) +
+        '</b></span>' +
+        homeStepChip(kc) +
+        '</button>',
+    );
   }
   sections.forEach(function (section) {
     var isOpen = state.section === section[0];
@@ -619,22 +627,27 @@ function customerScreen() {
       o = o.replace('<!--money-->', isOpen ? section[3] : '');
       return;
     }
-    o +=
-      '<button class="card more-row" data-section="' +
-      section[0] +
-      '" aria-expanded="' +
-      isOpen +
-      '">' +
-      icon(SECTION_ICONS[section[0]] || 'star', 20) +
-      '<span class="more-name"><b>' +
-      section[1] +
-      '</b></span>' +
-      (section[2] ? '<span class="more-value">' + escapeHtml(section[2]) + '</span>' : '') +
-      '<span class="more-arrow">' +
-      icon(isOpen ? 'up' : 'down', 18) +
-      '</span></button>' +
-      (isOpen ? section[3] : '');
+    rows.push(
+      '<button class="more-row" data-section="' +
+        section[0] +
+        '" aria-expanded="' +
+        isOpen +
+        '">' +
+        icon(SECTION_ICONS[section[0]] || 'star', 20) +
+        '<span class="more-name"><b>' +
+        section[1] +
+        '</b></span>' +
+        (section[2] ? '<span class="more-value">' + escapeHtml(section[2]) + '</span>' : '') +
+        '<span class="more-arrow">' +
+        icon(isOpen ? 'up' : 'down', 18) +
+        '</span></button>',
+    );
+    if (isOpen) {
+      closeRows();
+      o += section[3];
+    }
   });
+  closeRows();
   return o.replace('<!--money-->', '');
 }
 

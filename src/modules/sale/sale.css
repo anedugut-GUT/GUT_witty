@@ -654,37 +654,53 @@ textarea {
   color: #f3d98e;
 }
 
-/* The one customer to call first */
+/* The one customer to call first, inside the dark top of the screen */
 .call-now {
-  padding: 14px 16px;
+  margin: 4px 0 14px;
+  padding: 14px;
+  border-radius: 20px;
+  background: #fff;
+  color: var(--ink);
   display: flex;
   flex-direction: column;
   gap: 10px;
-  border: 2px solid var(--y);
-}
-.call-now .lbl {
-  margin: 0;
-  color: #8a6d1f;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  font-size: 13px;
 }
 .call-now-name {
   text-align: left;
   display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.call-now-name .avatar {
+  width: 56px;
+  height: 56px;
+  font-size: 24px;
+}
+.call-now-name > span {
+  display: flex;
   flex-direction: column;
-  gap: 2px;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+}
+.call-now-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: #8a6d1f;
 }
 .call-now-name b {
   font-size: 22px;
   font-weight: 800;
+  line-height: 1.15;
 }
-.call-now-name span {
+.call-now-hint {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #f2f3f5;
   font-size: 15px;
+  line-height: 1.45;
   color: #2c3a5e;
-}
-.call-now .contact-row > .btn {
-  flex: 1 1 0;
 }
 
 /* The list of my customers: one short line each */
@@ -1150,22 +1166,6 @@ textarea {
   align-items: flex-start;
   gap: 4px;
 }
-.call-now-name {
-  flex-direction: row;
-  align-items: center;
-  gap: 12px;
-}
-.call-now-name .avatar {
-  width: 52px;
-  height: 52px;
-  font-size: 22px;
-}
-.call-now-name > span {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
 .profile-top .avatar {
   width: 48px;
   height: 48px;
@@ -1188,4 +1188,12 @@ textarea {
 .more-row > svg {
   flex: none;
   color: #8a6d1f;
+}
+
+/* The folded rows of a customer's page share one card, with a line between rows */
+.more-list {
+  padding: 0 4px;
+}
+.more-list .more-row + .more-row {
+  border-top: 1px solid var(--line);
 }
