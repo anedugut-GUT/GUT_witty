@@ -281,10 +281,13 @@ function withoutHome(state, view) {
       text: 'Chọn xong là thấy ảnh, giá, giấy tờ và giờ xem.',
       more: otherHomes(state, view),
     }),
-    action: chatButton(view),
+    action: talkButton(view),
     rest: parts(state, peopleParts(view)) + myDataParts(state, view),
   });
 }
+
+/** An older server knows no messages yet. */
+const talkButton = (view) => (view.messages ? chatButton(view) : '');
 
 /** "Chị Mỹ Quế" is greeted as "chị Mỹ Quế". */
 export const greet = (view) => `Chào ${view.person ? lowerFirst(view.person) : 'bạn'}`;
@@ -306,7 +309,7 @@ export function customerPage(state, view) {
       priceCard({ price: priceText(home.price, isRenter(view)), name: home.name, facts: factsOf(home), steps: stepLine(current) }) +
       offerNews(view) +
       card,
-    action: chatButton(view) + (action ?? ''),
+    action: talkButton(view) + (action ?? ''),
     rest: `${homeThumbs(home)}${isLiving && view.deal ? livingParts(state, view) : ''}${parts(state, [
       ...(isGoing ? [checksPart(state)] : []),
       addressPart(home),

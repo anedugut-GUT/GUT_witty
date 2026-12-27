@@ -90,7 +90,7 @@ test('borrowed pictures say they are only for show and name the author', () => {
   const pictures = picturesOf(small, 'small');
   expect(pictures).toHaveLength(4);
   for (const { address, credit } of pictures) expect([Boolean(address), Boolean(credit)]).toEqual([true, true]);
-  expect(listOf([small])).toContain(`Ảnh minh họa · ${pictures[0].credit}`);
+  expect(listOf([small])).toContain('Ảnh minh họa');
   const page = pageOf(small);
   expect(page).toContain('Ảnh minh họa, chưa phải căn này');
   for (const { credit } of pictures) expect(page).toContain(`>${credit}</a>`);

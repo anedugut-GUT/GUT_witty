@@ -5,7 +5,7 @@ import { escapeHtml } from '../../shared/escape-html.js';
 import { icon } from '../customer/icons.js';
 import { formatDate, formatTime, formatWeekday } from '../customer/moments.js';
 import { photo } from '../customer/parts.js';
-import { compareTable, payChoice, thumbs, tone } from '../customer/pieces.js';
+import { compareTable, creditLine, payChoice, thumbs, tone } from '../customer/pieces.js';
 import { exactMoney } from '../customer/rules.js';
 import { findHomes, groupByDay, listChoices, picturesOf } from './homes.js';
 import { bottomBar } from './new-customer.js';
@@ -50,7 +50,7 @@ const picker = (field, options, chosen) =>
 
 const homeCard = (home) => {
   const [first] = picturesOf(home, 'small');
-  return `<a class="home-card" href="#home=${home.id}"><span class="picture"><img src="${first.address}" alt="" loading="lazy">${first.credit ? `<small>Ảnh minh họa · ${escapeHtml(first.credit)}</small>` : ''}</span>
+  return `<a class="home-card" href="#home=${home.id}"><span class="picture"><img src="${first.address}" alt="" loading="lazy">${first.credit ? `<small>Ảnh minh họa</small>` : ''}</span>
   <span class="words"><b>${priceText(home)}</b><strong>${nameOf(home)}</strong><span class="soft">${factsOf(home)}</span></span></a>`;
 };
 const wishSwitch = (wish) =>
@@ -159,7 +159,7 @@ function homeParts(home, own, pay, other) {
 export function drawHome({ home, homes, own, pay, reply, isSaved }) {
   const pictures = picturesOf(home, 'full');
   const isBorrowed = Boolean(pictures[0].credit);
-  const credits = [...new Map(pictures.map((picture) => [picture.credit, picture])).values()];
+
   return `<div class="page home-page"><div class="gallery-box">${backTo(`#${home.wish}`, 'Về danh sách nhà')}<div class="pictures" tabindex="0" aria-label="Ảnh nhà, vuốt ngang">${pictures
     .map(
       ({ address, name }, index) =>
@@ -169,7 +169,7 @@ export function drawHome({ home, homes, own, pay, reply, isSaved }) {
   <div class="columns"><div><section class="price-card"><button type="button" class="save" id="save-home" aria-pressed="${isSaved}" aria-label="Lưu căn này">${icon('heart', 23)}</button><h1 tabindex="-1">${priceText(home)}</h1><p><b>${nameOf(home)}</b></p><p class="soft">${factsOf(home)}</p>${stepLine(0)}</section>
   ${thumbs(pictures.map(({ address, name }) => ({ image: `<img src="${address}" alt="">`, name: name.toLowerCase() })))}
   ${homeParts(home, own, pay, nearestTo(home, homes))}
-  ${isBorrowed ? `<p class="soft credit">Ảnh minh họa, chưa phải căn này. Nguồn: ${credits.map(({ credit, page }) => `<a href="${escapeHtml(page)}" target="_blank" rel="noopener">${escapeHtml(credit)}</a>`).join('; ')}</p>` : ''}</div></div>
+  ${isBorrowed ? creditLine(pictures) : ''}</div></div>
   ${reply ? `<p class="reply" role="status">${escapeHtml(reply)}</p>` : ''}
   <div class="action-bar"><a class="main-button" id="pick-time" href="#time=${home.id}">${icon('calendar', 22)}Chọn giờ xem</a></div></div>`;
 }
@@ -196,7 +196,7 @@ const timePicker = (state, home) =>
 
 const smallHome = (home) => {
   const [first] = picturesOf(home, 'small');
-  return `<section class="small-home"><img src="${first.address}" alt=""><span><b>${priceText(home)}</b><span class="soft">${nameOf(home)}</span>${first.credit ? `<small class="soft">Ảnh minh họa · ${escapeHtml(first.credit)}</small>` : ''}</span></section>`;
+  return `<section class="small-home"><img src="${first.address}" alt=""><span><b>${priceText(home)}</b><span class="soft">${nameOf(home)}</span>${first.credit ? `<small class="soft">Ảnh minh họa</small>` : ''}</span></section>`;
 };
 
 export const TRIAL_NOTE = `<p class="trial">${icon('alert', 22)}Bản thử, đừng ghi số thật. Dùng số mẫu như 0900 012 345.</p>`;
@@ -264,13 +264,13 @@ export const HAS_SERVER = Boolean(CUSTOMER_API);
 
 /* ---- My homes ---- */
 
-const creditLine = (credit) => (credit ? `<span class="soft small-credit">Ảnh minh họa · ${escapeHtml(credit)}</span>` : '');
+const showNote = (credit) => (credit ? '<span class="soft small-credit">Ảnh minh họa</span>' : '');
 const goneCard = `<section class="my-home"><span><b>Căn này không còn chào</b><span class="soft">Sale vẫn gọi bạn như đã hẹn.</span></span></section>`;
 const myHomeCard = (home, { time, isSent }) => {
   const [first] = picturesOf(home, 'small');
   const isComing = time && time !== OTHER_TIME && new Date(time) > new Date();
   const state = !isSent ? tone('done', 'Đã lưu') : tone('waiting', isComing ? `Chờ sale chốt ${momentText(time)}` : 'Chờ sale gọi');
-  return `<a class="my-home" href="#home=${home.id}"><img src="${first.address}" alt=""><span><b>${priceText(home)}</b><span class="soft">${nameOf(home)}</span>${state}${creditLine(first.credit)}</span></a>`;
+  return `<a class="my-home" href="#home=${home.id}"><img src="${first.address}" alt=""><span><b>${priceText(home)}</b><span class="soft">${nameOf(home)}</span>${state}${showNote(first.credit)}</span></a>`;
 };
 /** people: made-up customers to look as, only while the book holds nobody real. { id, text, name, price, picture, credit } */
 const tryPeople = (people) =>
@@ -278,7 +278,7 @@ const tryPeople = (people) =>
     ? `<h2 class="group-title">Xem thử khi đã là khách</h2><p class="soft">Người và nhà đều giả định.</p>${people
         .map(
           ({ id, text, name, price, picture, credit }) =>
-            `<button type="button" class="my-home" data-person="${id}"><img src="${escapeHtml(picture)}" alt=""><span>${tone('done', escapeHtml(text))}<b>${escapeHtml(price)}</b><span class="soft">${escapeHtml(name)}</span>${creditLine(credit)}</span></button>`,
+            `<button type="button" class="my-home" data-person="${id}"><img src="${escapeHtml(picture)}" alt=""><span>${tone('done', escapeHtml(text))}<b>${escapeHtml(price)}</b><span class="soft">${escapeHtml(name)}</span>${showNote(credit)}</span></button>`,
         )
         .join('')}<p class="problem" id="try-problem" role="alert" hidden>Chưa mở được. Bấm lại giúp mình.</p>`
     : '';

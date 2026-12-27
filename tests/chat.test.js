@@ -63,3 +63,9 @@ test('only messages stand in the talk of the agent, never notes of a call', () =
     ['Dạ em đây', true],
   ]);
 });
+
+test('a question by message hides nothing the customer said in a call', () => {
+  const worry = { ...call, said: 'Chưa đủ tiền', mood: 1 };
+  expect(book.blockerOf(customer(worry, asked('ok')))).toEqual(book.blockerOf(customer(worry)));
+  expect(book.blockerOf(customer(asked('Giấy tờ đủ chưa?')))?.kind).not.toBe('stuck');
+});

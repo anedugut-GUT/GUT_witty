@@ -3,7 +3,7 @@
 const AGENT_CHANNEL = 'Nhắn trong app';
 const FROM_CUSTOMER = 'Khách tự bấm: nhắn cho sale';
 
-const isFromCustomer = (entry) => entry.note === FROM_CUSTOMER;
+export const isFromCustomer = (entry) => entry.note === FROM_CUSTOMER;
 const isFromAgent = (entry) => entry.channel === AGENT_CHANNEL && Boolean(entry.sale);
 
 /** The lines of the talk, oldest first: { date, text, isFromAgent }. */

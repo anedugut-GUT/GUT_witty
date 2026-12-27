@@ -24,7 +24,7 @@ export function chatPage(state, view) {
   const composer = requests?.stopContact
     ? '<p>Bạn đang nhờ công ty đừng gọi và nhắn. Mở liên hệ lại ở mục "Đừng gọi cho tôi" thì sale mới trả lời được.</p>'
     : `<label class="unseen" for="message">Tin nhắn</label><input id="message" maxlength="${MESSAGE_LENGTH}" autocomplete="off" enterkeyhint="send" placeholder="Nhắn ${agent || 'sale'}" value="${escapeHtml(state.message)}"><button type="button" class="main-button" id="send-message" data-send-message>Gửi</button>`;
-  return `<div class="chat"><header class="chat-top"><button type="button" class="round" id="close-chat" data-chat="close" aria-label="Quay lại căn nhà">${icon('back', 22)}</button><div><h1>${agent || 'Sale của bạn'}</h1><p>${home ? home.name : 'Lo cho bạn từ đầu tới cuối'}</p></div></header>
+  return `<div class="chat"><div class="chat-top"><button type="button" class="round" id="close-chat" data-chat="close" aria-label="Quay lại căn nhà">${icon('back', 22)}</button><div><h1>${agent || 'Sale của bạn'}</h1><p>${home ? home.name : 'Lo cho bạn từ đầu tới cuối'}</p></div></div>
   <div id="messages" role="log" aria-label="Tin nhắn" tabindex="0">${messageList(view)}</div><div class="composer">${composer}</div></div>`;
 }
 

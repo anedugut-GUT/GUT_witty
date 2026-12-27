@@ -1,7 +1,7 @@
 import { TODAY } from './clock.js';
 import { commissionSplit } from './commission.js';
 import { findHome } from './homes.js';
-import { findUnanswered } from './messages.js';
+import { findUnanswered, isFromCustomer } from './messages.js';
 import { PHONE_VIEWS, BUSINESS_LINES, CUSTOMERS, STAFF_BY_NAME } from './records.js';
 import { SIGNAL_STAGE } from './steps.js';
 
@@ -62,8 +62,9 @@ function warmth(c) {
       : ['Mới quen', 'cold'];
 }
 
+/* A message in the talk is a question to answer, not a sign of what holds the customer back. */
 function lastSaid(c) {
-  for (var i = c.hist.length - 1; i >= 0; i--) if (c.hist[i].said) return c.hist[i];
+  for (var i = c.hist.length - 1; i >= 0; i--) if (c.hist[i].said && !isFromCustomer(c.hist[i])) return c.hist[i];
   return null;
 }
 
