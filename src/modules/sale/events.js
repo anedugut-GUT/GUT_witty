@@ -17,6 +17,9 @@ import {
 import { redrawCustomerCards } from './screens/customers.js';
 import { tour, placeTour } from './tour.js';
 import { addToFeed, keepText, render, toast } from './view.js';
+import { pressLink } from './links.js';
+import { pressReminder } from './reminders.js';
+import { pressVisit } from './visits.js';
 import { inbox } from '../../shared/frame.js';
 import { homeGrid } from '../../shared/widgets/home-grid.js';
 import { shrinkPhoto } from '../../shared/widgets/shrink-photo.js';
@@ -30,13 +33,14 @@ document.addEventListener('keydown', function (e) {
     placeTour();
     return;
   }
-  if (state.log || state.hand || state.help || state.chat || state.add) {
+  if (state.log || state.hand || state.help || state.chat || state.add || state.visitForm) {
     keepText();
     state.chat = false;
     state.add = null;
     state.log = null;
     state.hand = false;
     state.help = false;
+    state.visitForm = null;
     render();
   }
 });
@@ -86,12 +90,24 @@ async function addPhotos(place, files) {
 
 document.getElementById('phone').addEventListener('click', function (e) {
   var t = e.target.closest(
-    '[data-open],[data-tab],[data-filter],[data-act],[data-pick],[data-channel],[data-mood],[data-signal],[data-to],[data-ease],[data-quick-reply],[data-home],[data-sale-home-line],[data-call],[data-log-home],[data-choice],[data-consent]',
+    '[data-open],[data-tab],[data-filter],[data-act],[data-pick],[data-channel],[data-mood],[data-signal],[data-to],[data-ease],[data-quick-reply],[data-home],[data-sale-home-line],[data-call],[data-log-home],[data-choice],[data-consent],[data-visit],[data-link],[data-remind]',
   );
   if (!t) return;
   var d = t.dataset;
   keepText();
   if (d.act === 'closebg' && e.target !== t) return;
+  if (d.remind) {
+    pressReminder(d.remind);
+    return;
+  }
+  if (d.link) {
+    pressLink(d.link);
+    return;
+  }
+  if (d.visit) {
+    pressVisit(d);
+    return;
+  }
   if (d.open) {
     var owner = CUSTOMERS.filter(function (x) {
       return x.id === d.open;
@@ -126,7 +142,9 @@ document.getElementById('phone').addEventListener('click', function (e) {
     state.filter = d.filter;
     state.showAll = false;
   } else if (d.pick)
-    ((state.log.id = d.pick), (state.log.signals = []), (state.log.homeId = (book.findCustomer(d.pick) || {}).homeId || ''));
+    ((state.log.id = d.pick),
+      (state.log.signals = []),
+      (state.log.homeId = state.log.homeSeen = (book.findCustomer(d.pick) || {}).homeId || ''));
   else if (d.channel) state.log.channel = d.channel;
   else if (d.mood) state.log.mood = +d.mood;
   else if (d.signal) {
@@ -300,7 +318,7 @@ document.getElementById('phone').addEventListener('click', function (e) {
           toast('Bạn chưa có khách nào. Bấm "Thêm khách mới" trước nhé.');
           return;
         }
-        state.log.homeId = (book.findCustomer(state.log.id) || {}).homeId || '';
+        state.log.homeId = state.log.homeSeen = (book.findCustomer(state.log.id) || {}).homeId || '';
         break;
       case 'chat':
         state.chat = true;
@@ -351,6 +369,7 @@ document.getElementById('phone').addEventListener('click', function (e) {
         state.hand = false;
         state.help = false;
         state.welcome = false;
+        state.visitForm = null;
         break;
       case 'askOwner':
         var askedHome = book.findHome(state.log.homeId),
@@ -576,6 +595,15 @@ document.getElementById('phone').addEventListener('click', function (e) {
           toast('Ghi khách nói gì, hoặc bấm một điều mới');
           return;
         }
+        // The customer moved to another home on their own screen while this sheet was open. The agent did not touch the home, so theirs stands.
+        if (draft.homeId === draft.homeSeen && draft.homeSeen !== (customer.homeId || '')) {
+          draft.homeId = draft.homeSeen = customer.homeId || '';
+          if (draft.offer || draft.signals.length) {
+            render();
+            toast(customer.name + ' vừa đổi sang ' + book.findHome(draft.homeId).name + '. Xem lại rồi lưu.');
+            return;
+          }
+        }
         var isClosing = draft.signals.indexOf('deposit') >= 0 || draft.signals.indexOf('signed') >= 0;
         if (isClosing) {
           var checks = book.depositChecks(customer, draft.homeId, draft.offer),
@@ -633,7 +661,7 @@ document.getElementById('phone').addEventListener('click', function (e) {
             customer.hist[customer.hist.length - 1].signals.push('loan');
         }
         if (draft.homeId) {
-          customer.homeId = draft.homeId;
+          book.visits.moveToHome(customer, draft.homeId);
           var chosenHome = book.findHome(draft.homeId);
           if (draft.signals.indexOf('appointment') >= 0 || draft.signals.indexOf('viewed') >= 0) {
             if (chosenHome.step >= 2)

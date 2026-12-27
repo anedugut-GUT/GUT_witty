@@ -249,6 +249,12 @@ h1 {
   color: #1b2a4e;
 }
 
+#start-link {
+  align-self: center;
+  padding: 10px 14px;
+  color: #1f5fa8;
+  font-weight: 700;
+}
 #links {
   display: flex;
   justify-content: center;

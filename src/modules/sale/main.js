@@ -9,7 +9,18 @@ import { render } from './view.js';
 
 // veLai and refresh are called by index.html.
 window.redraw = function () {
-  if (state.log || state.add || state.homeForm || state.chat || state.hand || state.help || state.welcome || tour.step >= 0) return;
+  if (
+    state.log ||
+    state.add ||
+    state.homeForm ||
+    state.chat ||
+    state.hand ||
+    state.help ||
+    state.welcome ||
+    state.visitForm ||
+    tour.step >= 0
+  )
+    return;
   if (state.current && !book.findCustomer(state.current)) state.current = null;
   if (state.homeId && !book.findHome(state.homeId).id) state.homeId = null;
   var q = document.activeElement;
@@ -29,6 +40,7 @@ window.refresh = function () {
   state.tab = 'customers';
   state.log = state.add = null;
   state.hand = state.help = state.chat = false;
+  state.visitForm = null;
   screenEl.scrollTop = 0;
   render();
 };
