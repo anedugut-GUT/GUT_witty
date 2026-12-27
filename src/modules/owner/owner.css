@@ -126,28 +126,6 @@
   padding: 14px;
   border: 1px solid var(--line);
 }
-.period-tabs {
-  display: flex;
-  gap: 6px;
-  background: rgba(255, 255, 255, 0.1);
-  border-radius: 14px;
-  padding: 4px;
-  margin-top: 8px;
-}
-.period-tabs button {
-  flex: 1;
-  min-height: 44px;
-  border: 0;
-  border-radius: 11px;
-  background: none;
-  color: #c9d0de;
-  font-weight: 700;
-  font-size: 14px;
-}
-.period-tabs button.on {
-  background: var(--card);
-  color: var(--ink);
-}
 .g2 {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

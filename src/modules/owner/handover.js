@@ -3,24 +3,18 @@ import { ui } from './state.js';
 import { toast } from './view.js';
 import { inbox } from '../../shared/frame.js';
 
-/* The stronger agents. When there are none, everyone who still works here, so nobody is ever left without a choice. */
-const strongAgents = (c) => {
-  const others = book
-      .activeStaff()
-      .map((p) => p.name)
-      .filter((n) => n !== (c && c.carer)),
-    strong = others.filter((n) => ['high', 'good'].includes(book.levelOf(n).kind));
-  return strong.length ? strong : others;
-};
+const countHeld = (name) => book.customersOf(name).filter(book.isActive).length;
 
-const suitableAgents = (c) =>
-  strongAgents(c)
-    .sort(
-      (a, b) =>
-        (c ? (book.STAFF_BY_NAME[b].line === c.line) - (book.STAFF_BY_NAME[a].line === c.line) : 0) ||
-        book.potentialScore(b) - book.potentialScore(a),
-    )
-    .slice(0, 6);
+/* Agents of the customer's own line. Those who need help come last, then whoever holds the fewest customers comes first.
+   When the line has nobody, everyone who still works here, so nobody is ever left without a choice. */
+const suitableAgents = (c) => {
+  const others = book.activeStaff().filter((person) => person.name !== c.carer),
+    sameLine = others.filter((person) => person.line === c.line),
+    needsHelp = (name) => book.levelOf(name).kind === 'help';
+  return (sameLine.length ? sameLine : others)
+    .map((person) => person.name)
+    .sort((a, b) => needsHelp(a) - needsHelp(b) || countHeld(a) - countHeld(b) || book.potentialScore(b) - book.potentialScore(a));
+};
 
 const remember = (c) => {
   const x = book.findHome(c.homeId);
@@ -86,18 +80,11 @@ function handleHandover(b) {
     return 1;
   }
   if ('assignAll' in d) {
-    const counts = {},
-      list = book.CUSTOMERS.filter(book.needsNewAgent);
+    const list = book.CUSTOMERS.filter(book.needsNewAgent);
+    // Counted again for every customer, so each hand-over makes that agent less likely to get the next one.
     assignCustomers(
       list,
-      d.assignAll
-        ? () => d.assignAll
-        : (c) => {
-            const r = suitableAgents(c),
-              n = r.slice().sort((a, b) => (counts[a] || 0) - (counts[b] || 0))[0];
-            counts[n] = (counts[n] || 0) + 1;
-            return n;
-          },
+      d.assignAll ? () => d.assignAll : (c) => suitableAgents(c)[0],
       'giao hết ' + list.length + ' khách' + (d.assignAll ? ' cho ' + d.assignAll : ', chia đều'),
     );
     return 1;
@@ -160,8 +147,12 @@ const undoBar = () =>
     : '';
 
 const agentChoices = (c) =>
-  `<div class="chips" style="margin-top:8px">${suitableAgents(c)
-    .map((n) => `<button data-assign="${c.id}|${n}">${n} · ${book.lineOf(book.STAFF_BY_NAME[n].line).name}</button>`)
+  `<div class="agent-choices"><div class="lb">Chọn người nhận</div>${suitableAgents(c)
+    .map((name) => {
+      const person = book.STAFF_BY_NAME[name],
+        level = book.levelOf(name);
+      return `<button data-assign="${c.id}|${escapeHtml(name)}"><span><b>${escapeHtml(name)}</b>${person.line === c.line ? '' : `<br><span class="lb">${book.lineOf(person.line).name}</span>`}</span><span class="held"><b>${countHeld(name)}</b> khách</span><span class="pill ${level.tone}">${level.text}</span></button>`;
+    })
     .join('')}</div>`;
 
 const approvalButtons = (x) => {

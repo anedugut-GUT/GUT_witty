@@ -12,15 +12,14 @@ const paperCheckScreen = () => {
 
 const handoverScreen = () => {
   const list = book.CUSTOMERS.filter(book.needsNewAgent),
-    homes = homesWithoutAgent();
+    homes = homesWithoutAgent(),
+    // One person can take everyone only when all of them are in the same line.
+    oneLineAgents = list.length && list.every((c) => c.line === list[0].line) ? suitableAgents(list[0]).slice(0, 4) : [];
   return (
     topBar('Giao khách và căn nhà') +
     `<div class="body">${undoBar()}${
       list.length
-        ? `<div class="cd"><b style="font-size:18px">Giao hết ${list.length} khách một lần</b><div class="chips" style="margin-top:8px"><button data-assign-all="" class="on">Chia đều</button>${suitableAgents()
-            .slice(0, 4)
-            .map((n) => `<button data-assign-all="${n}">Hết cho ${n}</button>`)
-            .join('')}</div></div><div class="sec">Hoặc giao từng khách</div>`
+        ? `<div class="cd"><b style="font-size:18px">Giao hết ${list.length} khách một lần</b><div class="chips" style="margin-top:8px"><button data-assign-all="" class="on">Chia đều, đúng mảng</button>${oneLineAgents.map((n) => `<button data-assign-all="${n}">Hết cho ${n}</button>`).join('')}</div></div><div class="sec">Hoặc giao từng khách</div>`
         : '<div class="done-note">Khách nào cũng có người chăm.</div>'
     }
  ${list.map((c) => `<div class="cd"><div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:17px">${escapeHtml(c.name)}</b><span class="pill sos">${c.carer} đã nghỉ</span></div><span class="lb">${book.stageName(c, book.stageOf(c))} · ${book.lineOf(c.line).name}${c.price ? ' · ' + book.formatPrice(c) : ''}</span>${ui.pickedCustomer === c.id ? agentChoices(c) : `<button class="go ghost" style="margin-top:8px;text-align:center" data-pick-agent="${c.id}">Chọn người nhận</button>`}</div>`).join('')}

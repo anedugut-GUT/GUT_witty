@@ -1,10 +1,34 @@
 import { SALE_STAGES, book, THIS_MONTH, escapeHtml, formatDay, chevron, formatNumber } from './format.js';
+import { compareRisk, isReminded } from './company-state.js';
 import { doneTasks } from './state.js';
 
-const taskButton = (id, label, done, feed, lead) =>
+const taskButton = (id, label, done, feed, lead, extra = '') =>
   doneTasks[id]
     ? `<div class="done-note"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>${done}</div>`
-    : `<button class="go" data-task="${escapeHtml(id)}" data-done="${escapeHtml(done)}" data-feed="${escapeHtml(feed)}" data-lead="${escapeHtml(lead || '')}">${label}</button>`;
+    : `<button class="go" ${extra} data-task="${escapeHtml(id)}" data-done="${escapeHtml(done)}" data-feed="${escapeHtml(feed)}" data-lead="${escapeHtml(lead || '')}">${label}</button>`;
+
+const remindButton = (c, label) =>
+  taskButton(
+    c.id,
+    escapeHtml(label),
+    'Đã nhắc ' + escapeHtml(c.carer),
+    'Chủ công ty nhắc ' + c.carer + ': ' + c.name,
+    '',
+    `data-remind="${escapeHtml(c.carer)}"`,
+  );
+
+/* Without a line it reminds about every late customer. */
+const remindAllButton = (lineId, count) =>
+  count
+    ? taskButton(
+        'remindAll',
+        `Nhắc sale gọi ${count} khách`,
+        'Đã nhắc sale',
+        `Chủ công ty nhắc sale gọi ${count} khách trễ hẹn`,
+        '',
+        `data-remind-all="${lineId || 'all'}"`,
+      )
+    : '<div class="done-note">Đã nhắc sale</div>';
 
 const signedThisMonth = (n) => book.signedSince(THIS_MONTH, book.customersOf(n)).length;
 
@@ -35,13 +59,10 @@ const customerStatus = (c) =>
 
 const customerRow = (c) => {
   const z = customerStatus(c);
-  return `<button class="customer-row" data-go="customer:${c.id}"><span style="min-width:0"><b>${escapeHtml(c.name)}</b><br><span class="lb">${book.stageName(c, book.stageOf(c))} · ${c.carer} chăm</span></span><span style="display:flex;align-items:center;gap:6px;flex:none"><span class="pill ${z[0]}">${z[1]}</span>${chevron}</span></button>`;
+  return `<button class="customer-row" data-go="customer:${c.id}"><span style="min-width:0"><b>${escapeHtml(c.name)}</b><br><span class="lb">${book.stageName(c, book.stageOf(c))} · ${c.carer} chăm${isReminded(c) && book.isOverdue(c) ? ' · đã nhắc' : ''}</span></span><span style="display:flex;align-items:center;gap:6px;flex:none"><span class="pill ${z[0]}">${z[1]}</span>${chevron}</span></button>`;
 };
 
-const needsAttention = (list) =>
-  list
-    .filter((c) => book.isOverdue(c) || book.needsNewAgent(c))
-    .sort((a, b) => book.stageOf(b) - book.stageOf(a) || book.quietDays(b) - book.quietDays(a));
+const needsAttention = (list) => list.filter((c) => book.isOverdue(c) || book.needsNewAgent(c)).sort(compareRisk);
 
 const staffOfLine = (id) =>
   book
@@ -112,6 +133,8 @@ export {
   lineCard,
   feedCard,
   needsAttention,
+  remindAllButton,
+  remindButton,
   homestayQuestion,
   customerRow,
   customerStatus,
