@@ -41,7 +41,7 @@ Muốn thử cả phần lưu: chạy backend trên máy, rồi `VITE_API_URL=ht
 
 | Muốn sửa | Mở |
 |---|---|
-| Màn đầu, chọn vai | `team.html`, `src/modules/shell/` |
+| Màn đầu, chọn vai | `index.html`, `src/modules/shell/` |
 | Màn của chủ công ty | `src/modules/owner/screens/` |
 | Màn của sale | `src/modules/sale/screens/` |
 | Trang "Nhà mình mua được tầm nào" (`/afford`), cách tính | `src/modules/afford/` |

@@ -5,6 +5,9 @@ import { book, CURRENT_AGENT, TODAY, nextTask, stageOf, warmth, lastContact, day
 
 const todayText = () => book.visits.dayText(TODAY);
 
+/** True when the agent may call or message this customer: their own, and the customer has not asked to be left alone or to be deleted. */
+export const isCallable = (customer) => customer.carer === CURRENT_AGENT && !book.wantsNoContact(customer) && !book.askedToDelete(customer);
+
 /** True when the agent talked with this customer today. A line written by the system does not count. */
 export const isCaredToday = (customer) =>
   customer.hist.some(

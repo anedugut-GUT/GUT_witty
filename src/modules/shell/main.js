@@ -14,8 +14,8 @@ const login = el('login');
 let ownerSeen = false;
 
 function show(id) {
-  // The customer pages use the whole width of a computer. The agent and the owner stay a phone.
-  document.querySelector('.phone').classList.toggle('wide', ['login', 'f-customer'].includes(id));
+  // All three roles are shown in the same phone. Only the choice of roles uses the width of a computer.
+  document.querySelector('.phone').classList.toggle('wide', id === 'login');
   el('customer-bar').hidden = id !== 'f-customer' || !el('customer-bar').textContent.trim();
   if (id !== 'f-sale') el('f-sale').contentWindow?.dropListening?.();
   for (const x of ['login', 'f-owner', 'f-sale', 'f-customer']) el(x).style.display = x !== id ? 'none' : x === 'login' ? 'flex' : 'block';
@@ -122,7 +122,7 @@ el('skyline').innerHTML =
 fitPhone();
 show('login');
 
-// team.html starts with the role buttons locked (class "locked"). They open when both screens and the book are ready.
+// index.html starts with the role buttons locked (class "locked"). They open when both screens and the book are ready.
 await Promise.all([openFrame('owner'), openFrame('sale')]);
 // With a saved book, sync opens them once it has arrived. Never before, or people would see sample data.
 if (BOOK_URL) (await import('./sync.js')).startSync({ welcome, askToSignIn });
