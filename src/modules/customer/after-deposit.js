@@ -113,7 +113,7 @@ const repairLine = ({ place, state, day, doneOn, text }) => {
 const openRepairs = (repairs) => repairs.filter(({ state }) => state !== 'done').length;
 const repairsDetail = (repairs) => (openRepairs(repairs) ? `${openRepairs(repairs)} chỗ đang chờ sửa` : 'Thấm, điện, nước, khóa');
 
-const repairForm = ({ repair }) =>
+const repairForm = ({ repair }, view) =>
   `<p class="picker-title">Chỗ nào hỏng?</p>${chips(
     Object.entries(PLACES).map(([place, text]) => ({
       id: `place-${place}`,
@@ -122,7 +122,7 @@ const repairForm = ({ repair }) =>
       data: attributes({ 'repair-place': place }),
     })),
   )}<label for="repair-text">Kể ngắn gọn, chỉ công ty đọc</label><textarea id="repair-text" maxlength="200" rows="3" placeholder="Ví dụ: vòi bếp chảy yếu từ hôm qua">${repair.typed ?? ''}</textarea>
-  ${second('send-repair', 'Báo công ty', { action: 'reportRepair' })}`;
+  ${isRental(view) ? '<p class="soft">Chủ nhà chỉ biết chỗ nào hỏng và đã sửa tới đâu.</p>' : ''}${second('send-repair', 'Báo công ty', { action: 'reportRepair' })}`;
 
 /* ---- The end of a lease ---- */
 
@@ -206,7 +206,7 @@ export function homeBook(state, view) {
       iconName: 'alert',
       title: 'Báo chỗ hỏng',
       detail: repairsDetail(repairs),
-      body: `${repairs.map(repairLine).join('')}${repairForm(state)}`,
+      body: `${repairs.map(repairLine).join('')}${repairForm(state, view)}`,
     },
     ...(handover?.seenOn
       ? [
