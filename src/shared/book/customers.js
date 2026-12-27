@@ -88,9 +88,14 @@ function contactCount(c) {
   }).length;
 }
 
+const OWN_PRESS = /^(Khách|Chủ nhà) tự bấm: /;
+
+/* The newest line, leaving out what the customer or the home owner pressed themselves */
+const lastLineOfCompany = (c) => c.hist.findLast((h) => !OWN_PRESS.test(h.note || '')) || {};
+
 /* True when a person of the company got in touch after the last press on the link. */
 function hasContactAfterPress(c) {
-  const lastPress = c.hist.findLastIndex((h) => /^(Khách|Chủ nhà) tự bấm: /.test(h.note || ''));
+  const lastPress = c.hist.findLastIndex((h) => OWN_PRESS.test(h.note || ''));
   return c.hist.slice(lastPress + 1).some((h) => h.channel !== 'Tự động' && h.channel !== 'Bàn giao');
 }
 
@@ -107,7 +112,7 @@ function taskAfterPress(c) {
 
 function nextTask(c) {
   if (c.callbackAt && stageOf(c) < 5) {
-    var lastEntry = c.hist[c.hist.length - 1] || {};
+    var lastEntry = lastLineOfCompany(c);
     return {
       text: 'Gọi lại lúc ' + formatCallback(c.callbackAt),
       why: lastEntry.miss ? 'Lần trước khách không nghe máy' : 'Đã hẹn với khách',
@@ -201,7 +206,7 @@ function handedOverOn(c) {
 function justReceived(c) {
   var g = handedOverOn(c),
     l = lastContact(c);
-  return !!g && isActive(c) && (!l || g > l || (+g === +l && c.hist[c.hist.length - 1].channel === 'Bàn giao'));
+  return !!g && isActive(c) && (!l || g > l || (+g === +l && lastLineOfCompany(c).channel === 'Bàn giao'));
 }
 
 function quietDays(c) {

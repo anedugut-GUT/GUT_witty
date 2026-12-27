@@ -458,8 +458,8 @@ function mergeRow(mine, saved) {
     if (cell === before[i]) return;
     const field = mine.table === 'homes' ? HOME_FIELDS[i] : '';
     if (field === 'history') {
-      const myNewLines = String(cell).split('\n').slice(String(before[i]).split('\n').length);
-      saved.cells[i] = [String(saved.cells[i]), ...myNewLines].join('\n');
+      const lines = (text) => String(text).split('\n').filter(Boolean);
+      saved.cells[i] = [...lines(saved.cells[i]), ...lines(cell).slice(lines(before[i]).length)].join('\n');
       return;
     }
     if (field === 'openTimes') {

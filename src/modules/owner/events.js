@@ -1,3 +1,4 @@
+import { loadAnswers, pressAnswer } from './answers.js';
 import { book } from './format.js';
 import { handleHandover } from './handover.js';
 import { CUSTOMER_REQUESTS } from './parts.js';
@@ -38,7 +39,7 @@ async function changeDeparture(button) {
 
 document.getElementById('shell').addEventListener('click', (e) => {
   const b = e.target.closest(
-    '[data-go],[data-tab],[data-back],[data-toast],[data-funnel],[data-login],[data-logout],[data-tour],[data-period],[data-task],[data-show-all],[data-level],[data-staff-view],[data-need-help],[data-pick-agent],[data-assign],[data-assign-all],[data-undo],[data-ok],[data-no],[data-note-to],[data-approve],[data-mortgage],[data-request],[data-home-line],[data-assign-home],[data-assign-all-homes],[data-leaving-reason],[data-leave],[data-come-back]',
+    '[data-go],[data-tab],[data-back],[data-toast],[data-funnel],[data-login],[data-logout],[data-tour],[data-period],[data-task],[data-show-all],[data-level],[data-staff-view],[data-need-help],[data-pick-agent],[data-assign],[data-assign-all],[data-undo],[data-ok],[data-no],[data-note-to],[data-approve],[data-mortgage],[data-request],[data-home-line],[data-assign-home],[data-answer],[data-assign-all-homes],[data-leaving-reason],[data-leave],[data-come-back]',
   );
   if (!b) return;
   const refresh = () => {
@@ -56,6 +57,10 @@ document.getElementById('shell').addEventListener('click', (e) => {
     homeGrid.showAll = false;
     ui.filters.showAll = false;
     refresh();
+    return;
+  }
+  if (b.dataset.answer) {
+    pressAnswer(b.dataset);
     return;
   }
   if (b.dataset.assignHome) {
@@ -89,6 +94,7 @@ document.getElementById('shell').addEventListener('click', (e) => {
     const [id, v] = b.dataset.mortgage.split('|'),
       x = book.findHome(id);
     x.mortgage = v;
+    x.mortgageCheckedOn = book.visits.dayText(book.TODAY);
     x.history.push({
       date: book.TODAY,
       who: 'Chủ công ty',
@@ -100,7 +106,13 @@ document.getElementById('shell').addEventListener('click', (e) => {
             : 'Đã xem giấy giải chấp của ngân hàng',
     });
     refresh();
-    toast(v === 'Đang thế chấp' ? 'Đã dừng căn này' : 'Đã ghi. Giờ kiểm sổ gốc rồi cho chào');
+    toast(
+      v === 'Đang thế chấp'
+        ? 'Đã dừng căn này'
+        : x.step >= 2
+          ? 'Đã ghi. Căn này nhận cọc lại được'
+          : 'Đã ghi. Giờ kiểm sổ gốc rồi cho chào',
+    );
     return;
   }
   if (b.dataset.approve) {
@@ -110,6 +122,7 @@ document.getElementById('shell').addEventListener('click', (e) => {
       return;
     }
     x.papersSeen = 'Có';
+    x.papersCheckedOn = book.visits.dayText(book.TODAY);
     book.advanceHome(
       x,
       2,
@@ -214,8 +227,10 @@ document.getElementById('shell').addEventListener('click', (e) => {
     } catch (_) {}
     return;
   }
-  if (b.dataset.go) openScreen(b.dataset.go);
-  else if (b.dataset.tab) switchTab(b.dataset.tab);
+  if (b.dataset.go) {
+    openScreen(b.dataset.go);
+    if (b.dataset.go === 'answers') loadAnswers();
+  } else if (b.dataset.tab) switchTab(b.dataset.tab);
   else if ('back' in b.dataset) goBack();
   else if (b.dataset.toast) toast(b.dataset.toast);
   else if (b.dataset.funnel !== undefined) {

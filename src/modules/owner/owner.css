@@ -849,3 +849,91 @@
   font-weight: 700;
   color: #1b2a4e;
 }
+
+/* What customers see and press on their own links */
+.own-list,
+.own-list p,
+.own-list label {
+  font-size: 16px;
+  line-height: 1.45;
+}
+.own-list p {
+  margin: 6px 0;
+}
+.own-list label {
+  display: block;
+  font-weight: 700;
+  margin-top: 12px;
+}
+.own-list .pill,
+.own-list .chips button {
+  font-size: 16px;
+}
+.own-list .go {
+  margin-top: 10px;
+}
+.own-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 56px;
+  padding: 10px 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: none;
+  text-align: left;
+}
+.own-row:first-child {
+  border-top: 0;
+}
+.own-row b {
+  display: block;
+}
+.own-side {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+.own-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+}
+.own-line:first-of-type {
+  margin-top: 8px;
+}
+.own-line b {
+  text-align: right;
+}
+.own-answer {
+  white-space: pre-line;
+}
+.own-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.own-foot .go {
+  width: auto;
+  min-height: 44px;
+  margin: 0;
+}
+.own-field {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 6px;
+  padding: 10px 12px;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+}

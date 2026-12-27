@@ -1,4 +1,5 @@
 import { book, chevron } from '../format.js';
+import { customerScreensRow } from './customer-screens.js';
 import { decisionsCard } from '../handover.js';
 import { linesByStaff, lineCard, feedCard } from '../parts.js';
 import { ui } from '../state.js';
@@ -38,6 +39,7 @@ const overviewScreen = () => {
  <div class="sec">Hôm nay nên làm</div>
  ${weakest ? `<button class="go" data-go="coaching:${weakest}">Giúp ${weakest} gọi lại khách</button>` : ''}
  <button class="row rs" id="commission-rules" data-go="commissionRules"><span><b>Luật hoa hồng</b><br><span class="lb">${book.BUSINESS_LINES.map((d) => d.name + ' ' + book.commissionText(d.id)).join(' · ')}</span></span>${chevron}</button>
+ ${customerScreensRow()}
  ${feedCard()}
  <div class="note"><b>Dữ liệu mẫu giả định: 50 khách.</b><br>Số chủ công ty cho biết: khoảng 10 sale, 240 khách và 3 căn chốt mỗi tháng.</div></div>`;
 };

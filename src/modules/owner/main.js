@@ -15,7 +15,7 @@ Object.assign(window, { switchTab, startTour });
 window.redraw = () => {
   ui.lastHandover = null;
   const q = document.activeElement;
-  if (ui.view.current === 'login' || tourBlocker.style.display === 'block' || (q && /^(INPUT|SELECT)$/.test(q.tagName))) return;
+  if (ui.view.current === 'login' || tourBlocker.style.display === 'block' || (q && /^(INPUT|SELECT|TEXTAREA)$/.test(q.tagName))) return;
   const y = scrollY;
   if (/^(customer|changeAgent):/.test(ui.view.current) && !book.findCustomer(ui.view.current.split(':')[1])) ui.view.current = 'overview';
   render(ui.view.current);

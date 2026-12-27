@@ -49,6 +49,14 @@ export const recentPresses = (customers) =>
     .filter(({ entry }) => entry && (TODAY - entry.date) / 864e5 < RECENT_DAYS)
     .sort((a, b) => b.entry.date - a.entry.date);
 
+/** The newest press of the home owner on each home in the last days, newest first. */
+export const recentHomePresses = (homes) =>
+  homes
+    .map((home) => ({ home, entry: home.history.findLast((line) => ownPress({ note: line.text })) }))
+    .filter(({ entry }) => entry && (TODAY - entry.date) / 864e5 < RECENT_DAYS)
+    .map(({ home, entry }) => ({ home, entry: { date: entry.date, note: entry.text } }))
+    .sort((a, b) => b.entry.date - a.entry.date);
+
 export const openTimesOf = (home) => String(home.openTimes ?? '').split(', ').filter(Boolean).sort(); // prettier-ignore
 export const comingTimesOf = (home) => openTimesOf(home).filter((moment) => moment > nowText());
 
@@ -140,6 +148,7 @@ export const visits = {
   openTimesOf,
   ownPress,
   pressedBy,
+  recentHomePresses,
   recentPresses,
   setViewing,
   visitKey,

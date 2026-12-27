@@ -6,6 +6,7 @@ const ui = {
   pickedCustomer: '',
   leavingReason: 'Chuyển việc',
   lastHandover: null,
+  answers: { items: null, error: '', isBusy: false, draft: null, code: '' },
   toastTimer: undefined,
   tourStep: -1,
   tourTarget: null,
