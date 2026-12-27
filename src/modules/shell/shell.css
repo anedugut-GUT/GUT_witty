@@ -249,7 +249,10 @@ h1 {
   color: #1b2a4e;
 }
 
-#start-link {
+#start-link,
+#afford-link {
+  min-height: 44px;
+  text-align: center;
   align-self: center;
   padding: 10px 14px;
   color: #1f5fa8;

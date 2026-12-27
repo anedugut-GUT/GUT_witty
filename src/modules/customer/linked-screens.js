@@ -4,6 +4,7 @@
 import { dealProgress, homeBook, homestayNews, keepDays, nextWishes, ownerAfterDeal, viewingChecks } from './after-deposit.js';
 import { cardPart, comparison, plainText, sunItem } from './extras.js';
 import { cardTitle } from '../../shared/widgets/home-card.js';
+import { readHomeCode } from '../../shared/home-code.js';
 import { linkPhoto } from './link-photos.js';
 import { askTwice, attributes, isRental, isRenter, main, quiet, raised, second, sureBox } from './linked-parts.js';
 import { amount, answer, bill, chips, expandableList, facts, journey, loanCalculator, photo, status, visitTime } from './parts.js';
@@ -68,6 +69,7 @@ export function describeCard(view) {
   const { home, papers, viewing } = view;
   const done = papers.filter((paper) => paper.state === 'done').length;
   return {
+    code: readHomeCode(home.id),
     price: priceText(view, home.price),
     title: cardTitle(isRenter(view) ? 'CT' : 'MB', plainText(home.district ?? '')),
     photoNote: home.photos?.length ? '' : 'Ảnh minh họa, chưa phải nhà thật',

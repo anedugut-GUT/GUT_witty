@@ -57,6 +57,7 @@ const BUYER_HOMES = {
 /** The picture for the family, for the two samples who choose a home. */
 export const SAMPLE_CARDS = {
   buyer: {
+    code: '',
     price: formatMoney(HOME_PRICE),
     title: BUYER_HOMES.mine.name,
     photoNote: 'Ảnh minh họa, chưa phải nhà thật',
@@ -71,6 +72,7 @@ export const SAMPLE_CARDS = {
     footer: 'Bản mẫu, số liệu là giả định.',
   },
   renter: {
+    code: '',
     price: '7 triệu một tháng',
     title: 'Căn hộ gần biển, có sẵn nội thất',
     photoNote: 'Ảnh minh họa, chưa phải nhà thật',

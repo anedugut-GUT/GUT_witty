@@ -350,7 +350,7 @@ test('the card for the family never holds a name, an agent, the link or what som
   const view = { ...cases['buyer after the visit, opinion "wantsHome"'], person: 'Lan Nguyen', agent: 'Minh Tran' };
   const text = JSON.stringify(describeCard(view));
   for (const secret of ['Lan', 'Minh', 'http', 'link=']) expect(text).not.toContain(secret);
-  expect(Object.keys(describeCard(view)).sort()).toEqual(['facts', 'footer', 'papers', 'photoNote', 'price', 'title', 'visit']);
+  expect(Object.keys(describeCard(view)).sort()).toEqual(['code', 'facts', 'footer', 'papers', 'photoNote', 'price', 'title', 'visit']);
 });
 
 test('a quote in the name or district of a home cannot break out of the picture of the card', () => {
