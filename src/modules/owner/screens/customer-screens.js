@@ -77,7 +77,7 @@ export function papersCard(home) {
   const isMortgaged = home.line === 'MB' && home.mortgage === 'Đang thế chấp';
   return `<div class="cd own-list"><b>Giấy tờ khách đang thấy</b>${papers
     .map(([name, state, day]) => {
-      const date = /^(\d+)-(\d+)-(\d+)$/.exec(day ?? '');
+      const date = !/^(Chưa|Đang chờ)/.test(state) && /^(\d+)-(\d+)-(\d+)$/.exec(day ?? ''); // nothing was checked yet
       return `<div class="own-line"><span>${name}</span><b>${state ? escapeHtml(state) : 'Chưa có thông tin này'}${state && date ? ` · ${date[3]}/${date[2]}` : ''}</b></div>`;
     })
     .join('')}
