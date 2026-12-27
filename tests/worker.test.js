@@ -52,6 +52,6 @@ test('nothing else can be reached', async () => {
 
 test('after signing in the first page opens, and other addresses are plain files', async () => {
   const signedIn = await call('/staff/sign-in');
-  expect([signedIn.status, signedIn.headers.get('location')]).toEqual([302, '/']);
+  expect([signedIn.status, signedIn.headers.get('location')]).toEqual([302, '/team']);
   expect(await (await call('/staffing')).text()).toBe('file /staffing');
 });

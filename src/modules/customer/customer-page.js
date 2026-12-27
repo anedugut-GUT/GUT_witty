@@ -315,6 +315,6 @@ export function customerPage(state, view) {
         : [{ id: 'price-offer', iconName: 'edit', title: 'Trả giá', value, kind, body: offerBody(state, view) }]),
       ...comparePart(state, view),
       ...peopleParts(view),
-    ])}${isOver ? '' : SHARE_ROW}${myDataParts(state, view)}${photoCredits(home)}<p class="soft updated">Cập nhật <span id="read-at">${formatTime(view.now)}</span>. Link của riêng bạn, đừng gửi cho ai.</p>`,
+    ])}${isOver || home.isTaken ? '' : SHARE_ROW}${myDataParts(state, view)}${photoCredits(home)}<p class="soft updated">Cập nhật <span id="read-at">${formatTime(view.now)}</span>. Link của riêng bạn, đừng gửi cho ai.</p>`,
   });
 }

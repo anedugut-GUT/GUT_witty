@@ -6,7 +6,11 @@ const MOST = 20;
 export function readMyHomes() {
   try {
     const saved = JSON.parse(localStorage.getItem(NAME));
-    return Array.isArray(saved) ? saved.filter((home) => typeof home?.id === 'string') : [];
+    if (!Array.isArray(saved)) return [];
+    const isTime = (time) => typeof time === 'string' && /^(\d{4}-\d\d-\d\dT\d\d:\d\d|other)$/.test(time);
+    return saved
+      .filter((home) => typeof home?.id === 'string')
+      .map(({ id, time, isSent }) => ({ id, time: isTime(time) ? time : '', isSent: isSent === true }));
   } catch {
     return [];
   }

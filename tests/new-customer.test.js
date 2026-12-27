@@ -195,3 +195,18 @@ test('the homes of somebody new say how far each one is, and lend people to look
   expect(lent).toContain('data-person="paid"');
   expect(lent).not.toMatch(/<b><\/span>|" onerror="/);
 });
+
+test('a home somebody asked about stays on their list after it left the offer, and a passed time is not promised', () => {
+  const [first] = SAMPLE_HOMES;
+  const screen = drawMine({
+    homes: SAMPLE_HOMES,
+    mine: [
+      { id: 'MB-99', time: '', isSent: true },
+      { id: first.id, time: '2020-01-01T09:00', isSent: true },
+    ],
+    people: [],
+  });
+  expect(screen).toContain('Căn này không còn chào');
+  expect(screen).toContain('Chờ sale gọi');
+  expect(screen).not.toContain('Chờ sale chốt');
+});

@@ -92,7 +92,9 @@ window.listTryPeople = () => (isTrial() ? listPeople(sharedBook).map((person) =>
 window.openPerson = async (id) => {
   const person = isTrial() && listPeople(sharedBook).find((other) => other.id === id);
   const address = person && (await openAs(person));
-  if (address) openCustomer(address, person.text);
+  // Somebody who went back to the choice of roles while waiting stays there.
+  if (address && el('f-customer').style.display !== 'none') openCustomer(address, person.text);
+  return Boolean(address);
 };
 el('customer-bar')
   .querySelector('button')
@@ -120,7 +122,7 @@ el('skyline').innerHTML =
 fitPhone();
 show('login');
 
-// index.html starts with the role buttons locked (class "locked"). They open when both screens and the book are ready.
+// team.html starts with the role buttons locked (class "locked"). They open when both screens and the book are ready.
 await Promise.all([openFrame('owner'), openFrame('sale')]);
 // With a saved book, sync opens them once it has arrived. Never before, or people would see sample data.
 if (BOOK_URL) (await import('./sync.js')).startSync({ welcome, askToSignIn });

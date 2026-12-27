@@ -645,6 +645,12 @@ section h3 {
   height: 84px;
   border-radius: 14px;
 }
+.my-home[aria-busy] {
+  opacity: 0.5;
+}
+.small-credit {
+  font-size: 13px;
+}
 .my-home > span {
   display: grid;
   gap: 2px;

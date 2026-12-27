@@ -51,7 +51,23 @@ let leftAt = 0; // how far down the page was when the address changed
 addEventListener('scroll', () => (leftAt = scrollY), { passive: true });
 
 /** On the first page, while the book holds made-up people only, it lends some of them to look as. */
-const listTryPeople = () => (window.parent !== window && window.parent.listTryPeople?.()) || [];
+function listTryPeople() {
+  try {
+    return (window.parent !== window && window.parent.listTryPeople?.()) || [];
+  } catch {
+    return []; // another website holds this page in a frame
+  }
+}
+async function openPerson(button) {
+  if (state.isSending) return;
+  state.isSending = true;
+  button.setAttribute('aria-busy', 'true');
+  const isOpened = await window.parent.openPerson(button.dataset.person).catch(() => false);
+  state.isSending = false;
+  if (isOpened || !button.isConnected) return;
+  button.removeAttribute('aria-busy');
+  document.getElementById('try-problem').hidden = false;
+}
 const findHome = (id) => state.homes?.find((home) => home.id === id);
 const ownFor = (home) => state.own[home.id] ?? firstOwn(home.price);
 
@@ -175,7 +191,7 @@ page.addEventListener('click', async (event) => {
     button.setAttribute('aria-pressed', String(isMine(screen.homeId)));
     return;
   }
-  if (button.dataset.person) return window.parent.openPerson(button.dataset.person);
+  if (button.dataset.person) return openPerson(button);
   if (button.id === 'clear-filter') {
     state.filter = { area: '', budget: '', rooms: '' };
     return draw('pick-area');

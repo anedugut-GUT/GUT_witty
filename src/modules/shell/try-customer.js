@@ -1,6 +1,6 @@
-/* The role "Khách" on the first page opens the screens of somebody in the book, through the same kind of link an agent sends.
+/* "Nhà của tôi" lends somebody from the book to look as. It opens their page through the same kind of link an agent sends.
    So a press there shows up at the agent, and the other way round. Only while the book holds made-up people:
-   once staff has to sign in, the first page shows the separate sample instead. */
+   once staff has to sign in, nobody is lent any more. */
 import { standInPhoto } from '../../shared/book/stand-in-photos.js';
 
 const SAMPLE_AGENT = 'Minh'; // the agent whose screen the role "Sale" opens
@@ -26,11 +26,12 @@ export function listPeople(book) {
   ].filter(({ target }) => target);
 }
 
-/** What the customer page shows about somebody to look as: { id, text, name, price, picture }. No name of a person. */
+/** What the customer page shows about somebody to look as: { id, text, name, price, picture, credit }. No name of a person. */
 export function describePerson(book, { id, text, target }) {
   const home = book.findHome(target.homeId);
   const [real] = home.photos ?? [];
-  return { id, text, name: home.name, price: book.homePrice(home), picture: real?.smallUrl || real?.url || standInPhoto(home, 0).url };
+  const { url, credit } = real ? { url: real.smallUrl || real.url, credit: '' } : standInPhoto(home, 0);
+  return { id, text, name: home.name, price: book.homePrice(home), picture: url, credit };
 }
 
 /** The path of the customer page with the code of a new link, or an empty text when none could be made. */

@@ -152,7 +152,7 @@ function homeParts(home, own, pay, other) {
   )}
   ${part('part-money', 'bank', isBuying ? 'Tổng tiền cần có' : 'Tiền khi dọn vào', isBuying ? exactMoney(home.costs.total) : home.costs.moveInTotal ? exactMoney(home.costs.moveInTotal) : 'Hỏi sale', '', isBuying ? buyingMoney(home, own, pay) : rentingMoney(home))}
   ${part('part-papers', 'paper', 'Giấy tờ', ...papersNow, paperLines(home.papers))}
-  ${other ? part('part-compare', 'map', 'So với căn khác', other.district, '', `${compareTable({ ...escapeFacts(home), price: home.price }, { ...escapeFacts(other), price: other.price })}<a class="second-button" href="#home=${other.id}">Xem căn ${escapeHtml(other.district)}</a>`) : ''}
+  ${other ? part('part-compare', 'map', 'So với căn khác', other.district, '', `${compareTable({ ...escapeFacts(home), price: home.price }, { ...escapeFacts(other), price: other.price })}<a class="second-button" href="#home=${other.id}">Xem căn ${escapeHtml(other.district) || 'kia'}</a>`) : ''}
   <button id="share-home" type="button"><span class="round">${icon('message', 22)}</span><b>Gửi người nhà xem</b>${icon('next', 18)}</button></div>`;
 }
 
@@ -264,26 +264,27 @@ export const HAS_SERVER = Boolean(CUSTOMER_API);
 
 /* ---- My homes ---- */
 
+const creditLine = (credit) => (credit ? `<span class="soft small-credit">Ảnh minh họa · ${escapeHtml(credit)}</span>` : '');
+const goneCard = `<section class="my-home"><span><b>Căn này không còn chào</b><span class="soft">Sale vẫn gọi bạn như đã hẹn.</span></span></section>`;
 const myHomeCard = (home, { time, isSent }) => {
   const [first] = picturesOf(home, 'small');
-  const state = !isSent
-    ? tone('done', 'Đã lưu')
-    : tone('waiting', time && time !== OTHER_TIME ? `Chờ sale chốt ${momentText(time)}` : 'Chờ sale gọi');
-  return `<a class="my-home" href="#home=${home.id}"><img src="${first.address}" alt=""><span><b>${priceText(home)}</b><span class="soft">${nameOf(home)}</span>${state}</span></a>`;
+  const isComing = time && time !== OTHER_TIME && new Date(time) > new Date();
+  const state = !isSent ? tone('done', 'Đã lưu') : tone('waiting', isComing ? `Chờ sale chốt ${momentText(time)}` : 'Chờ sale gọi');
+  return `<a class="my-home" href="#home=${home.id}"><img src="${first.address}" alt=""><span><b>${priceText(home)}</b><span class="soft">${nameOf(home)}</span>${state}${creditLine(first.credit)}</span></a>`;
 };
-/** people: made-up customers to look as, only while the book holds nobody real. { id, text, name, priceText, picture } */
+/** people: made-up customers to look as, only while the book holds nobody real. { id, text, name, price, picture, credit } */
 const tryPeople = (people) =>
   people.length
     ? `<h2 class="group-title">Xem thử khi đã là khách</h2><p class="soft">Người và nhà đều giả định.</p>${people
         .map(
-          ({ id, text, name, price, picture }) =>
-            `<button type="button" class="my-home" data-person="${id}"><img src="${escapeHtml(picture)}" alt=""><span>${tone('done', escapeHtml(text))}<b>${escapeHtml(price)}</b><span class="soft">${escapeHtml(name)}</span></span></button>`,
+          ({ id, text, name, price, picture, credit }) =>
+            `<button type="button" class="my-home" data-person="${id}"><img src="${escapeHtml(picture)}" alt=""><span>${tone('done', escapeHtml(text))}<b>${escapeHtml(price)}</b><span class="soft">${escapeHtml(name)}</span>${creditLine(credit)}</span></button>`,
         )
-        .join('')}`
+        .join('')}<p class="problem" id="try-problem" role="alert" hidden>Chưa mở được. Bấm lại giúp mình.</p>`
     : '';
 export function drawMine({ homes, mine, people }) {
-  const cards = mine.map((saved) => [homes.find(({ id }) => id === saved.id), saved]).filter(([home]) => home);
+  const cards = mine.map((saved) => [homes.find(({ id }) => id === saved.id), saved]).filter(([home, { isSent }]) => home || isSent);
   return `<div class="page narrow"><div class="list-top"><h1 tabindex="-1">Nhà của tôi</h1><span></span><a class="how" href="#" aria-label="Xem cách tìm nhà">${icon('help', 24)}</a></div>
-  ${cards.length ? cards.map(([home, saved]) => myHomeCard(home, saved)).join('') : `<section class="done">${icon('heart', 34)}<h2>Chưa có căn nào</h2><p>Bấm hình trái tim ở căn bạn thích, hoặc hẹn giờ xem.</p></section>`}
+  ${cards.length ? cards.map(([home, saved]) => (home ? myHomeCard(home, saved) : goneCard)).join('') : `<section class="done">${icon('heart', 34)}<h2>Chưa có căn nào</h2><p>Bấm hình trái tim ở căn bạn thích, hoặc hẹn giờ xem.</p></section>`}
   <a class="second-button" href="#buy">Tìm thêm nhà</a><p class="soft">Chỉ lưu trên máy này. Sale đã gửi bạn link riêng thì mở link đó.</p>${tryPeople(people)}</div>${bottomBar('/start#mine')}`;
 }
