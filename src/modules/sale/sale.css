@@ -414,3 +414,84 @@ textarea {
   outline-offset: 4px;
   border-radius: 12px;
 }
+
+/* ---- Viewings, papers and offers: what the customer sees on their own link ---- */
+.visit-card {
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 16px;
+  line-height: 1.45;
+}
+.visit-card h2,
+.visit-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+}
+.visit-card p,
+.visit-sheet p {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.45;
+}
+.visit-line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 12px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.visit-line b {
+  margin-left: auto;
+  text-align: right;
+}
+.visit-press,
+.visit-time {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  text-align: left;
+}
+.visit-press b,
+.visit-time b,
+.visit-time small {
+  display: block;
+}
+.visit-press small,
+.visit-time small {
+  flex: none;
+  font-size: 16px;
+  color: var(--mut);
+}
+.visit-time button {
+  flex: none;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  font-size: 16px;
+  font-weight: 600;
+}
+.visit-card .btn,
+.visit-sheet .btn,
+.visit-sheet .pills button,
+.visit-sheet .lbl,
+.visit-sheet textarea {
+  font-size: 16px;
+}
+.visit-close {
+  min-height: 48px;
+  padding: 0 6px;
+  font-size: 16px;
+  font-weight: 600;
+  color: #5e6573;
+}

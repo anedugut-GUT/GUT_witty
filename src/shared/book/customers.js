@@ -88,6 +88,16 @@ function contactCount(c) {
   }).length;
 }
 
+/* What the customer or the home owner did on their own link, when it needs an answer. A call that is already promised comes first. */
+function taskAfterPress(c) {
+  if (c.offerState === 'Chờ chủ nhà')
+    return { text: 'Hỏi chủ nhà về mức khách trả', why: 'Khách vừa trả giá trên màn của họ', urgent: true };
+  if (c.viewingState === 'Chủ nhà bận')
+    return { text: 'Xem khách đã chọn giờ khác chưa', why: 'Chủ nhà vừa báo bận giờ đã hẹn', urgent: true };
+  if (c.opinion === 'Muốn lấy căn này') return { text: 'Chốt giá với khách', why: 'Khách bấm là muốn lấy căn này', urgent: true };
+  return null;
+}
+
 function nextTask(c) {
   if (c.callbackAt && stageOf(c) < 5) {
     var lastEntry = c.hist[c.hist.length - 1] || {};
@@ -103,6 +113,8 @@ function nextTask(c) {
     var h = daysBetween(c.hist[0].date, TODAY) * 24;
     return { text: 'Gọi lần đầu ngay', why: h >= 24 ? 'Đã ' + h + ' giờ chưa ai gọi' : 'Gọi trong 24 giờ', urgent: h >= 24 };
   }
+  var pressed = st < 4 && taskAfterPress(c);
+  if (pressed) return pressed;
   if (c.line === 'HS' && st === 6) return { text: 'Hỏi thăm chủ nhà', why: 'Công ty đang quản lý nhà' };
   if (c.line === 'HS' && st === 5) return { text: 'Hỏi chủ công ty việc làm mỗi tháng', why: 'Đã ký. Việc sau khi ký chưa chốt' };
   if (c.line === 'HS' && st === 4) return { text: 'Nhắc giấy tờ và ngày ký', why: 'Chủ nhà đã đồng ý' };

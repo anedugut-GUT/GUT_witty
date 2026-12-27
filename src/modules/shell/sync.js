@@ -10,6 +10,8 @@ const UNDONE = -1; // version of a row that a person has undone
 const YES = 'x';
 const DONE = 'done';
 
+/* These cells hold the value as it is. The customer and the home owner change some of them from their own link. */
+const VISIT_FIELDS = ['viewingAt', 'viewingState', 'opinion', 'offerPrice', 'offerState', 'offerReply'];
 const CUSTOMER_FIELDS = [
   'id',
   'name',
@@ -30,6 +32,7 @@ const CUSTOMER_FIELDS = [
   'consentDate',
   'requested',
   'finalSplit',
+  ...VISIT_FIELDS,
 ];
 const CARE_FIELDS = [
   'id',
@@ -70,6 +73,15 @@ const PLAIN_HOME_FIELDS = [
   'beds',
   'amenities',
 ];
+const HOME_VISIT_FIELDS = [
+  'planningStatus',
+  'planningCheckedOn',
+  'papersCheckedOn',
+  'mortgageCheckedOn',
+  'meetingPlace',
+  'openTimes',
+  'monthlyCosts',
+];
 const HOME_FIELDS = [
   'id',
   'name',
@@ -83,6 +95,7 @@ const HOME_FIELDS = [
   ...PLAIN_HOME_FIELDS,
   'photoCount',
   'history',
+  ...HOME_VISIT_FIELDS,
 ];
 const TASK_FIELDS = ['id', 'date', 'type', 'who', 'to', 'text', 'customerId', 'kind', 'state'];
 const COMMISSION_FIELDS = ['line', 'rate', 'status'];
@@ -306,6 +319,7 @@ function showCustomers(rows, careEntries) {
         consent,
         requested: saved.requested === YES,
         finalSplit: parseSplit(saved.finalSplit),
+        ...Object.fromEntries(VISIT_FIELDS.map((field) => [field, saved[field]])),
         hist: careEntries[saved.id] || [firstEntry],
       });
     }),
@@ -342,7 +356,7 @@ function showHomes(rows) {
         recordedBy: saved.recordedBy,
         recordedOn: parseDay(saved.recordedOn) || book.TODAY,
         price: +saved.price || 0,
-        ...Object.fromEntries(PLAIN_HOME_FIELDS.map((field) => [field, saved[field]])),
+        ...Object.fromEntries([...PLAIN_HOME_FIELDS, ...HOME_VISIT_FIELDS].map((field) => [field, saved[field]])),
         history: String(saved.history).split('\n').filter(Boolean).map(parseHistoryLine),
       });
     }),
@@ -417,7 +431,7 @@ function changedRows() {
   return changed;
 }
 
-/** Puts my changed cells on top of the newest saved row. History lines from both people are kept, a home never steps back. */
+/** Puts my changed cells on top of the newest saved row. History lines and open times from both people are kept, a home never steps back. */
 function mergeRow(mine, saved) {
   const before = savedRows[rowKey(mine.table, mine.cells[0])];
   if (!before) return;
@@ -427,6 +441,13 @@ function mergeRow(mine, saved) {
     if (field === 'history') {
       const myNewLines = String(cell).split('\n').slice(String(before[i]).split('\n').length);
       saved.cells[i] = [String(saved.cells[i]), ...myNewLines].join('\n');
+      return;
+    }
+    if (field === 'openTimes') {
+      const list = (text) => String(text).split(', ').filter(Boolean);
+      const [mineNow, mineBefore] = [list(cell), list(before[i])];
+      const kept = list(saved.cells[i]).filter((moment) => mineNow.includes(moment) || !mineBefore.includes(moment));
+      saved.cells[i] = [...new Set([...kept, ...mineNow.filter((moment) => !mineBefore.includes(moment))])].sort().join(', ');
       return;
     }
     if (field === 'step') {

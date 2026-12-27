@@ -10,6 +10,7 @@ import { chatSheet } from './sheets/chat.js';
 import { handoverSheet } from './sheets/hand-over.js';
 import { helpSheet, welcomeSheet } from './sheets/help.js';
 import { homeFormSheet } from './sheets/home-form.js';
+import { visitSheet } from './sheets/visit-sheet.js';
 import { state, currentCustomer, sheetLayer, screenEl, tabBar } from './state.js';
 import { placeTour } from './tour.js';
 import { showCalculation } from '../../shared/widgets/commission-rules.js';
@@ -22,7 +23,7 @@ function render() {
   }
   var sheet = sheetLayer.querySelector('.sheet'),
     sheetScroll = sheet ? sheet.scrollTop : 0,
-    sheetKey = state.log ? 'log' : state.hand ? 'hand' : state.help ? 'help' : state.welcome ? 'w' : '',
+    sheetKey = state.log ? 'log' : state.hand ? 'hand' : state.help ? 'help' : state.welcome ? 'w' : state.visitForm ? 'visit' : '',
     screenScroll = screenEl.scrollTop,
     screenKey = state.tab + '|' + (state.current || '');
   screenEl.innerHTML =
@@ -68,17 +69,19 @@ function render() {
     ? welcomeSheet()
     : state.add
       ? addCustomerSheet()
-      : state.homeForm
-        ? homeFormSheet()
-        : state.log
-          ? careLogSheet()
-          : state.hand
-            ? handoverSheet()
-            : state.help
-              ? helpSheet()
-              : state.chat
-                ? chatSheet()
-                : '';
+      : state.visitForm
+        ? visitSheet()
+        : state.homeForm
+          ? homeFormSheet()
+          : state.log
+            ? careLogSheet()
+            : state.hand
+              ? handoverSheet()
+              : state.help
+                ? helpSheet()
+                : state.chat
+                  ? chatSheet()
+                  : '';
   var chatBox = document.getElementById('chatbox');
   if (chatBox) chatBox.scrollTop = chatBox.scrollHeight;
   var newSheet = sheetLayer.querySelector('.sheet');
@@ -109,6 +112,10 @@ function keepText() {
   if (state.homeForm)
     [].forEach.call(sheetLayer.querySelectorAll('[data-field]'), function (el) {
       state.homeForm[el.dataset.field] = el.value;
+    });
+  if (state.visitForm)
+    [].forEach.call(sheetLayer.querySelectorAll('[data-visit-field]'), function (el) {
+      state.visitForm[el.dataset.visitField] = el.value;
     });
   var chatInput = document.getElementById('chatin');
   if (chatInput) state.chatText = chatInput.value;

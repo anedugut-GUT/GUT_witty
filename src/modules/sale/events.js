@@ -16,6 +16,7 @@ import {
 } from './state.js';
 import { tour, placeTour } from './tour.js';
 import { addToFeed, keepText, render, toast } from './view.js';
+import { pressVisit } from './visits.js';
 import { inbox } from '../../shared/frame.js';
 import { homeGrid } from '../../shared/widgets/home-grid.js';
 
@@ -26,13 +27,14 @@ document.addEventListener('keydown', function (e) {
     placeTour();
     return;
   }
-  if (state.log || state.hand || state.help || state.chat || state.add) {
+  if (state.log || state.hand || state.help || state.chat || state.add || state.visitForm) {
     keepText();
     state.chat = false;
     state.add = null;
     state.log = null;
     state.hand = false;
     state.help = false;
+    state.visitForm = null;
     render();
   }
 });
@@ -53,12 +55,16 @@ document.getElementById('phone').addEventListener('change', function (e) {
 
 document.getElementById('phone').addEventListener('click', function (e) {
   var t = e.target.closest(
-    '[data-open],[data-tab],[data-filter],[data-act],[data-pick],[data-channel],[data-mood],[data-signal],[data-to],[data-ease],[data-quick-reply],[data-home],[data-sale-home-line],[data-call],[data-log-home],[data-choice],[data-consent]',
+    '[data-open],[data-tab],[data-filter],[data-act],[data-pick],[data-channel],[data-mood],[data-signal],[data-to],[data-ease],[data-quick-reply],[data-home],[data-sale-home-line],[data-call],[data-log-home],[data-choice],[data-consent],[data-visit]',
   );
   if (!t) return;
   var d = t.dataset;
   keepText();
   if (d.act === 'closebg' && e.target !== t) return;
+  if (d.visit) {
+    pressVisit(d);
+    return;
+  }
   if (d.open) {
     var owner = CUSTOMERS.filter(function (x) {
       return x.id === d.open;
@@ -315,6 +321,7 @@ document.getElementById('phone').addEventListener('click', function (e) {
         state.hand = false;
         state.help = false;
         state.welcome = false;
+        state.visitForm = null;
         break;
       case 'askOwner':
         var askedHome = book.findHome(state.log.homeId),
@@ -578,7 +585,7 @@ document.getElementById('phone').addEventListener('click', function (e) {
             customer.hist[customer.hist.length - 1].signals.push('loan');
         }
         if (draft.homeId) {
-          customer.homeId = draft.homeId;
+          book.visits.moveToHome(customer, draft.homeId);
           var chosenHome = book.findHome(draft.homeId);
           if (draft.signals.indexOf('appointment') >= 0 || draft.signals.indexOf('viewed') >= 0) {
             if (chosenHome.step >= 2)
