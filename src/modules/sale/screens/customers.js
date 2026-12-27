@@ -17,6 +17,7 @@ import {
   stageOf,
   blockerOf,
 } from '../state.js';
+import { customerVisitCard, ownPressesCard } from './visits.js';
 import { inbox } from '../../../shared/frame.js';
 import { houseDrawing } from '../../../shared/widgets/house.js';
 import { FAIL_ICON, PASS_ICON } from '../../../shared/widgets/potential.js';
@@ -104,6 +105,7 @@ function customerListScreen() {
       '<div id="note-input" class="advice" style="gap:2px"><span class="t">Điều cần nhớ tuần này</span><span class="m" style="font-size:15px">' +
       escapeHtml(oldAgent[0].text) +
       '</span></div>';
+  o += ownPressesCard(mine);
   if (urgent.length) {
     o += '<div id="today" class="card" style="padding:14px 16px 6px"><b style="font-size:18px">Làm trước hôm nay</b>';
     urgent.forEach(function (c, i) {
@@ -281,6 +283,7 @@ function customerScreen() {
       homeStepChip(kc) +
       '</button>';
   }
+  o += customerVisitCard(c);
   o +=
     '<div id="next-task" class="card" style="padding:14px 16px;display:flex;flex-direction:column;gap:10px;' +
     (n.urgent ? 'border:2px solid #C9A54A' : '') +
@@ -297,11 +300,13 @@ function customerScreen() {
           ? '<div class="done-note">Đã báo chủ công ty</div>'
           : '<button class="btn y" data-act="requestCustomer">Xin nhận khách này</button>') +
         '</div>'
-      : '<div class="row"><button class="btn y" data-act="call">' +
-        icon('phone', 18) +
-        'Gọi</button><button class="btn w" data-act="log">' +
-        icon('plus', 18) +
-        'Ghi lại</button></div><button class="btn w" data-act="chat"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>Nhắn khách</button></div>');
+      : book.wantsNoContact(c)
+        ? '<div class="visit-card"><b>Khách xin đừng gọi và nhắn</b><p>Khách vẫn tự xem và tự bấm trên màn của họ. Muốn nói chuyện lại thì chờ khách mở liên hệ.</p></div><button class="btn w" data-act="log">Ghi lại</button></div>'
+        : '<div class="row"><button class="btn y" data-act="call">' +
+          icon('phone', 18) +
+          'Gọi</button><button class="btn w" data-act="log">' +
+          icon('plus', 18) +
+          'Ghi lại</button></div><button class="btn w" data-act="chat"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>Nhắn khách</button></div>');
   var blocker = blockerOf(c);
   if (blocker)
     o +=
@@ -409,7 +414,7 @@ function customerScreen() {
       '</span><span class="chip" style="background:#F2F3F5">' +
       book.stageName(c, es) +
       '</span><b style="font-size:13px">' +
-      escapeHtml(e.who) +
+      (book.visits.pressedBy(e) ? book.visits.pressedBy(e) + ' tự bấm' : escapeHtml(e.who)) +
       '</b><span class="sub" style="display:inline-flex;align-items:center;gap:4px">' +
       channelIcon(e.channel, 16) +
       escapeHtml(e.channel) +
@@ -419,7 +424,7 @@ function customerScreen() {
       (e.guess ? '<div class="sub" style="margin-top:3px">Đoán trước: ' + escapeHtml(e.guess) + '</div>' : '') +
       (e.said ? '<div style="font-size:14px;line-height:1.45;margin-top:3px">“' + escapeHtml(e.said) + '”</div>' : '') +
       (e.ces ? '<div class="sub">Khách thấy đi xem dễ: ' + e.ces + '/5</div>' : '') +
-      (e.note ? '<div class="sub" style="margin-top:3px">' + escapeHtml(e.note) + '</div>' : '') +
+      (e.note ? '<div class="sub" style="margin-top:3px">' + escapeHtml(book.visits.ownPress(e) || e.note) + '</div>' : '') +
       (e.signals.length
         ? '<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:5px">' +
           e.signals
