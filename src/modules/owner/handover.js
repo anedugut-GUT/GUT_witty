@@ -46,7 +46,7 @@ const handoverMessage = (c) =>
     : ' Khách đang dùng link thì gửi link mới, link cũ hết hạn sau 3 ngày.');
 
 const homeMessage = (home) =>
-  `Chủ công ty giao cho bạn căn ${home.name} (${home.id}).${home.line === 'HS' ? '' : ' Chủ nhà đang dùng link thì gửi link mới, link cũ hết hạn sau 3 ngày.'}`;
+  `Chủ công ty giao cho bạn căn ${home.name} (${home.id}).${home.line === 'HS' || book.requests.homeOwnerWantsNoContact(home) ? '' : ' Chủ nhà đang dùng link thì gửi link mới, link cũ hết hạn sau 3 ngày.'}`;
 
 function assignCustomers(list, chooseAgent, t) {
   ui.lastHandover = { text: t, messageCount: inbox.sale.length, list: list.map(remember) };
