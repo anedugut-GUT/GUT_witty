@@ -130,6 +130,26 @@ const businessLinesCard = () => {
  <p class="reading">${worst.late ? `<b>${worst.line.name}</b> trễ nhiều nhất: ${worst.late}/${worst.active} khách` : 'Không khách nào trễ hẹn'}</p></div>`;
 };
 
+/* The company owner asked to see the company by home as well as by line. One row of steps per line, each step opens those homes. */
+const PAPERS_STEP = 1;
+
+const homeStepButton = (line, step, count) => {
+  const name = book.homeStepName({ line: line.id }, step);
+  return count
+    ? `<button class="${step === PAPERS_STEP ? 'papers' : ''}" data-homes="${line.id}|${step}" aria-label="${line.name}: ${count} căn ${name.toLowerCase()}">${name} · <b>${count}</b></button>`
+    : '';
+};
+
+const homesOfLineRow = (line) => {
+  const homes = book.HOMES.filter((home) => home.line === line.id);
+  const countAt = (step) => homes.filter((home) => home.step === step).length;
+  const buttons = book.HOME_STEPS.map((_, step) => homeStepButton(line, step, countAt(step))).join('');
+  return `<div class="line-bar"><button class="line-head" data-homes="${line.id}|"><b>${line.name}</b><span class="lb">${homes.length} căn</span>${chevron}</button>
+ <div class="chips home-steps">${buttons || '<span class="lb">Chưa có căn nào.</span>'}</div></div>`;
+};
+
+const homesByLineCard = () => `<div class="cd" id="homes-by-line">${book.BUSINESS_LINES.map(homesOfLineRow).join('')}</div>`;
+
 const overviewScreen = () => {
   const [firstTask, ...laterTasks] = findOwnerTasks(),
     // The situation card already shows this number, once is enough.
@@ -138,6 +158,7 @@ const overviewScreen = () => {
  <div class="body home-body">${situationCard()}<div id="decisions">${firstTask ? firstTaskCard(firstTask) : '<div class="first-task"><span class="pill inf">Xong</span><h2>Hết việc chờ</h2></div>'}</div>
  ${otherTasks.length ? `<div class="sec">Việc tiếp theo</div><div class="cd task-list" id="next-tasks">${otherTasks.map(taskRow).join('')}</div>` : ''}
  <div class="sec">Khách đang chăm</div>${businessLinesCard()}
+ <div class="sec">Căn nhà theo mảng</div>${homesByLineCard()}
  <button class="srch" data-go="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></svg>Tìm sale hoặc khách</button>
  <button class="row rs" id="commission-rules" data-go="commissionRules"><span><b>Luật hoa hồng</b></span>${chevron}</button>
  ${feedCard()}

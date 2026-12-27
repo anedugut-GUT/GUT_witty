@@ -285,6 +285,14 @@ button.alarm-box {
   margin-right: 6px;
   border-radius: 3px;
 }
+.home-steps {
+  margin-top: 4px;
+}
+.home-steps button.papers {
+  background: var(--amberBg);
+  color: var(--amberInk);
+  border-color: transparent;
+}
 .reading {
   margin: 10px 0 0;
   padding-top: 10px;
