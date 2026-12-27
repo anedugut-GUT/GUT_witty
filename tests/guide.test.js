@@ -6,7 +6,16 @@ import { describeTabs, drawScreen, guidesOf } from '../src/modules/customer/link
 import { SAMPLE_VIEWS } from '../src/modules/customer/sample-views.js';
 
 const views = Object.values(SAMPLE_VIEWS).flatMap((moments) => Object.values(moments));
-const state = { ...newExtras(), ...newHomeBook(), open: new Set(), asking: '', loan: { own: 1000, years: 20, rate: 9 }, offerPrice: null };
+const state = {
+  ...newExtras(),
+  ...newHomeBook(),
+  topic: '',
+  question: '',
+  open: new Set(),
+  asking: '',
+  loan: { own: 1000, years: 20, rate: 9 },
+  offerPrice: null,
+};
 const stepsFor = (view, hasVoice = false) =>
   listGuideSteps(describeTabs(view), (tab) => ({ screen: drawScreen({ ...state, tab }, view), guides: guidesOf(view) }), { hasVoice });
 

@@ -866,6 +866,7 @@ h1 {
     justify-content: center;
     align-items: center;
     gap: 70px;
+    overflow: hidden;
   }
   #sample-bar {
     width: 340px;
@@ -873,7 +874,8 @@ h1 {
   .app {
     flex: none;
     width: 390px;
-    height: min(800px, calc(100dvh - 40px));
+    height: 870px;
+    transform: scale(var(--phone-scale, 1));
     border-radius: 34px;
     box-shadow:
       0 0 0 9px #070c1a,
@@ -945,22 +947,6 @@ h1 {
 }
 
 /* ---- Reading aloud, the sun, two homes side by side, the card for the family ---- */
-#read-aloud {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  min-height: 52px;
-  padding: 0 18px;
-  border: 1px solid #c9d8f3;
-  border-radius: 999px;
-  background: #fff;
-  color: var(--action);
-  font-weight: 600;
-}
-#read-aloud[aria-pressed='true'] {
-  background: #e8f0fe;
-}
 .sun-answer {
   font-family: var(--display);
   font-size: 1.35em;
@@ -1227,4 +1213,64 @@ h1 {
   padding: 10px 12px;
   border-radius: 12px;
   background: #fdf0cf;
+}
+
+/* ---- Round buttons in the corner instead of words ---- */
+.app header button {
+  justify-content: center;
+  flex: none;
+  width: 48px;
+  min-height: 48px;
+  padding: 0;
+  border-radius: 50%;
+}
+.app header #read-aloud[aria-pressed='true'] {
+  background: var(--action);
+}
+.hello li b {
+  font-size: 1.08em;
+}
+.hello ul {
+  margin-bottom: 16px;
+}
+.deal li {
+  align-items: center;
+}
+.app header > div {
+  align-self: flex-start;
+  display: grid;
+  align-items: center;
+  min-height: 48px;
+}
+
+/* ---- One question, one answer ---- */
+#questions .chips {
+  margin-top: 14px;
+}
+.pick-question {
+  margin-top: 6px;
+}
+.pick-question button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 54px;
+  padding: 8px 2px;
+  border: 0;
+  border-top: 1px solid var(--sand-dark);
+  background: none;
+  text-align: left;
+}
+.pick-question svg {
+  color: var(--action);
+}
+.one-answer {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 14px;
+  border-radius: 12px;
+  background: #fbf7ee;
 }

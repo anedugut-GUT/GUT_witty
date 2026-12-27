@@ -11,6 +11,7 @@ import { amount, answer, bill, chips, expandableList, facts, journey, loanCalcul
 import { exactMoney } from './rules.js';
 import { addDays, dayOf, formatDate, formatMoment, formatTime, formatWeekday, daysAhead } from './moments.js';
 import { icon } from './icons.js';
+import { questionPicker } from './questions.js';
 import { BUYING_STEPS, RENTING_STEPS } from './steps.js';
 
 const lowerFirst = (text) => String(text).charAt(0).toLowerCase() + String(text).slice(1);
@@ -165,7 +166,6 @@ function visitAfter(state, view) {
           id: 'visit-again',
           iconName: 'calendar',
           title: 'Muốn xem lại lần nữa',
-          detail: 'Chọn giờ trống',
           body: timeChips(view.freeTimes, 'again'),
         },
       ])
@@ -238,18 +238,31 @@ function customerVisit(state, view) {
 
 /* ---- The home and its price ---- */
 
+const MOST_FACTS = 4;
 const homeFacts = (home) =>
   facts(
     [
       ['map', home.area && `${home.area} m²`, 'diện tích'],
-      ['home', home.floors, 'tầng'],
       ['bed', home.rooms, 'phòng'],
       ['bath', home.toilet, 'nhà vệ sinh'],
       ['compass', home.direction, 'hướng nhà'],
-      ['pin', home.frontage, 'đường vào'],
-      ['check', home.furniture, 'nội thất'],
-    ].filter(([, value]) => value),
+    ]
+      .filter(([, value]) => value)
+      .slice(0, MOST_FACTS),
   );
+
+/** What does not fit in four big facts. */
+function moreFacts(state, view, home) {
+  const lines = [
+    ['Số tầng', home.floors],
+    ['Đường vào', home.frontage],
+    ['Nội thất', home.furniture],
+    ['Giá một m²', !isRental(view) && home.price && home.area ? exactMoney(Math.round(home.price / home.area)) : ''],
+  ].filter(([, value]) => value);
+  return lines.length
+    ? [{ id: 'more-facts', iconName: 'home', title: 'Thông tin khác', body: bill(lines.map(([name, value]) => [name, String(value)])) }]
+    : [];
+}
 
 /* Photos the agent took at this home. Until there are any, a borrowed picture stands in, and says so. */
 const homePhotos = (home, borrowed) =>
@@ -257,12 +270,12 @@ const homePhotos = (home, borrowed) =>
     ? `<div class="gallery" id="gallery" tabindex="0" aria-label="Ảnh nhà, vuốt ngang">${home.photos
         .map(
           (id, index) =>
-            `<figure>${linkPhoto(id, 'full', `Ảnh nhà ${index + 1}`)}<figcaption>Ảnh chụp tại nhà · ${index + 1}/${home.photos.length}</figcaption></figure>`,
+            `<figure>${linkPhoto(id, 'full', `Ảnh nhà ${index + 1}`)}<figcaption>${index + 1}/${home.photos.length}</figcaption></figure>`,
         )
         .join('')}</div>`
     : borrowedPhoto(borrowed);
 const borrowedPhoto = (name) =>
-  `<div class="gallery" id="gallery"><figure>${photo(name, '')}<figcaption>Ảnh minh họa, chưa phải nhà thật</figcaption></figure></div>`;
+  `<div class="gallery" id="gallery"><figure>${photo(name, '')}<figcaption>Ảnh minh họa</figcaption></figure></div>`;
 
 /** A price is chosen with two big buttons, so a shaking hand cannot send a wrong number. The button says what it sends. */
 export const offerStep = (price) => (price >= 1000 ? 50 : price >= 20 ? 0.5 : 0.1);
@@ -306,7 +319,7 @@ const buyingCostItems = (state, { costs }) =>
           id: 'total-cost',
           iconName: 'paper',
           title: 'Tổng tiền cần có',
-          detail: `Ước tính ${exactMoney(costs.total)}`,
+          detail: exactMoney(costs.total),
           body:
             bill([
               ['Giá nhà', exactMoney(costs.price)],
@@ -319,7 +332,6 @@ const buyingCostItems = (state, { costs }) =>
           id: 'loan-question',
           iconName: 'bank',
           title: 'Nếu vay ngân hàng',
-          detail: 'Tự tính tiền trả mỗi tháng',
           body: loanCalculator(state, costs.price),
         },
       ]
@@ -358,25 +370,22 @@ function rentingCostItems({ costs }) {
 function customerHome(state, view) {
   const { home } = view;
   if (!home) return raised(answer('Chưa chọn căn nào', 'Chọn căn ở mục Lịch hẹn.'), 'facts');
-  const perSquareMetre = !isRenter(view) && home.price && home.area ? `, ${exactMoney(Math.round(home.price / home.area))} một m²` : '';
   const canOffer = view.step === 'before' || view.step === 'viewed';
   return (
     homePhotos(view.home, isRenter(view) ? 'living' : 'house') +
-    raised(
-      answer(home.price ? priceText(view, home.price) : 'Chưa ghi giá', `${homeLine(view, home)}${perSquareMetre}`) + homeFacts(home),
-      'facts',
-    ) +
+    raised(answer(home.price ? priceText(view, home.price) : 'Chưa ghi giá', home.name) + homeFacts(home), 'facts') +
     expandableList(state, 'home-answers', [
       ...(isRenter(view) ? rentingCostItems(view) : buyingCostItems(state, view)),
       ...sunItem(state, home, view.today),
       ...compareItem(state, view),
+      ...moreFacts(state, view, home),
       ...(canOffer && !home.isTaken
         ? [
             {
               id: 'price-offer',
               iconName: 'edit',
               title: 'Muốn trả giá khác',
-              detail: OFFER_DETAILS[view.offer?.state] ?? 'Chọn mức giá, câu trả lời hiện ở đây',
+              detail: OFFER_DETAILS[view.offer?.state] ?? '',
               body: offerBody(state, view),
             },
           ]
@@ -406,13 +415,12 @@ const paperItems = (papers) =>
       id: `paper-${id}`,
       iconName,
       title,
-      detail: checkedOn ? `Kiểm ngày ${formatDate(checkedOn)}` : 'Chưa có ngày kiểm',
+      detail: '',
       statusLine: status(kind, text),
-      body: `<p>${body}</p><p class="soft">${meaning}</p>`,
+      body: `<p>${body}${checkedOn ? ` Kiểm ngày ${formatDate(checkedOn)}.` : ''}</p><p class="soft">${meaning}</p>`,
     };
   });
-const readAt = (view) =>
-  `<p class="updated">Tự cập nhật khi có giấy mới. Xem lúc <span id="read-at">${formatTime(view.now)}</span> hôm nay.</p>`;
+const readAt = (view) => `<p class="updated">Cập nhật <span id="read-at">${formatTime(view.now)}</span></p>`;
 
 const CONTRACT_STATUS = {
   before: status('later', 'Ký sau khi xem nhà'),
@@ -510,17 +518,12 @@ function support(state, view) {
     body: `<p class="typed">${text}</p>`,
   }));
   const people = view.agent
-    ? `<h3>Khi nào gặp người thật?</h3><div class="card row" id="carer"><span class="round initial">${view.agent[0]}</span><div><b>${view.agent}</b><p class="soft">Dẫn bạn đi xem, chốt giá và nhận cọc.</p></div></div>`
+    ? `<div class="card row" id="carer"><span class="round initial">${view.agent[0]}</span><div><b>${view.agent}</b><p class="soft">Người phụ trách</p></div></div>`
     : '';
-  return `${raised(
-    list.length
-      ? answer('Có trả lời ngay', 'Bấm vào câu hỏi, không cần chờ ai.')
-      : answer('Chưa có câu trả lời nào', 'Công ty đang soạn. Câu nào được duyệt là hiện ngay ở đây.'),
-    'questions-answer',
-  )}
-  ${list.length ? expandableList(state, 'questions', list) : ''}${people}
+  return `${list.length ? questionPicker(state, list) : raised(answer('Câu trả lời đang được soạn', ''), 'questions-answer')}
+  ${people}
   ${myData(state, view)}
-  <p class="soft">Link này là của riêng bạn. Ai có link đều xem được, nên đừng gửi cho người khác.</p>`;
+  <p class="soft">Link của riêng bạn, đừng gửi cho ai.</p>`;
 }
 
 /* ---- Home owner ---- */
@@ -666,10 +669,7 @@ function ownerHome(state, view) {
   return (
     homePhotos(view.home, 'garden-house') +
     raised(
-      answer(
-        home.price ? priceText(view, home.price) : 'Chưa ghi giá',
-        `Giá đang chào. ${home.isTaken ? 'Đã có khách đặt cọc.' : home.step}`,
-      ) + homeFacts(home),
+      answer(home.price ? priceText(view, home.price) : 'Chưa ghi giá', home.isTaken ? 'Đã có khách đặt cọc' : home.step) + homeFacts(home),
       'facts',
     ) +
     expandableList(state, 'home-answers', [
@@ -706,6 +706,7 @@ const CUSTOMER_GUIDES = {
     ['papers-list', 'clock', 'Bấm từng giấy để xem rõ', 'Ngày kiểm và ý nghĩa của giấy.'],
   ],
   support: [
+    ['questions', 'message', 'Chọn chuyện muốn hỏi', 'Chỉ hiện đúng một câu trả lời.'],
     ['questions-answer', 'message', 'Câu trả lời ở mục này', 'Bấm câu hỏi, câu trả lời hiện ngay bên dưới.'],
     ['carer', 'eye', 'Khi nào gặp người thật', 'Chỉ lúc đi xem, chốt giá và đặt cọc.'],
   ],

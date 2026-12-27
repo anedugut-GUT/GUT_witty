@@ -10,6 +10,8 @@ const count = (text, pattern) => (text.match(pattern) ?? []).length;
 const stateWith = (fields) => ({
   ...newExtras(),
   ...newHomeBook(),
+  topic: '',
+  question: '',
   chosen: new Set(),
   open: new Set(),
   visitTime: 0,
@@ -131,8 +133,9 @@ test('the number of an amount is set apart from its unit, other text is left alo
 });
 
 test('difficult words are explained where they are used', () => {
-  const papers = CUSTOMER_TYPES.buyer.papers(stateWith({}));
-  for (const title of ['Đất có bị làm đường không?', 'Sổ hồng đúng tên chủ nhà', 'Nhà không nợ ngân hàng']) expect(papers).toContain(title);
+  const papers = CUSTOMER_TYPES.buyer.papers(stateWith({ open: new Set(HOME_PAPERS.map(({ id }) => id)) }));
+  for (const words of ['Đất sắp làm đường', 'Người bán đúng là chủ nhà', 'Chủ nhà không đem nhà đi vay (không thế chấp)'])
+    expect(papers).toContain(words);
   const home = CUSTOMER_TYPES.buyer.home(stateWith({ open: new Set(['total-cost']) }));
   expect(home).toContain('Thuế sang tên 0,5% (lệ phí trước bạ)');
 });
@@ -186,5 +189,17 @@ test('every place says the same about getting the rent deposit back', () => {
   expect(home(stateWith({ open: new Set(['move-in-cost']) }))).toContain(sentence);
   expect(papers(stateWith({ open: new Set(['paper-deposit']) }))).toContain(sentence);
   expect(papers(stateWith({ open: new Set(['paper-contract']) }))).toContain(sentence);
-  expect(support(stateWith({ open: new Set(['question-leave']) }))).toContain(sentence);
+  expect(support(stateWith({ topic: 'deposit', question: 'question-leave' }))).toContain(sentence);
+});
+
+test('the questions show topics first, then their questions, then one single answer', () => {
+  const { support } = CUSTOMER_TYPES.buyer;
+  const count = (screen) => (screen.match(/data-question="question/g) ?? []).length;
+  expect(count(support(stateWith({})))).toBe(0);
+  expect(count(support(stateWith({ topic: 'deposit' })))).toBe(3);
+  const answered = support(stateWith({ topic: 'deposit', question: 'question-deposit' }));
+  expect([count(answered), (answered.match(/one-answer/g) ?? []).length]).toEqual([0, 1]);
+  expect(answered).toContain('Khi cả 3 giấy');
+  // One question in a topic needs no second press.
+  expect(support(stateWith({ topic: 'privacy' }))).toContain('one-answer');
 });

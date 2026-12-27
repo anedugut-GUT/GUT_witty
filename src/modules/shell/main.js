@@ -1,7 +1,9 @@
 import '../../shared/shared.css';
 import './shell.css';
 import { sharedBook } from '../../shared/book/index.js';
-import { BOOK_URL, FEEDBACK_PAGE } from '../../shared/config.js';
+import { BOOK_URL } from '../../shared/config.js';
+import { fitPhone } from '../../shared/fit-phone.js';
+import { listPeople, openAs } from './try-customer.js';
 import { houseDrawing } from '../../shared/widgets/house.js';
 
 // Read by the owner and sale frames through window.parent.
@@ -12,6 +14,7 @@ const login = el('login');
 let ownerSeen = false;
 
 function show(id) {
+  el('customer-bar').hidden = id !== 'f-customer' || !el('customer-bar').textContent.trim();
   if (id !== 'f-sale') el('f-sale').contentWindow?.dropListening?.();
   for (const x of ['login', 'f-owner', 'f-sale', 'f-customer']) el(x).style.display = x !== id ? 'none' : x === 'login' ? 'flex' : 'block';
 }
@@ -67,9 +70,45 @@ function askToSignIn(reason, message) {
 }
 
 login.addEventListener('click', (e) => {
-  const role = e.target.closest('[data-role]')?.dataset.role;
-  if (role) openRole(role);
+  const { role, person } = e.target.closest('[data-role], [data-person]')?.dataset ?? {};
+  if (person) openPerson(person);
+  else if (role === 'customer' && isTrial()) choosePerson(true);
+  else if (role) openRole(role);
 });
+
+/* While nobody has to sign in, the role "Khách" is a person from the book. */
+const isTrial = () => Boolean(BOOK_URL) && !window.person && el('sign-in').hidden;
+let people = [];
+
+function choosePerson(isChoosing) {
+  people = isChoosing ? listPeople(sharedBook) : [];
+  el('people').innerHTML = `${people.map(({ id, text }) => `<button data-person="${id}">${text}</button>`).join('')}
+  <a href="/start">Khách mới</a><a href="/afford">Tính tầm giá</a>`;
+  el('people').hidden = !isChoosing;
+  roleButton('customer').classList.toggle('open', isChoosing);
+  el('people').querySelector('button')?.focus();
+}
+
+async function openPerson(id) {
+  const person = people.find((other) => other.id === id);
+  el('people').setAttribute('aria-busy', true);
+  const address = await openAs(person);
+  el('people').removeAttribute('aria-busy');
+  const bar = el('customer-bar');
+  bar.querySelector('span').textContent = address ? person.text : 'Bản mẫu';
+  // A new code in the same address does not load the page again, so every person gets a frame of their own.
+  const frame = el('f-customer').cloneNode();
+  frame.src = address || '/customer.html';
+  el('f-customer').replaceWith(frame);
+  choosePerson(false);
+  show('f-customer');
+}
+el('customer-bar')
+  .querySelector('button')
+  .addEventListener('click', async () => {
+    show('login');
+    if (BOOK_URL) (await import('./sync.js')).refreshBook();
+  });
 
 function openRole(role) {
   show(`f-${role}`);
@@ -92,7 +131,7 @@ function openRole(role) {
 
 el('skyline').innerHTML =
   houseDrawing(4, 9, 3, '') + houseDrawing(11, 15, 3, 'Tòa nhà sáng đèn') + houseDrawing(5, 8, 2, '') + houseDrawing(6, 12, 3, '');
-el('feedback').href = FEEDBACK_PAGE;
+fitPhone();
 show('login');
 
 // index.html starts with the role buttons locked (class "locked"). They open when both screens and the book are ready.

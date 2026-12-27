@@ -13,61 +13,55 @@ export function stageOf(view) {
   return 'looking';
 }
 
-/** { title, points: [icon, what, how], remember } */
+/** { title, points: [icon, what] } */
 const WELCOMES = {
   looking: {
     title: 'Đây là trang tìm nhà của riêng bạn',
     points: [
-      ['calendar', 'Tự chọn giờ xem nhà', 'Bận thì đổi, không cần gọi ai.'],
-      ['home', 'Biết giá và mọi khoản tiền', 'Tính thử vay, so hai căn, trả giá.'],
-      ['paper', 'Xem giấy tờ đã kiểm', 'Giấy chưa xong thì trang nói thẳng.'],
+      ['calendar', 'Tự chọn giờ xem nhà'],
+      ['home', 'Biết giá và mọi khoản tiền'],
+      ['paper', 'Xem giấy tờ đã kiểm'],
     ],
-    remember: 'Chữ to nhất là điều cần biết. Nút xanh dương là việc cần làm.',
   },
   deposit: {
     title: 'Từ đây bạn theo dõi tới lúc nhận nhà',
     points: [
-      ['clock', 'Đang tới bước nào', 'Dòng chữ to nhất, mở trang là thấy.'],
-      ['eye', 'Ai đang lo, ngày nào xong', 'Trễ hẹn thì trang cũng nói rõ.'],
-      ['paper', 'Giấy tờ luôn ở đây', 'Không phải tìm lại trong tin nhắn.'],
+      ['clock', 'Đang tới bước nào'],
+      ['eye', 'Ai đang lo, ngày nào xong'],
+      ['paper', 'Giấy tờ luôn ở đây'],
     ],
-    remember: 'Không cần gọi hỏi. Sale ghi bước nào là hiện ngay ở đây.',
   },
   living: {
     title: 'Đây là sổ nhà của bạn',
     points: [
-      ['check', 'Xem lại lúc nhận nhà', 'Số điện, số nước, chìa khóa.'],
-      ['alert', 'Hỏng gì thì báo ở đây', 'Bấm một chỗ, thấy đang sửa tới đâu.'],
-      ['message', 'Muốn làm gì tiếp', 'Cho thuê, bán, hay chỉ người quen.'],
+      ['check', 'Xem lại lúc nhận nhà'],
+      ['alert', 'Hỏng gì thì báo ở đây'],
+      ['message', 'Muốn làm gì tiếp'],
     ],
-    remember: 'Giữ lại link này. Năm sau mở ra vẫn còn đủ, link hết hạn thì xin công ty link mới.',
   },
   owner: {
     title: 'Đây là trang riêng của chủ nhà',
     points: [
-      ['clock', 'Tự mở giờ cho khách xem', 'Khách chỉ đặt được giờ bạn mở.'],
-      ['bank', 'Trả lời giá ngay tại đây', 'Đồng ý, không nhận, hay một mức khác.'],
-      ['message', 'Biết khách nghĩ gì sau khi xem', 'Không hiện tên khách.'],
+      ['clock', 'Tự mở giờ cho khách xem'],
+      ['bank', 'Trả lời giá ngay tại đây'],
+      ['message', 'Biết khách nghĩ gì sau khi xem'],
     ],
-    remember: 'Có tin mới là nằm ở mục đầu tiên.',
   },
   ownerDeal: {
     title: 'Nhà bạn đã có khách đặt cọc',
     points: [
-      ['clock', 'Đang tới bước nào', 'Ký, thuế, sang tên, bàn giao.'],
-      ['eye', 'Ai đang lo, ngày nào xong', 'Khách cũng thấy đúng như bạn.'],
-      ['paper', 'Giấy tờ luôn ở đây', 'Mở lúc nào cũng được.'],
+      ['clock', 'Đang tới bước nào'],
+      ['eye', 'Ai đang lo, ngày nào xong'],
+      ['paper', 'Giấy tờ luôn ở đây'],
     ],
-    remember: 'Không cần gọi hỏi. Sale ghi bước nào là hiện ngay ở đây.',
   },
   homestay: {
     title: 'Đây là trang của chủ homestay',
     points: [
-      ['bank', 'Tháng này còn lại bao nhiêu', 'Tiền thu, tiền chi, số đêm có khách.'],
-      ['calendar', 'Muốn về ở thì giữ ngày', 'Tự chọn, không cần gọi ai.'],
-      ['home', 'Còn căn khác', 'Bấm một nút, công ty tới xem.'],
+      ['bank', 'Tháng này còn lại bao nhiêu'],
+      ['calendar', 'Muốn về ở thì giữ ngày'],
+      ['home', 'Còn căn khác'],
     ],
-    remember: 'Có báo cáo tháng mới là nằm ở mục đầu tiên.',
   },
 };
 export const welcomeOf = (stage) => WELCOMES[stage];
@@ -93,7 +87,7 @@ export function listGuideSteps(tabs, draw, { hasVoice }) {
     // The first tab holds what matters most. The others get one hint, so the walk stays short.
     for (const [id, icon, title, text] of index ? found.slice(0, 1) : found) steps.push({ tab, id, iconName: icon, title, text });
     if (!index && hasVoice)
-      steps.push({ tab, id: 'read-aloud', iconName: 'sound', title: 'Mỏi mắt thì bấm nghe', text: 'Điện thoại đọc to màn này cho bạn.' });
+      steps.push({ tab, id: 'read-aloud', iconName: 'sound', title: 'Mỏi mắt thì bấm nghe', text: 'Điện thoại đọc to cho bạn.' });
     if (!index && tools.includes('id="text-size"'))
       steps.push({ tab, id: 'text-size', iconName: 'eye', title: 'Chữ nhỏ quá?', text: 'Bấm "Aa" để chữ to hơn.' });
   }
@@ -102,7 +96,7 @@ export function listGuideSteps(tabs, draw, { hasVoice }) {
     id: 'guide-open',
     iconName: 'help',
     title: 'Xong rồi!',
-    text: 'Quên thì bấm "Cách dùng", trang chỉ lại từ đầu.',
+    text: 'Quên thì bấm dấu hỏi này.',
   });
   return steps;
 }

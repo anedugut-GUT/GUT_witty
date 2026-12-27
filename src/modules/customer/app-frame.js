@@ -3,6 +3,7 @@
 import { listGuideSteps, welcomeOf } from './guide-words.js';
 import { icon } from './icons.js';
 import { photo } from './parts.js';
+import { pressQuestion } from './questions.js';
 import { hasVoice, isReadingNow, readScreen, startReading, stopReading } from './read-aloud.js';
 
 const REPLY_MILLISECONDS = 3500;
@@ -19,15 +20,15 @@ export function createFrame(app, state, describe, afterDrawing = () => {}) {
 
   function showApp({ keepScroll = false } = {}) {
     const scrollTop = keepScroll ? (app.querySelector('.content')?.scrollTop ?? 0) : 0;
-    const { greeting, topPhoto, tabs, screen, company = '', tools = '', isFirstTab } = describe(state);
+    const { greeting, topPhoto, tabs, screen, tools = '', isFirstTab } = describe(state);
     const tabButtons = Object.entries(tabs).map(
       ([tab, [name, iconName]]) =>
         `<button id="tab-${tab}" data-tab="${tab}" ${tab === state.tab ? 'aria-current="page"' : ''}>${icon(iconName, 27)}${name}</button>`,
     );
     app.style.setProperty('--text-size', `${state.textSize}px`);
     app.innerHTML = `<div class="content"><header class="${isFirstTab ? 'tall' : ''}">${photo(isFirstTab ? topPhoto : 'city', '')}
-    <div><h1>${isFirstTab ? greeting : tabs[state.tab][0]}</h1>${company ? `<small>${company}</small>` : ''}</div>${tools}
-    <button id="guide-open" data-guide="here">${icon('help', 21)}Cách dùng</button></header>${screen}</div>
+    <div><h1>${isFirstTab ? greeting : tabs[state.tab][0]}</h1></div>${tools}
+    <button id="guide-open" data-guide="here" aria-label="Cách dùng">${icon('help', 26)}</button></header>${screen}</div>
     <nav aria-label="Các mục">${tabButtons.join('')}</nav>${state.reply ? `<div class="reply ${state.isProblem ? 'problem' : ''}" role="${state.isProblem ? 'alert' : 'status'}">${state.isProblem ? icon('alert', 22) : ''}${state.reply}</div>` : ''}`;
     app.querySelector('.content').scrollTop = scrollTop;
     afterDrawing();
@@ -36,16 +37,15 @@ export function createFrame(app, state, describe, afterDrawing = () => {}) {
     else if (state.guideStep > HELLO) showGuide();
   }
 
-  /** Right under the most important card, where the eye already is. Phones load their voices late, so it can appear later. */
+  /** In the corner, beside the guide. Phones load their voices late, so it can appear later. */
   function showReadButton() {
     element('read-aloud')?.remove();
     if (!hasVoice()) return;
-    app
-      .querySelector('.content .raised')
-      ?.insertAdjacentHTML(
-        'afterend',
-        `<button id="read-aloud" data-read aria-pressed="${isReadingNow()}">${icon(isReadingNow() ? 'stop' : 'sound', 24)}${isReadingNow() ? 'Dừng đọc' : 'Nghe đọc màn này'}</button>`,
-      );
+    const isReading = isReadingNow();
+    element('guide-open')?.insertAdjacentHTML(
+      'beforebegin',
+      `<button id="read-aloud" data-read aria-pressed="${isReading}" aria-label="${isReading ? 'Dừng đọc' : 'Nghe đọc màn này'}">${icon(isReading ? 'stop' : 'sound', 26)}</button>`,
+    );
   }
   if (typeof speechSynthesis !== 'undefined')
     speechSynthesis.addEventListener?.('voiceschanged', () => app.querySelector('.content') && showReadButton());
@@ -66,12 +66,12 @@ export function createFrame(app, state, describe, afterDrawing = () => {}) {
   }
 
   function showHello() {
-    const { title, points, remember } = welcomeOf(state.guideStage);
+    const { title, points } = welcomeOf(state.guideStage);
     app.insertAdjacentHTML(
       'beforeend',
       `<div class="guide hello" role="dialog" aria-modal="true" aria-label="${title}"><div class="bubble"><h2>${title}</h2>
-      <ul>${points.map(([iconName, what, how]) => `<li><i>${icon(iconName, 26)}</i><div><b>${what}</b><span class="soft">${how}</span></div></li>`).join('')}</ul>
-      <p class="remember">${remember}</p><button class="main-button" id="guide-start" data-guide="start">Chỉ tôi cách dùng (1 phút)</button>
+      <ul>${points.map(([iconName, what]) => `<li><i>${icon(iconName, 26)}</i><b>${what}</b></li>`).join('')}</ul>
+      <button class="main-button" id="guide-start" data-guide="start">Chỉ tôi cách dùng</button>
       <button class="second-button" id="guide-skip" data-guide="close">Tôi tự xem</button></div></div>`,
     );
     keepFocusIn('guide-start');
@@ -187,7 +187,12 @@ export function createFrame(app, state, describe, afterDrawing = () => {}) {
   }
 
   /** The guide and the tabs work the same everywhere. Returns true when this press was one of them. */
-  function handleFramePress({ tab, guide, read }) {
+  function handleFramePress({ tab, guide, read, topic, question }) {
+    if (pressQuestion({ topic, question }, state)) {
+      showApp({ keepScroll: true });
+      focusOn(topic === undefined ? (question ? 'other-question' : `topic-${state.topic}`) : `topic-${topic}`);
+      return true;
+    }
     if (read !== undefined) {
       pressRead();
       return true;

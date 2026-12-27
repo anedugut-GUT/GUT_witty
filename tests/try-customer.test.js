@@ -1,0 +1,34 @@
+import { expect, test } from 'vitest';
+import { listPeople } from '../src/modules/shell/try-customer.js';
+
+const stages = { a: 2, b: 4, c: 5, d: 1 };
+const customer = (id, line, homeId, carer) => ({ id, line, homeId, carer });
+const book = {
+  stageOf: ({ id }) => stages[id],
+  HOMES: [
+    { id: 'MB-01', line: 'MB', step: 3, agent: 'Minh' },
+    { id: 'MB-02', line: 'MB', step: 4, agent: 'Minh' },
+    { id: 'CT-01', line: 'CT', step: 4, agent: 'Lan' },
+    { id: 'HS-01', line: 'HS', step: 2, agent: 'An' },
+  ],
+  CUSTOMERS: [
+    customer('d', 'MB', '', 'Minh'),
+    customer('a', 'MB', 'MB-01', 'Minh'),
+    customer('b', 'MB', 'MB-02', 'Lan'),
+    customer('c', 'CT', 'CT-01', 'Lan'),
+  ],
+};
+
+test('the first page offers one person of every kind, each with something to look at', () => {
+  expect(listPeople(book).map(({ id, role, target }) => [id, role, target.id])).toEqual([
+    ['looking', 'buyer', 'a'],
+    ['paid', 'buyer', 'b'],
+    ['renter', 'renter', 'c'],
+    ['owner', 'homeOwner', 'MB-01'],
+    ['homestay', 'homeOwner', 'HS-01'],
+  ]);
+});
+
+test('kinds nobody fits are left out instead of opening an empty page', () => {
+  expect(listPeople({ ...book, CUSTOMERS: [], HOMES: [] })).toEqual([]);
+});
