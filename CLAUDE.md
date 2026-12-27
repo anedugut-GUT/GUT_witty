@@ -45,4 +45,6 @@ Everything in the code is English: names of variables, functions, fields, files,
 - Live, the website asks `/staff/book` on its own address. `worker/index.js` passes it to the server of the book. Cloudflare Access guards `/staff` and sends the email code; the server decides who may come in. The website never decides that.
 - `window.person` is who signed in, or `null` while the lock is off. An agent works under `person.name`, never a fixed name.
 - `privacy.html` and `terms.html` are drafts. Yellow words (`<mark>`) wait for the company. Do not promise there what the server does not do yet.
+- Photos of homes go to the server on their own (`src/modules/shell/home-photos.js`), after `shared/widgets/shrink-photo.js` made them small. A photo with `data` is not saved yet; never drop it. Drawings only stand in where a home has no real photo.
+- An agent leaves through `window.saveDeparture`. Customers and homes are handed over afterwards on the "Giao khách và căn nhà" screen.
 - Local runs use sample data and save nothing (`src/shared/config.js`).

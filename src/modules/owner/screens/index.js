@@ -2,7 +2,7 @@ import { handoverScreen, paperCheckScreen } from './approvals.js';
 import { changeAgentScreen, customerDetailScreen, customersScreen, searchScreen } from './customers.js';
 import { overviewScreen, loginScreen } from './home.js';
 import { homeDetailScreen, lineDetailScreen, homesScreen, assignHomeScreen } from './homes.js';
-import { coachingScreen, commissionRulesScreen, staffScreen, staffDetailScreen } from './staff.js';
+import { coachingScreen, commissionRulesScreen, leavingScreen, staffScreen, staffDetailScreen } from './staff.js';
 
 const SCREENS = {
   paperCheck: paperCheckScreen,
@@ -20,6 +20,7 @@ const SCREENS = {
   search: searchScreen,
   coaching: coachingScreen,
   agent: staffDetailScreen,
+  leaving: leavingScreen,
   customer: customerDetailScreen,
 };
 export { SCREENS };

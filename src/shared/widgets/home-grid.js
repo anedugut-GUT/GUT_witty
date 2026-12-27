@@ -141,7 +141,7 @@ function homeGridCards() {
           '<button class="grid-card" ' +
           homeGrid.openAttribute(x.id) +
           '><span class="grid-photo">' +
-          book.homePicture(x, 0) +
+          book.homePicture(x, 0, true) +
           book.areaBadge(x) +
           '<span class="grid-tag ' +
           (z[0] === 'sos' ? 'stopped' : x.step < 2 ? 'waiting' : z[0] === 'warn' ? 'waiting' : x.step >= 4 ? 'closed' : '') +

@@ -101,7 +101,7 @@ function feedCard() {
 
 const homeRow = (k) => {
   const z = book.homeStatus(k.id);
-  return `<button class="customer-row" data-go="home:${k.id}"><span style="flex:0 0 64px;height:56px;border-radius:10px;overflow:hidden">${book.homePicture(k, 0)}</span><span style="min-width:0;flex:1;padding:0 4px 0 10px;text-align:left"><b>${escapeHtml(k.name)}</b><br><span class="lb">${k.id} · ${book.homePrice(k)} · ${k.agent} phụ trách</span></span><span style="display:flex;align-items:center;gap:6px;flex:none"><span class="pill ${z[0]}">${z[1]}</span>${chevron}</span></button>`;
+  return `<button class="customer-row" data-go="home:${k.id}"><span style="flex:0 0 64px;height:56px;border-radius:10px;overflow:hidden">${book.homePicture(k, 0, true)}</span><span style="min-width:0;flex:1;padding:0 4px 0 10px;text-align:left"><b>${escapeHtml(k.name)}</b><br><span class="lb">${k.id} · ${book.homePrice(k)} · ${k.agent} phụ trách</span></span><span style="display:flex;align-items:center;gap:6px;flex:none"><span class="pill ${z[0]}">${z[1]}</span>${chevron}</span></button>`;
 };
 
 const CUSTOMER_REQUESTS = ['Xem dữ liệu của mình', 'Sửa thông tin', 'Ngừng nhận tin', 'Xóa dữ liệu'];
