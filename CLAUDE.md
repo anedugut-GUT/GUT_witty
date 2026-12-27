@@ -54,6 +54,7 @@ Everything in the code is English: names of variables, functions, fields, files,
 - `changes.html` tells the company which numbers are real, which are assumed, and what was dropped. When the sample or a commission rate changes, change the page too: `tests/changes.test.js` compares them.
 - Photos on a customer's link are asked for with a POST and shown from memory (`src/modules/customer/link-photos.js`). Never put the code of a link into an address.
 - A customer who asked not to be called (`book.wantsNoContact`) is never on a list of calls, and has no call or message button.
-- `start.html` is where someone leaves their number. When the words they agree to change, change the day in `CONSENT_WORDS` of the backend (`src/new-customers.js`) too.
+- `start.html` is what someone new sees: hello, the homes on offer (`GET /homes` of the backend), one home, and the time to see it. The part after `#` in the address says which screen is open. The words, `src/modules/start/screens.js`; the steps, `main.js`. The person, the home and the time go to the agent as one line in the history. The time is a wish until the agent agrees on it.
+- Someone also leaves their number there. When the words they agree to change, change the day in `CONSENT_WORDS` of the backend (`src/new-customers.js`) too.
 - Reminders of viewings are written for the agent and sent by hand (`src/modules/sale/reminders.js`). Nothing is sent by itself.
 - Local runs use sample data and save nothing (`src/shared/config.js`).

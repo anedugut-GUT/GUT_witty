@@ -109,3 +109,10 @@ test('the owner hears what customers did themselves, someone new first', () => {
   expect(news.map(({ text }) => text)).toEqual(['Chị B để lại số trên web. Mua nhà', 'Anh A muốn mua']);
   expect(news[0].who).toBe('Lan chăm');
 });
+
+test('a day with many new numbers does not hide from the owner who is coming to see a home', () => {
+  const person = (name, note) => ({ name, carer: 'Lan', hist: [pressed(note, 0)] });
+  const added = ['Anh A', 'Chị B', 'Cô C'].map((name) => person(name, 'Khách tự bấm: để lại số trên web. Mua nhà'));
+  const news = visits.customerNews([...added, person('Chú D', 'Khách tự bấm: sẽ tới xem lúc 09:30 ngày 03/01')]);
+  expect(news.map(({ text }) => text.slice(0, 5).trim())).toEqual(['Anh A', 'Chú D', 'Chị B', 'Cô C']);
+});
