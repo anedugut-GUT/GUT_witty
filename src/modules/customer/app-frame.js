@@ -1,11 +1,15 @@
 /* The frame around every customer screen: photo and greeting on top, tabs at the bottom, the guide and the short reply.
    The sample and the real screens both draw through this. */
+import { listGuideSteps, welcomeOf } from './guide-words.js';
 import { icon } from './icons.js';
 import { photo } from './parts.js';
 import { hasVoice, isReadingNow, readScreen, startReading, stopReading } from './read-aloud.js';
 
 const REPLY_MILLISECONDS = 3500;
 const SCREEN_EDGE = 14;
+const CLOSED = -1;
+const HELLO = 0; // guideStep 0 is the hello, 1 is the first step of the walk
+const SEEN = 'customer-guide-seen';
 export const element = (id) => document.getElementById(id);
 export const focusOn = (id) => element(id)?.focus({ preventScroll: true });
 
@@ -23,12 +27,13 @@ export function createFrame(app, state, describe, afterDrawing = () => {}) {
     app.style.setProperty('--text-size', `${state.textSize}px`);
     app.innerHTML = `<div class="content"><header class="${isFirstTab ? 'tall' : ''}">${photo(isFirstTab ? topPhoto : 'city', '')}
     <div><h1>${isFirstTab ? greeting : tabs[state.tab][0]}</h1>${company ? `<small>${company}</small>` : ''}</div>${tools}
-    <button id="guide-open" data-guide="0">${icon('help', 21)}Cách dùng</button></header>${screen}</div>
+    <button id="guide-open" data-guide="here">${icon('help', 21)}Cách dùng</button></header>${screen}</div>
     <nav aria-label="Các mục">${tabButtons.join('')}</nav>${state.reply ? `<div class="reply ${state.isProblem ? 'problem' : ''}" role="${state.isProblem ? 'alert' : 'status'}">${state.isProblem ? icon('alert', 22) : ''}${state.reply}</div>` : ''}`;
     app.querySelector('.content').scrollTop = scrollTop;
     afterDrawing();
     showReadButton();
-    if (state.guideStep >= 0) showGuide();
+    if (state.guideStep === HELLO) showHello();
+    else if (state.guideStep > HELLO) showGuide();
   }
 
   /** Right under the most important card, where the eye already is. Phones load their voices late, so it can appear later. */
@@ -53,23 +58,57 @@ export function createFrame(app, state, describe, afterDrawing = () => {}) {
     focusOn('read-aloud');
   }
 
+  /** Until the guide is closed, the keyboard and screen readers stay in it. */
+  function keepFocusIn(id) {
+    app.querySelector('.content').inert = true;
+    app.querySelector('nav').inert = true;
+    focusOn(id);
+  }
+
+  function showHello() {
+    const { title, points, remember } = welcomeOf(state.guideStage);
+    app.insertAdjacentHTML(
+      'beforeend',
+      `<div class="guide hello" role="dialog" aria-modal="true" aria-label="${title}"><div class="bubble"><h2>${title}</h2>
+      <ul>${points.map(([iconName, what, how]) => `<li><i>${icon(iconName, 26)}</i><div><b>${what}</b><span class="soft">${how}</span></div></li>`).join('')}</ul>
+      <p class="remember">${remember}</p><button class="main-button" id="guide-start" data-guide="start">Chỉ tôi cách dùng (1 phút)</button>
+      <button class="second-button" id="guide-skip" data-guide="close">Tôi tự xem</button></div></div>`,
+    );
+    keepFocusIn('guide-start');
+  }
+
+  /** Every step of the walk through all the tabs, worked out once when it starts. */
+  function listSteps() {
+    const { tab } = state;
+    const { tabs } = describe(state);
+    const draw = (name) => {
+      state.tab = name;
+      return describe(state);
+    };
+    const steps = listGuideSteps(tabs, draw, { hasVoice: hasVoice() });
+    state.tab = tab;
+    return steps;
+  }
+
   function showGuide() {
-    const steps = describe(state).guides[state.tab].filter(([id]) => element(id));
-    const [id, iconName, title, text] = steps[state.guideStep];
-    const isLast = state.guideStep === steps.length - 1;
+    const { guideSteps, guideStep } = state;
+    const { id, iconName, title, text, isTab } = guideSteps[guideStep - 1];
+    // Something can go away while the guide is open, such as a voice. Then the next step is shown.
+    if (!element(id)) return moveGuide('next');
+    const isLast = guideStep === guideSteps.length;
     const content = app.querySelector('.content');
-    content.scrollTop += element(id).getBoundingClientRect().top - content.getBoundingClientRect().top - SCREEN_EDGE;
+    if (!isTab) content.scrollTop += element(id).getBoundingClientRect().top - content.getBoundingClientRect().top - SCREEN_EDGE;
     const frame = app.getBoundingClientRect();
     const target = element(id).getBoundingClientRect();
     const top = Math.max(target.top - frame.top - 5, 4);
-    const bottom = Math.min(target.bottom - frame.top + 5, frame.height - 92);
+    const bottom = isTab ? target.bottom - frame.top + 3 : Math.min(target.bottom - frame.top + 5, frame.height - 92);
     const isBubbleBelow = (top + bottom) / 2 < frame.height / 2;
     app.insertAdjacentHTML(
       'beforeend',
       `<div class="guide" role="dialog" aria-modal="true" aria-label="${title}"><div class="spotlight"></div>
-    <div class="bubble ${isBubbleBelow ? 'below' : 'above'}"><div class="message"><i>${icon(iconName, 38)}</i><div><b>${title}</b><p class="soft">${text}</p></div></div>
-    <div class="buttons"><button class="second-button" id="guide-skip" data-guide="-1">Bỏ qua</button>
-    <button class="main-button" id="guide-next" data-guide="${isLast ? -1 : state.guideStep + 1}">${isLast ? 'Tôi hiểu rồi' : 'Tiếp'}</button></div></div></div>`,
+    <div class="bubble ${isBubbleBelow ? 'below' : 'above'}"><div class="message"><i>${icon(iconName, 38)}</i><div><small>Bước ${guideStep} trên ${guideSteps.length}</small><b>${title}</b><p class="soft">${text}</p></div></div>
+    <div class="buttons"><button class="second-button" id="guide-skip" data-guide="close" ${isLast ? 'hidden' : ''}>Bỏ qua</button>
+    <button class="main-button" id="guide-next" data-guide="next">${isLast ? 'Tôi hiểu rồi' : 'Tiếp'}</button></div></div></div>`,
     );
     /* The bubble must never cover the part it points at. */
     const bubble = app.querySelector('.bubble');
@@ -78,14 +117,54 @@ export function createFrame(app, state, describe, afterDrawing = () => {}) {
     const lightBottom = isBubbleBelow ? Math.min(bottom, bubble.offsetTop - 10) : bottom;
     spotlight.style.top = `${lightTop}px`;
     spotlight.style.height = `${lightBottom - lightTop}px`;
-    /* Until the guide is closed, the keyboard and screen readers stay in the bubble. */
-    content.inert = true;
-    app.querySelector('nav').inert = true;
-    focusOn('guide-next');
+    // A small button gets a small light. A card is lit over the whole width.
+    if (target.width < frame.width * 0.6) {
+      spotlight.style.left = `${Math.max(target.left - frame.left - 5, 3)}px`;
+      spotlight.style.right = `${Math.max(frame.right - target.right - 5, 3)}px`;
+    }
+    keepFocusIn('guide-next');
+  }
+
+  const seenStages = () => {
+    try {
+      return JSON.parse(localStorage.getItem(SEEN)) ?? [];
+    } catch {
+      return [];
+    }
+  };
+  function rememberSeen() {
+    try {
+      localStorage.setItem(SEEN, JSON.stringify([...new Set([...seenStages(), state.guideStage])]));
+    } catch {
+      // A private window keeps nothing, so the hello comes back next time.
+    }
+  }
+
+  /** Says hello the first time someone opens this kind of page on this phone. */
+  function welcome(stage) {
+    state.guideStage = stage;
+    if (seenStages().includes(stage)) return;
+    state.guideStep = HELLO;
+    showApp();
+  }
+
+  /** go: "start" from the first tab, "here" from the tab that is open, "next" or "close". */
+  function moveGuide(go) {
+    if (go === 'start' || go === 'here') {
+      state.guideSteps = listSteps();
+      const isHere = ({ tab, isTab }) => tab === state.tab && !isTab;
+      state.guideStep = go === 'here' ? state.guideSteps.findIndex(isHere) + 1 : 1;
+      if (state.guideStage) rememberSeen();
+    } else if (go === 'next') state.guideStep += 1;
+    if (go === 'close' || state.guideStep > state.guideSteps.length) return closeGuide();
+    const isOtherTab = state.tab !== state.guideSteps[state.guideStep - 1].tab;
+    state.tab = state.guideSteps[state.guideStep - 1].tab;
+    showApp({ keepScroll: !isOtherTab });
   }
 
   function closeGuide() {
-    state.guideStep = -1;
+    if (state.guideStage) rememberSeen();
+    state.guideStep = CLOSED;
     showApp({ keepScroll: true });
     focusOn('guide-open');
   }
@@ -115,15 +194,13 @@ export function createFrame(app, state, describe, afterDrawing = () => {}) {
     }
     if (tab || guide) stopReading();
     if (tab) {
-      Object.assign(state, { tab, guideStep: -1 });
+      Object.assign(state, { tab, guideStep: CLOSED });
       showApp();
       focusOn(`tab-${tab}`);
       return true;
     }
     if (guide) {
-      state.guideStep = +guide;
-      if (state.guideStep < 0) closeGuide();
-      else showApp({ keepScroll: true });
+      moveGuide(guide);
       return true;
     }
     return false;
@@ -140,9 +217,16 @@ export function createFrame(app, state, describe, afterDrawing = () => {}) {
     if (hidden > 0) content.scrollTop += Math.min(hidden, Math.max(room, 0));
   }
 
-  addEventListener('keydown', (event) => {
-    if (event.code === 'Escape' && state.guideStep >= 0) closeGuide();
+  /* Pressing the part that is lit works as well, the way everybody tries it. */
+  app.addEventListener('click', ({ target, clientX, clientY }) => {
+    if (state.guideStep <= HELLO || !target.closest('.guide') || target.closest('.bubble')) return;
+    const light = app.querySelector('.spotlight').getBoundingClientRect();
+    if (clientX >= light.left && clientX <= light.right && clientY >= light.top && clientY <= light.bottom) moveGuide('next');
   });
 
-  return { showApp, showReply, clearReply, handleFramePress, bringIntoView };
+  addEventListener('keydown', (event) => {
+    if (event.code === 'Escape' && state.guideStep > CLOSED) closeGuide();
+  });
+
+  return { showApp, showReply, clearReply, handleFramePress, bringIntoView, welcome };
 }

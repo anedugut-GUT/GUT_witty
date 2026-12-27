@@ -88,7 +88,7 @@ export function dealProgress(view) {
     `${status(isLate ? 'needed' : 'waiting', `Bước ${position} trên ${needed.length}`)}<h2>${name}</h2><p>${about}.</p><p class="soft">${meaning}.</p>
     <div class="progress">${needed.map((item) => `<i class="${item.state === 'done' ? 'done' : item === step ? 'current' : ''}"></i>`).join('')}</div>
     <p class="updated">Sale ghi bước nào là hiện ngay tại đây. Xem lúc <span id="read-at">${view.now.slice(11, 16).replace(/^0/, '')}</span> hôm nay.</p>`,
-  )}<h3>Từ lúc cọc tới lúc nhận nhà</h3><div class="card">${stepList(view, names)}</div>`;
+  )}<h3>Từ lúc cọc tới lúc nhận nhà</h3><div class="card" id="deal-list">${stepList(view, names)}</div>`;
 }
 
 /* ---- The day of the keys ---- */

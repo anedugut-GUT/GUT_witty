@@ -3,6 +3,7 @@ import { downloadCalendar, shareVisit } from './calendar.js';
 import { createFrame, element, focusOn } from './app-frame.js';
 import { formatDate, formatMoment, formatTime } from './moments.js';
 import { openLink, readLinkCode, sendAction } from './link.js';
+import { stageOf } from './guide-words.js';
 import { HOME_BOOK_REPLIES, loadChecks, newHomeBook, pressHomeBook, typeHomeBook, typedDetails } from './after-deposit.js';
 import { isExtra, moveSun, newExtras, pressExtra } from './extras.js';
 import { loadPhotos, photoAddress } from './link-photos.js';
@@ -54,7 +55,9 @@ const state = {
   open: new Set(), // lines that are unfolded
   asking: '', // the one question that waits for a second press, such as 'cancel'
   loan: null,
-  guideStep: -1,
+  guideStep: -1, // -1 closed, 0 the hello, then the steps
+  guideSteps: [],
+  guideStage: '',
   isJourneyOpen: false,
   reply: '',
   textSize: TEXT_SIZES.includes(savedTextSize()) ? savedTextSize() : TEXT_SIZES[0],
@@ -143,6 +146,7 @@ async function load() {
     const isNew = isFirst || JSON.stringify({ ...answer.view, now: '' }) !== JSON.stringify({ ...view, now: '' });
     const isInterrupted = takeView(answer.view);
     if (isNew) frame.showApp({ keepScroll: !isFirst });
+    if (isNew) frame.welcome(stageOf(view));
     else if (element('read-at')) element('read-at').textContent = formatTime(view.now);
     if (isInterrupted) frame.showReply('Vừa có thay đổi, bạn xem lại rồi bấm nhé.', { isProblem: true });
     return true;
