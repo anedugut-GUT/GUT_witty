@@ -73,7 +73,7 @@ const funnel = (list, sel) => {
     worst: w,
     html: SALE_STAGES.map(
       (s, i) =>
-        `<button class="fb ${sel === i ? 'sel' : ''}" data-funnel="${i}"><span style="width:62px">${stageNames[i]}</span><span class="track"><span class="fill" style="display:block;width:${Math.max((v[i] / (v[0] || 1)) * 100, 2)}%;background:${i === w ? '#b42318' : '#C9A54A'}"></span></span><span style="width:36px;text-align:right">${formatNumber(v[i])}</span></button>`,
+        `<button class="fb ${sel === i ? 'sel' : ''}" data-funnel="${i}"><span style="width:62px">${stageNames[i]}</span><span class="track"><span class="fill" style="display:block;width:${Math.max((v[i] / (v[0] || 1)) * 100, 2)}%;background:${i === w ? 'var(--red)' : 'var(--good)'}"></span></span><span style="width:36px;text-align:right">${formatNumber(v[i])}</span></button>`,
     ).join(''),
   };
 };
@@ -86,7 +86,7 @@ function feedCard() {
   try {
     f = parent.FEED || [];
   } catch (_) {}
-  return `<div class="sec">Vừa xảy ra trong công ty</div><div class="cd">${
+  return `<div class="sec">Vừa xảy ra</div><div class="cd">${
     f.length
       ? f
           .slice(0, 4)
@@ -95,7 +95,7 @@ function feedCard() {
               `<div style="padding:6px 0;border-bottom:1px solid #E1E4EA">${String(x.text).replace(/[&<>]/g, '')} <span class="lb">· ${x.who}</span></div>`,
           )
           .join('')
-      : '<div class="lb">Sale làm gì, hiện ngay ở đây.</div>'
+      : '<div class="lb">Chưa có gì mới</div>'
   }</div>`;
 }
 

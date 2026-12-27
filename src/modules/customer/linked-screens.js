@@ -4,7 +4,7 @@
 import { linkPhoto } from './link-photos.js';
 import { amount, answer, bill, chips, expandableList, facts, journey, loanCalculator, photo, status, visitTime } from './parts.js';
 import { exactMoney } from './rules.js';
-import { addDays, dayOf, formatDate, formatMoment, formatTime, formatWeekday } from './moments.js';
+import { addDays, dayOf, formatDate, formatMoment, formatTime, formatWeekday, daysAhead } from './moments.js';
 import { icon } from './icons.js';
 import { BUYING_STEPS, RENTING_STEPS } from './steps.js';
 
@@ -123,7 +123,7 @@ function visitBefore(state, view) {
     ? `<p class="soft">${view.whyNoTimes}</p>`
     : main('accept', 'Tôi sẽ tới', { action: 'bookViewing', at: viewing.at });
   return raised(
-    `${isAgreed ? status('done', 'Đã xác nhận') : status('waiting', 'Đang chờ bạn trả lời')}${visitTime(formatMoment(viewing.at), formatDate(viewing.at))}${visitDetails(view)}
+    `${isAgreed ? status('done', ['Đã xác nhận', daysAhead(viewing.at, view.now)].filter(Boolean).join(' · ')) : status('waiting', 'Đang chờ bạn trả lời')}${visitTime(formatMoment(viewing.at), formatDate(viewing.at))}${visitDetails(view)}
     ${isPicking ? timePicker(others, 'Chọn giờ khác, có hiệu lực ngay') : isAgreed ? KEEP_VISIT : accept}
     ${quiet('other-time', isPicking ? 'Không đổi nữa' : 'Đổi giờ khác', { ask: 'other-time' })}
     ${isPicking ? '' : askTwice(state, 'cancel', 'Hủy lịch xem', 'Hủy lịch này? Giờ của bạn sẽ mở cho người khác.', 'Hủy lịch xem', { action: 'cancelViewing', at: viewing.at })}`,

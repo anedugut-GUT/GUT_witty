@@ -17,6 +17,7 @@ function monthStart(monthsBack) {
 var PERIODS = {
   day: ['Hôm nay', TODAY, 1],
   week: ['7 ngày qua', new Date(TODAY.getFullYear(), TODAY.getMonth(), TODAY.getDate() - 6), 1],
-  month: ['Tháng này', monthStart(0), 4],
+  // The owner said about 3 homes a month (24/12/2026).
+  month: ['Tháng này', monthStart(0), 3],
 };
 export { sampleDate, PERIODS, TODAY, monthStart };

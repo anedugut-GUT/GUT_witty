@@ -27,7 +27,7 @@ export function ownPressesCard(customers) {
   return `<div id="own-presses" class="card visit-card"><h2>Khách vừa tự bấm</h2>${presses
     .map(
       ({ customer, entry }) =>
-        `<button class="visit-press" data-open="${customer.id}"><span><b>${escapeHtml(customer.name)}</b>${escapeHtml(visits.ownPress(entry))}</span><small>${entry.date === book.TODAY ? 'Hôm nay' : formatDay(entry.date)}</small></button>`,
+        `<button class="visit-press" data-open="${customer.id}"><span><b>${escapeHtml(customer.name)}</b>${escapeHtml(visits.pressText(entry))}</span><small>${entry.date === book.TODAY ? 'Hôm nay' : formatDay(entry.date)}</small></button>`,
     )
     .join('')}</div>`;
 }

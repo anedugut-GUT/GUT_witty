@@ -2,11 +2,10 @@ import { ui } from './state.js';
 import { render } from './view.js';
 
 const TOUR = [
-  ['#signed-count', 'Số căn đã bán', 'Mỗi ô sáng = 1 căn.'],
-  ['#decisions', 'Chờ quyết định', 'Giao khách, kiểm giấy tờ.'],
-  ['#main-line', 'Mảng chính', 'Bấm để xem chi tiết.'],
-  ['.tile[data-tab="customers"]', 'Khách bị quên', 'Bấm để xem là ai.'],
-  ['.tile[data-need-help]', 'Sale cần giúp', 'Bấm để xem là ai.'],
+  ['#decisions', 'Việc làm trước', 'Bấm vào ô là làm ngay.'],
+  ['#next-tasks', 'Việc tiếp theo', 'Bấm từng dòng để xem.'],
+  ['#signed-count', 'Số căn đã chốt', 'Mỗi vạch xanh = 1 căn.'],
+  ['#business-lines', 'Khách theo mảng', 'Phần đỏ là khách trễ hẹn.'],
   ['#commission-rules', 'Cách chia hoa hồng', 'Sale cũng thấy trang này.'],
   ['#nav', 'Đổi trang', 'Bấm 4 nút ở dưới.'],
 ];
