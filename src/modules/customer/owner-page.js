@@ -10,6 +10,7 @@ import {
   dayTimes,
   factsOf,
   gallery,
+  homeThumbs,
   main,
   momentId,
   nowCard,
@@ -275,7 +276,7 @@ export function ownerPage(state, view) {
     pictures: gallery(home),
     side: top + card,
     action,
-    rest: `${parts(state, lines)}${isHomestay || isOver ? nextWishes(state, view) : ''}${myDataParts(state, view)}${photoCredits(home)}
+    rest: `${homeThumbs(home)}${parts(state, lines)}${isHomestay || isOver ? nextWishes(state, view) : ''}${myDataParts(state, view)}${photoCredits(home)}
       <p class="soft updated">Cập nhật <span id="read-at">${formatTime(view.now)}</span>. Link của riêng bạn, đừng gửi cho ai.</p>`,
   });
 }

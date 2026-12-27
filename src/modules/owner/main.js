@@ -11,7 +11,7 @@ import { startTour, tourBlocker } from './tour.js';
 import { render, switchTab } from './view.js';
 import { startDisplaySettings } from '../../shared/display-settings.js';
 
-// Called by index.html.
+// Called by team.html.
 Object.assign(window, { switchTab, startTour });
 
 window.redraw = () => {
