@@ -1,6 +1,16 @@
+import { customersToRemind } from '../company-state.js';
 import { SALE_STAGES, book, escapeHtml, channelIcon, formatDay, chevron, topBar, formatNumber } from '../format.js';
 import { agentChoices, undoBar } from '../handover.js';
-import { CUSTOMER_REQUESTS, needsAttention, homestayQuestion, customerRow, customerStatus, funnel, taskButton } from '../parts.js';
+import {
+  CUSTOMER_REQUESTS,
+  needsAttention,
+  homestayQuestion,
+  customerRow,
+  customerStatus,
+  funnel,
+  remindAllButton,
+  remindButton,
+} from '../parts.js';
 import { ui } from '../state.js';
 
 const changeAgentScreen = (id) => {
@@ -19,7 +29,7 @@ const customersScreen = () => {
   return `<div class="hero" style="padding-bottom:18px"><h1>Khách hàng</h1><p>${formatNumber(all.length)} khách trong sổ · dữ liệu mẫu giả định</p></div><div class="body">
  <div class="filters"><select data-list-filter="customerLine" aria-label="Lọc theo mảng"><option value="">Mọi mảng</option>${book.BUSINESS_LINES.map((d) => `<option value="${d.id}" ${ui.filters.customerLine === d.id ? 'selected' : ''}>${d.name}</option>`).join('')}</select></div>
  <div class="cd sos" style="border:none"><div style="font-size:14px">Chỗ rơi khách nhiều nhất</div><b style="font-size:17px">${p.counts[p.worst - 1] - p.counts[p.worst]} khách dừng trước bước ${SALE_STAGES[p.worst]}</b></div>
- ${overdue ? taskButton('chia', 'Nhắc sale gọi ' + overdue + ' khách trễ hẹn', 'Đã nhắc sale', 'Chủ công ty nhắc sale gọi ' + overdue + ' khách trễ hẹn', '').replace('data-task=', 'data-remind-all="1" data-task=') : ''}
+ ${overdue ? remindAllButton(ui.filters.customerLine, customersToRemind(ui.filters.customerLine).length) : ''}
  <div class="sec">Khách đi qua 6 bước</div><div class="cd">${p.html}<div class="lb" style="margin-top:6px">Bấm một bước để xem khách ở bước đó</div></div>
  <div class="sec">${ui.view.filter === null ? 'Khách cần gọi lại' : 'Đang ở bước ' + SALE_STAGES[ui.view.filter]} · ${list.length}</div>
  <div class="cd" style="padding:2px 12px">${
@@ -51,7 +61,7 @@ const customerDetailScreen = (id) => {
    .map(([x, i]) => `<div class="${i < s ? 'done' : i === s ? (z[0] === 'sos' ? 'stuck' : 'now') : ''}"><i></i>${x}</div>`)
    .join('')}</div></div>
  ${c.line === 'HS' && s >= 5 ? homestayQuestion : ''}
- ${s < 5 ? `<div class="cd ${z[0]}" style="border:none"><div style="font-size:14px">Việc tiếp theo</div><b>${book.needsNewAgent(c) ? 'Giao cho người mới' : escapeHtml(n.text)}</b></div>${book.needsNewAgent(c) ? `<button class="go" data-go="handover">Chọn người nhận khách</button>` : taskButton(c.id, 'Nhắc ' + c.carer + ' làm hôm nay', 'Đã nhắc ' + c.carer, 'Chủ công ty nhắc ' + c.carer + ': ' + c.name, '').replace('data-task=', 'data-remind="' + c.carer + '" data-task=')}` : ''}
+ ${s < 5 ? `<div class="cd ${z[0]}" style="border:none"><div style="font-size:14px">Việc tiếp theo</div><b>${book.needsNewAgent(c) ? 'Giao cho người mới' : escapeHtml(n.text)}</b></div>${book.needsNewAgent(c) ? `<button class="go" data-go="handover">Chọn người nhận khách</button>` : remindButton(c, 'Nhắc ' + c.carer + ' làm hôm nay')}` : ''}
  <div class="cd"><div class="lb">Hoa hồng căn này${s < 5 ? ' nếu khách ký' : ''}${book.COMMISSION_CONFIRMED[c.line] ? '' : ' · mức thử'}</div>${c.price ? sharers.map((x) => `<div style="display:flex;justify-content:space-between;padding:4px 0"><span>${x} · ${Math.round(split[x] * 100)}%</span><b>${book.formatMoney(book.commissionOf(c, x))}</b></div>`).join('') + (sharers.length > 1 ? '<span class="lb">Khách đã chuyển người nên chia đôi, không cộng chồng.</span>' : '') : 'Chưa có giá căn'}</div>
  <div class="cd"><div class="lb">Chuyện đã xảy ra</div>${c.hist
    .slice(-6)

@@ -1,6 +1,6 @@
 import { book, chevron, escapeHtml } from '../format.js';
-import { feedCard, linesByStaff } from '../parts.js';
-import { ui } from '../state.js';
+import { activeCustomers, findCompanyState, isReminded, lateCustomers, lateDeposits } from '../company-state.js';
+import { feedCard, linesByStaff, remindButton } from '../parts.js';
 import { inbox } from '../../../shared/frame.js';
 import { icon } from '../../customer/icons.js';
 
@@ -11,33 +11,66 @@ const loginScreen =
  <div style="color:#B8BEC8;font-size:13px;text-align:center">Chỉ tài khoản được chủ công ty cấp quyền mới vào được</div>
  <div class="demo">Bản mẫu: nút này chưa đăng nhập thật và không thu thông tin nào. Chạm để vào xem thử.</div></div>`;
 
-/* Everything that waits for the owner, most urgent first. The first one becomes the big card. */
+/* Everything that waits for the owner, the biggest loss first. The first one becomes the big card. */
 const findOwnerTasks = () => {
+  const deposits = lateDeposits(),
+    [worstDeposit, ...otherDeposits] = deposits.filter((customer) => !isReminded(customer));
   const withoutAgent = book.CUSTOMERS.filter(book.needsNewAgent).length,
     papersToCheck = book.HOMES.filter((home) => home.step === 1).length,
-    overdue = book.CUSTOMERS.filter(book.isOverdue).length,
     needHelp = book.activeStaff().filter((person) => book.levelOf(person.name).kind === 'help').length;
   const requests = inbox.lead
     .map((request, index) => ({ request, number: index + 1 }))
     .filter(({ request }) => !request.done && (request.requested || request.transfer))
     .map(({ request, number }) => ({ tone: 'warn', words: escapeHtml(request.text), request: number }));
   return [
-    ...requests,
+    { tone: 'sos', customer: worstDeposit },
+    {
+      tone: 'sos',
+      count: otherDeposits.length,
+      words: 'khách cọc khác trễ hẹn',
+      button: 'Xem khách',
+      action: 'data-go="customerList:lateDeposit"',
+    },
     { tone: 'sos', count: withoutAgent, words: 'khách cần giao sale', button: 'Giao sale ngay', action: 'data-go="handover"' },
+    {
+      tone: 'sos',
+      count: lateCustomers().length,
+      words: 'khách trễ hẹn gọi',
+      isInSituation: true,
+      button: 'Xem khách',
+      action: 'data-go="customerList:late"',
+    },
+    ...requests,
     { tone: 'warn', count: papersToCheck, words: 'căn chờ giấy tờ', button: 'Xem giấy tờ', action: 'data-go="paperCheck"' },
-    { tone: 'sos', count: overdue, words: 'khách trễ hẹn gọi', button: 'Xem khách', action: 'data-tab="customers"' },
     { tone: 'warn', count: needHelp, words: 'sale cần hỗ trợ', button: 'Xem sale', action: 'data-need-help' },
-  ].filter((task) => task.request || task.count);
+    {
+      tone: 'inf',
+      count: deposits.filter(isReminded).length,
+      words: 'khách cọc đã nhắc gọi',
+      button: 'Xem khách',
+      action: 'data-go="customerList:lateDeposit"',
+    },
+  ].filter((task) => task.customer || task.request || task.count);
 };
 
 const decisionButtons = (task) =>
   `<button class="go" data-ok="${task.request}">Đồng ý</button><button class="go ghost" data-no="${task.request}">Giữ nguyên</button><p class="lb">Đồng ý: hoa hồng chia 50/50</p>`;
 
+/* A customer who paid a deposit and waits: the red part opens the customer, the green one acts at once. */
+const lateDepositCard = (customer) =>
+  `<div class="first-task alarm"><button class="alarm-box" data-go="customer:${customer.id}"><strong>${book.quietDays(customer)}</strong><span><small>ngày chưa gọi</small>${escapeHtml(customer.name)}<small>${book.stageName(customer, book.stageOf(customer))}${customer.price ? ' · ' + book.formatPrice(customer) : ''}</small></span></button>${
+    book.needsNewAgent(customer)
+      ? `<button class="go" data-go="changeAgent:${customer.id}">Giao sale ngay</button>`
+      : remindButton(customer, `Nhắc ${customer.carer} gọi ngay`)
+  }</div>`;
+
 /* The whole card is one button: red box with the number, green strip that says what a press does. */
 const firstTaskCard = (task) =>
-  task.request
-    ? `<div class="first-task"><span class="pill warn">Chờ bạn trả lời</span><h2>${task.words}</h2>${decisionButtons(task)}</div>`
-    : `<button class="first-task alarm ${task.tone}-task" ${task.action}><span class="alarm-box"><strong>${task.count}</strong><span>${task.words}</span></span><span class="go">${task.button}</span></button>`;
+  task.customer
+    ? lateDepositCard(task.customer)
+    : task.request
+      ? `<div class="first-task"><span class="pill warn">Chờ bạn trả lời</span><h2>${task.words}</h2>${decisionButtons(task)}</div>`
+      : `<button class="first-task alarm ${task.tone}-task" ${task.action}><span class="alarm-box"><strong>${task.count}</strong><span>${task.words}</span></span><span class="go">${task.button}</span></button>`;
 
 const taskRow = (task) => {
   const content = `<span class="round ${task.tone}">${task.request ? icon('message', 22) : task.count}</span><b class="task-text">${task.words}</b>`;
@@ -46,47 +79,41 @@ const taskRow = (task) => {
     : `<button class="task-row" ${task.action}>${content}${chevron}</button>`;
 };
 
-const signedCard = () => {
-  const [, since, goal] = book.PERIODS[ui.period],
-    signed = book.signedSince(since).length,
-    missing = goal - signed;
-  return `<div class="cd" id="signed-count"><div class="period-tabs" role="group" aria-label="Xem theo">${Object.entries(book.PERIODS)
-    .map(
-      ([period, [label]]) =>
-        `<button data-period="${period}" aria-pressed="${period === ui.period}" class="${period === ui.period ? 'on' : ''}">${label}</button>`,
-    )
-    .join('')}</div>
- <div class="signed-number"><b>${signed}</b> căn đã chốt<span class="lb">mốc giả định: ${goal}</span></div>
- <div class="goal-bar" aria-hidden="true">${Array.from({ length: goal }, (_, i) => `<i class="${i < signed ? 'reached' : ''}"></i>`).join('')}</div>
- <div class="lb">${missing > 0 ? `Còn ${missing} căn` : 'Đã đạt'}</div></div>`;
+/* Is the company well? One sentence and two numbers. Each number opens the customers it counts. */
+const situationCard = () => {
+  const { words, tone, signed, goal, late, active } = findCompanyState();
+  return `<div class="situation ${tone}" id="situation"><h2>${words}</h2><div class="situation-numbers">
+ <button id="signed-count" data-go="customerList:signed"><b>${signed}/${goal}</b><span>căn chốt tháng này</span></button>
+ <button data-go="customerList:late"><b>${late}/${active}</b><span>khách trễ hẹn</span></button></div></div>`;
 };
 
-/* One bar per business line: how many customers are looked after on time and how many are forgotten. */
+/* One bar per business line. The red part opens the late customers, the blue part those looked after on time. */
 const businessLinesCard = () => {
-  const lines = linesByStaff().map(({ line, customers, signed }) => {
-    const active = customers.filter(book.isActive);
-    return { line, active: active.length, overdue: active.filter(book.isOverdue).length, signed: signed.length };
-  });
-  const longest = Math.max(...lines.map(({ active }) => active), 1),
-    overdueShare = ({ overdue, active }) => overdue / (active || 1),
-    worst = lines.reduce((most, current) => (overdueShare(current) > overdueShare(most) ? current : most));
+  const lines = linesByStaff().map(({ line }) => ({ line, active: activeCustomers(line.id).length, late: lateCustomers(line.id).length }));
+  const lateShare = ({ late, active }) => late / (active || 1),
+    worst = lines.reduce((most, current) => (lateShare(current) > lateShare(most) ? current : most));
+  const barPart = ({ line, count, kind, look, words }) =>
+    count
+      ? `<button class="${look}" style="flex:${count}" data-go="customerList:${kind}|${line.id}" aria-label="${line.name}: ${count} khách ${words}">${count}</button>`
+      : '';
   return `<div class="cd" id="business-lines">${lines
     .map(
-      ({ line, active, overdue, signed }) =>
-        `<button class="line-bar" data-go="line:${line.id}"><span class="line-head"><b>${line.name}</b><span class="lb">${signed ? `tháng này chốt ${signed} căn` : ''}</span>${chevron}</span>
- <span class="care-bar" style="width:${(active / longest) * 100}%">${active - overdue ? `<i class="on-time" style="flex:${active - overdue}">${active - overdue}</i>` : ''}${overdue ? `<i class="forgotten" style="flex:${overdue}">${overdue}</i>` : ''}</span></button>`,
+      ({ line, active, late }) =>
+        `<div class="line-bar"><button class="line-head" data-go="line:${line.id}"><b>${line.name}</b><span class="lb">${active} khách</span>${chevron}</button>
+ <div class="care-bar">${barPart({ line, count: late, kind: 'late', look: 'forgotten', words: 'trễ hẹn' })}${barPart({ line, count: active - late, kind: 'onTime', look: 'on-time', words: 'đúng hẹn' })}</div></div>`,
     )
     .join('')}
- <div class="care-legend"><span><i class="on-time"></i>Đúng hẹn</span><span><i class="forgotten"></i>Trễ hẹn</span></div>
- <p class="reading">${worst.overdue ? `<b>${worst.line.name}</b>: ${worst.overdue}/${worst.active} khách trễ hẹn` : 'Không khách nào trễ hẹn'}</p></div>`;
+ <div class="care-legend"><span><i class="forgotten"></i>Trễ hẹn</span><span><i class="on-time"></i>Đúng hẹn</span></div>
+ <p class="reading">${worst.late ? `<b>${worst.line.name}</b> trễ nhiều nhất: ${worst.late}/${worst.active} khách` : 'Không khách nào trễ hẹn'}</p></div>`;
 };
 
 const overviewScreen = () => {
-  const [firstTask, ...otherTasks] = findOwnerTasks();
+  const [firstTask, ...laterTasks] = findOwnerTasks(),
+    // The situation card already shows this number, once is enough.
+    otherTasks = laterTasks.filter((task) => !task.isInSituation);
   return `<div class="hero home-hero"><div class="hl"><div><h1>Chào chủ công ty</h1><p>Dữ liệu mẫu giả định</p></div><button class="hbtn" data-go="settings">Cài đặt</button></div></div>
- <div class="body home-body"><div id="decisions">${firstTask ? firstTaskCard(firstTask) : '<div class="first-task"><span class="pill inf">Xong</span><h2>Hết việc chờ</h2></div>'}</div>
+ <div class="body home-body">${situationCard()}<div id="decisions">${firstTask ? firstTaskCard(firstTask) : '<div class="first-task"><span class="pill inf">Xong</span><h2>Hết việc chờ</h2></div>'}</div>
  ${otherTasks.length ? `<div class="sec">Việc tiếp theo</div><div class="cd task-list" id="next-tasks">${otherTasks.map(taskRow).join('')}</div>` : ''}
- <div class="sec">Kết quả</div>${signedCard()}
  <div class="sec">Khách đang chăm</div>${businessLinesCard()}
  <button class="srch" data-go="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></svg>Tìm sale hoặc khách</button>
  <button class="row rs" id="commission-rules" data-go="commissionRules"><span><b>Luật hoa hồng</b></span>${chevron}</button>

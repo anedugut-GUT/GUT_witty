@@ -1,3 +1,4 @@
+import { customersToRemind } from './company-state.js';
 import { book } from './format.js';
 import { handleHandover } from './handover.js';
 import { CUSTOMER_REQUESTS } from './parts.js';
@@ -39,7 +40,7 @@ async function changeDeparture(button) {
 
 document.getElementById('shell').addEventListener('click', (e) => {
   const b = e.target.closest(
-    '[data-go],[data-tab],[data-back],[data-toast],[data-funnel],[data-login],[data-logout],[data-tour],[data-period],[data-task],[data-show-all],[data-level],[data-staff-view],[data-need-help],[data-pick-agent],[data-assign],[data-assign-all],[data-undo],[data-ok],[data-no],[data-note-to],[data-approve],[data-mortgage],[data-request],[data-home-line],[data-assign-home],[data-assign-all-homes],[data-leaving-reason],[data-leave],[data-come-back],[data-setting]',
+    '[data-go],[data-tab],[data-back],[data-toast],[data-funnel],[data-login],[data-logout],[data-tour],[data-task],[data-show-all],[data-level],[data-staff-view],[data-need-help],[data-pick-agent],[data-assign],[data-assign-all],[data-undo],[data-ok],[data-no],[data-note-to],[data-approve],[data-mortgage],[data-request],[data-home-line],[data-assign-home],[data-assign-all-homes],[data-leaving-reason],[data-leave],[data-come-back],[data-setting]',
   );
   if (!b) return;
   const refresh = () => {
@@ -164,21 +165,17 @@ document.getElementById('shell').addEventListener('click', (e) => {
     refresh();
     return;
   }
-  if (b.dataset.period) {
-    ui.period = b.dataset.period;
-    render('overview');
-    return;
-  }
   if (b.dataset.task) {
     const d = b.dataset;
-    doneTasks[d.task] = 1;
+    if (!d.remindAll) doneTasks[d.task] = 1;
     try {
       parent.FEED.unshift({ text: d.feed, who: 'Chủ công ty' });
     } catch (_) {}
     if (d.lead) inbox.lead.push({ by: 'Chủ công ty', text: d.lead });
     if (d.remindAll) {
       const q = {};
-      book.CUSTOMERS.filter((c) => book.isOverdue(c) && !book.needsNewAgent(c)).forEach((c) => {
+      customersToRemind(d.remindAll === 'all' ? '' : d.remindAll).forEach((c) => {
+        doneTasks[c.id] = 1;
         q[c.carer] = (q[c.carer] || []).concat(c.name);
       });
       Object.keys(q).forEach((n) =>

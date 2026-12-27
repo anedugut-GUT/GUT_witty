@@ -1,5 +1,6 @@
 import { handoverScreen, paperCheckScreen } from './approvals.js';
 import { changeAgentScreen, customerDetailScreen, customersScreen, searchScreen } from './customers.js';
+import { customerListScreen } from './customer-list.js';
 import { overviewScreen, loginScreen } from './home.js';
 import { homeDetailScreen, lineDetailScreen, homesScreen, assignHomeScreen } from './homes.js';
 import { settingsScreen } from './settings.js';
@@ -16,6 +17,7 @@ const SCREENS = {
   assignHome: assignHomeScreen,
   line: lineDetailScreen,
   customers: customersScreen,
+  customerList: customerListScreen,
   staff: staffScreen,
   commissionRules: commissionRulesScreen,
   search: searchScreen,

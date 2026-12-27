@@ -75,6 +75,40 @@
 }
 
 /* Overview */
+.situation {
+  border-radius: 18px;
+  padding: 14px;
+  box-shadow: 0 2px 4px #4a3b1a14;
+}
+.situation h2 {
+  margin: 0 0 10px;
+  font-size: 20px;
+  line-height: 1.25;
+}
+.situation-numbers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.situation-numbers button {
+  container-type: inline-size;
+  border: 0;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--ink);
+  text-align: left;
+}
+.situation-numbers b {
+  display: block;
+  font-size: clamp(18px, 26cqi, 28px);
+  line-height: 1.1;
+}
+.situation-numbers span {
+  font-size: 14px;
+  color: var(--sub);
+}
 #shell .home-hero {
   padding-bottom: 92px;
   border-radius: 0;
@@ -125,6 +159,16 @@
   font-size: 72px;
   font-weight: 800;
   line-height: 1;
+}
+button.alarm-box {
+  border: 0;
+  width: 100%;
+  text-align: left;
+}
+.alarm-box small {
+  display: block;
+  font-size: 16px;
+  font-weight: 600;
 }
 .warn-task .alarm-box {
   background: #ffd98a;
@@ -182,58 +226,22 @@
   font-size: 19px;
   font-weight: 800;
 }
-#signed-count .period-tabs {
-  margin: 0 0 12px;
-  background: var(--soft);
-}
-#signed-count .period-tabs button {
-  color: var(--sub);
-}
-#signed-count .period-tabs .on {
-  color: var(--ink);
-}
-.signed-number {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  font-weight: 600;
-}
-.signed-number b {
-  font-size: 40px;
-  line-height: 1.1;
-}
-.signed-number .lb {
-  margin-left: auto;
-  font-weight: 400;
-}
-.goal-bar {
-  display: flex;
-  gap: 5px;
-  margin: 8px 0;
-}
-.goal-bar i {
-  flex: 1;
-  height: 8px;
-  border-radius: 4px;
-  background: var(--track);
-}
-.goal-bar .reached,
 .on-time {
   background: var(--good);
 }
 .line-bar {
-  display: block;
-  width: 100%;
-  min-height: 60px;
-  padding: 8px 0;
-  border: 0;
-  background: none;
-  text-align: left;
+  padding: 4px 0 10px;
 }
 .line-head {
   display: flex;
   align-items: center;
   gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
 }
 .line-head .lb {
   margin-left: auto;
@@ -241,15 +249,16 @@
 .care-bar {
   display: flex;
   gap: 2px;
-  height: 26px;
-  margin-top: 6px;
-  color: #fff;
-  font-size: 14px;
-  font-weight: 700;
-  line-height: 26px;
-  text-align: center;
-  border-radius: 4px;
+  border-radius: 8px;
   overflow: hidden;
+}
+.care-bar button {
+  min-width: 44px;
+  height: 44px;
+  border: 0;
+  color: #fff;
+  font-size: 17px;
+  font-weight: 700;
 }
 .forgotten {
   background: var(--red);
@@ -279,10 +288,6 @@
   background: var(--card);
   color: var(--sub);
   border-radius: 14px;
-}
-.care-bar i {
-  min-width: 22px;
-  font-style: normal;
 }
 
 /* Narrow phones, and the phone frame on a small computer screen */
@@ -393,4 +398,43 @@ html {
 }
 [data-theme='dark'] body {
   background: #0a0d13;
+}
+
+/* Lists behind a number, and who can take a customer */
+.list-total {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  font-weight: 700;
+}
+.list-total strong {
+  font-size: 44px;
+  line-height: 1;
+}
+.agent-choices {
+  margin-top: 8px;
+}
+.agent-choices button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  padding: 6px 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: none;
+  text-align: left;
+}
+.agent-choices button > :first-child {
+  flex: 1;
+}
+.agent-choices .pill {
+  min-width: 104px;
+  text-align: center;
+}
+.agent-choices .held {
+  white-space: nowrap;
 }
