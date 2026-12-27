@@ -6,6 +6,7 @@ import { doneTasks, ui } from './state.js';
 import { startTour } from './tour.js';
 import { goBack, openScreen, render, switchTab, toast } from './view.js';
 import { inbox } from '../../shared/frame.js';
+import { changeSetting } from '../../shared/display-settings.js';
 import { homeGrid } from '../../shared/widgets/home-grid.js';
 
 window.onRateSaved = (m, ok) => {
@@ -39,7 +40,7 @@ async function changeDeparture(button) {
 
 document.getElementById('shell').addEventListener('click', (e) => {
   const b = e.target.closest(
-    '[data-go],[data-tab],[data-back],[data-toast],[data-funnel],[data-login],[data-logout],[data-tour],[data-period],[data-task],[data-show-all],[data-level],[data-staff-view],[data-need-help],[data-pick-agent],[data-assign],[data-assign-all],[data-undo],[data-ok],[data-no],[data-note-to],[data-approve],[data-mortgage],[data-request],[data-home-line],[data-assign-home],[data-answer],[data-lift],[data-assign-all-homes],[data-leaving-reason],[data-leave],[data-come-back]',
+    '[data-go],[data-tab],[data-back],[data-toast],[data-funnel],[data-login],[data-logout],[data-tour],[data-period],[data-task],[data-show-all],[data-level],[data-staff-view],[data-need-help],[data-pick-agent],[data-assign],[data-assign-all],[data-undo],[data-ok],[data-no],[data-note-to],[data-approve],[data-mortgage],[data-request],[data-home-line],[data-assign-home],[data-assign-all-homes],[data-leaving-reason],[data-leave],[data-come-back],[data-setting],[data-answer],[data-lift]',
   );
   if (!b) return;
   const refresh = () => {
@@ -80,6 +81,11 @@ document.getElementById('shell').addEventListener('click', (e) => {
     } catch (_) {}
     goBack();
     toast('Đã giao căn cho ' + n);
+    return;
+  }
+  if (b.dataset.setting) {
+    changeSetting(...b.dataset.setting.split('|'));
+    refresh();
     return;
   }
   if (b.dataset.leavingReason) {

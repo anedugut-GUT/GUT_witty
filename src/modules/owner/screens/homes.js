@@ -21,12 +21,12 @@ const homeDetailScreen = (id) => {
  ${papersCard(x)}
  ${x.line === 'HS' && x.step >= 4 ? homestayQuestion : ''}
  ${x.step < 4 ? `<button class="go ghost" style="text-align:center" data-go="assignHome:${x.id}">Giao căn cho người khác</button>` : ''}
- <div class="cd"><b>Hoa hồng</b><div style="display:flex;justify-content:space-between;padding:7px 0"><span class="lb">${book.commissionText(x.line)}${book.COMMISSION_CONFIRMED[x.line] ? '' : ' · mức thử'}</span><b>${x.line === 'HS' ? 'Tính khi khách ở' : book.formatMoney(book.baseCommission(x))}</b></div>${x.line === 'MB' ? `<div style="display:flex;justify-content:space-between;padding:7px 0;border-top:1px solid #E1E4EA"><span class="lb">Khách cần vay (tùy chọn)</span><b>${customers.filter((c) => c.loan && !/không/i.test(c.loan)).length}/${customers.length}</b></div>` : ''}</div>
+ <div class="cd"><b>Hoa hồng</b><div style="display:flex;justify-content:space-between;padding:7px 0"><span class="lb">${book.commissionText(x.line)}${book.COMMISSION_CONFIRMED[x.line] ? '' : ' · mức thử'}</span><b>${x.line === 'HS' ? 'Tính khi khách ở' : book.formatMoney(book.baseCommission(x))}</b></div>${x.line === 'MB' ? `<div style="display:flex;justify-content:space-between;padding:7px 0;border-top:1px solid var(--line)"><span class="lb">Khách cần vay (tùy chọn)</span><b>${customers.filter((c) => c.loan && !/không/i.test(c.loan)).length}/${customers.length}</b></div>` : ''}</div>
  ${book
    .homeFieldGroups(x)
    .map(
      (g, i) =>
-       `<div class="cd"><b>${g[0]}</b>${i ? '' : '<span class="lb"> · thiếu là không lưu được</span>'}${g[1].map((r) => `<div style="display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid #E1E4EA"><span class="lb">${r[0]}</span><b style="text-align:right">${r[1] === '' || r[1] == null ? '<span class="lb">Chưa ghi</span>' : escapeHtml(r[1])}</b></div>`).join('')}</div>`,
+       `<div class="cd"><b>${g[0]}</b>${i ? '' : '<span class="lb"> · thiếu là không lưu được</span>'}${g[1].map((r) => `<div style="display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--line)"><span class="lb">${r[0]}</span><b style="text-align:right">${r[1] === '' || r[1] == null ? '<span class="lb">Chưa ghi</span>' : escapeHtml(r[1])}</b></div>`).join('')}</div>`,
    )
    .join('')}
  <div class="sec">${x.line === 'HS' ? 'Chủ nhà' : 'Khách của căn này'} · ${customers.length}</div><div class="cd" style="padding:2px 12px">${customers.map(customerRow).join('') || '<div class="lb" style="padding:12px 0">Chưa có khách.</div>'}</div>
@@ -51,7 +51,7 @@ const homesScreen = () => {
       .filter((a) => a[1])
       .sort((a, b) => b[1] - a[1]);
   const levelButton = (t, s, r) =>
-    `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #E1E4EA"><span><b>${t}</b>${s ? `<br><span class="lb">${s}</span>` : ''}</span><span style="flex:none;text-align:right">${r}</span></div>`;
+    `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)"><span><b>${t}</b>${s ? `<br><span class="lb">${s}</span>` : ''}</span><span style="flex:none;text-align:right">${r}</span></div>`;
   return `<div class="hero" style="padding-bottom:18px"><h1>Căn nhà</h1><p>${book.HOMES.length} căn · dữ liệu mẫu giả định</p></div><div class="body">
  <div class="chips scroll-x" id="month-filter"><button data-home-line="" class="${m ? '' : 'on'}">Cả 3 mảng · ${book.HOMES.length}</button>${book.BUSINESS_LINES.map((d) => `<button data-home-line="${d.id}" class="${m === d.id ? 'on' : ''}">${d.name} · ${book.HOMES.filter((k) => k.line === d.id).length}</button>`).join('')}</div>
  <div>${homeGridWithFilters(lineHomes, (id) => `data-go="home:${id}"`)}</div>

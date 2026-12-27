@@ -79,7 +79,7 @@ const staffDetailScreen = (n) => {
     yearCommissions = book.commissionList(n, new Date(book.TODAY.getFullYear(), 0, 1)),
     sum = (a) => a.reduce((x, y) => x + y.amount, 0);
   const header = `<div style="display:flex;align-items:center;gap:12px"><div class="av ${p.leftOn ? 'warn' : m.tone}">${n[0]}</div><div><div class="h1" style="margin:0">${n}</div><span class="lb">Bán chính: ${book.mainLine(n).name}</span></div></div>`;
-  const chart = `<div class="cd"><div class="lb">Căn đã ký, 3 tháng gần nhất</div><div style="display:flex;align-items:flex-end;gap:14px;height:86px;margin-top:6px">${c3.map((v, i) => `<div style="flex:1;text-align:center"><b>${v}</b><div style="height:${Math.max((v / limit) * 46, 3)}px;background:${i === 2 ? 'var(--navy)' : '#B8BEC8'};border-radius:5px 5px 0 0"></div><span class="lb">T${t[i].getMonth() + 1}</span></div>`).join('')}</div></div>`;
+  const chart = `<div class="cd"><div class="lb">Căn đã ký, 3 tháng gần nhất</div><div style="display:flex;align-items:flex-end;gap:14px;height:86px;margin-top:6px">${c3.map((v, i) => `<div style="flex:1;text-align:center"><b>${v}</b><div style="height:${Math.max((v / limit) * 46, 3)}px;background:${i === 2 ? 'var(--navy)' : 'var(--track)'};border-radius:5px 5px 0 0"></div><span class="lb">T${t[i].getMonth() + 1}</span></div>`).join('')}</div></div>`;
   if (p.leftOn) {
     const line = book.CUSTOMERS.filter((c) => c.carer !== n && (c.previousAgents || []).includes(n));
     return (
@@ -106,9 +106,9 @@ const staffDetailScreen = (n) => {
      .map(homeRow)
      .join('') || '<div class="lb" style="padding:12px 0">Chưa phụ trách căn nào.</div>'
  }</div>
- <div class="sec">Dặn ${n}</div><div class="cd"><input id="note-input" aria-label="Lời dặn" placeholder="Ví dụ: Sáng mai gọi khách mới trước" style="width:100%;min-height:48px;border:1px solid #C3C8D0;border-radius:12px;padding:0 12px;font:inherit"><button class="go" style="margin-top:8px;text-align:center" data-note-to="${n}">Gửi lời dặn</button></div>
+ <div class="sec">Dặn ${n}</div><div class="cd"><input id="note-input" aria-label="Lời dặn" placeholder="Ví dụ: Sáng mai gọi khách mới trước" style="width:100%;min-height:48px;border:1px solid var(--edge);border-radius:12px;padding:0 12px;font:inherit"><button class="go" style="margin-top:8px;text-align:center" data-note-to="${n}">Gửi lời dặn</button></div>
  <div class="sec">Khách đang chăm · ${active.length}</div><div class="cd" style="padding:2px 12px">${active.map(customerRow).join('') || '<div class="lb" style="padding:12px 0">Chưa có khách.</div>'}</div>
- <button class="go ghost" style="text-align:center;color:#B42318" data-go="leaving:${n}">Cho ${n} nghỉ</button></div>`
+ <button class="go ghost" style="text-align:center;color:var(--redText)" data-go="leaving:${n}">Cho ${n} nghỉ</button></div>`
   );
 };
 
