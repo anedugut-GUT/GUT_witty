@@ -1,5 +1,5 @@
 /* "What can we afford?" for someone who has not talked to the company yet. Nothing is kept and nothing is sent. */
-import '../start/start.css';
+import { bottomBar } from '../start/new-customer.js';
 import './afford.css';
 import { photo } from '../customer/parts.js';
 import { exactMoney, formatMoney } from '../customer/rules.js';
@@ -47,14 +47,13 @@ function showResult() {
   document.getElementById('assumed-rate').textContent = percent(state.rate);
 }
 
-document.getElementById('afford').innerHTML =
-  `<header>${photo('city', '')}<div><a href="/">Về trang chính</a><h1>Nhà mình mua được tầm nào?</h1></div></header>
-<div class="answer" role="status"><p>Bạn mua được nhà</p><p id="price"></p></div>
+document.getElementById('afford').innerHTML = `<header>${photo('city', '')}<div><h1>Mua được tầm nào?</h1></div></header>
+<div class="answer" role="status"><p id="price"></p></div>
 <section>${slider('own')}${slider('monthly')}${slider('years')}
 <details><summary>Giả định: lãi <b id="assumed-rate"></b> một năm. Đổi</summary>${slider('rate')}</details></section>
-<section><h2>Tiền đi đâu</h2><div id="bill"></div></section>
-<p class="private"><b>Không cần để lại số.</b> Số bạn kéo ở đây không lưu và không gửi đi đâu.</p>
-<a class="main-button" href="/start">Để lại số khi bạn sẵn sàng</a>`;
+<section><details><summary>Xem cách tính</summary><div id="bill"></div></details></section>
+<p class="private">Không lưu, không gửi đi đâu.</p>
+${bottomBar('/afford')}`;
 
 document.getElementById('afford').addEventListener('input', ({ target }) => {
   const field = target.id;

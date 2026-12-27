@@ -14,6 +14,7 @@ const login = el('login');
 let ownerSeen = false;
 
 function show(id) {
+  document.querySelector('.phone').classList.toggle('wide', id === 'login');
   el('customer-bar').hidden = id !== 'f-customer' || !el('customer-bar').textContent.trim();
   if (id !== 'f-sale') el('f-sale').contentWindow?.dropListening?.();
   for (const x of ['login', 'f-owner', 'f-sale', 'f-customer']) el(x).style.display = x !== id ? 'none' : x === 'login' ? 'flex' : 'block';
@@ -82,11 +83,12 @@ let people = [];
 
 function choosePerson(isChoosing) {
   people = isChoosing ? listPeople(sharedBook) : [];
-  el('people').innerHTML = `${people.map(({ id, text }) => `<button data-person="${id}">${text}</button>`).join('')}
-  <a href="/start">Khách mới</a><a href="/afford">Tính tầm giá</a>`;
-  el('people').hidden = !isChoosing;
-  roleButton('customer').classList.toggle('open', isChoosing);
-  el('people').querySelector('button')?.focus();
+  const rows = people.map(({ id, text }) => `<button data-person="${id}">${text}</button>`);
+  el('people').innerHTML = rows.join('');
+  for (const id of ['people', 'people-back']) el(id).hidden = !isChoosing;
+  login.classList.toggle('choosing', isChoosing);
+  el('title').textContent = isChoosing ? 'Bạn là khách nào?' : 'Sổ khách chung';
+  (isChoosing ? el('people').querySelector('button') : roleButton('customer')).focus();
 }
 
 async function openPerson(id) {
@@ -103,6 +105,7 @@ async function openPerson(id) {
   choosePerson(false);
   show('f-customer');
 }
+el('people-back').addEventListener('click', () => choosePerson(false));
 el('customer-bar')
   .querySelector('button')
   .addEventListener('click', async () => {
