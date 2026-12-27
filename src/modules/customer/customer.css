@@ -63,13 +63,32 @@ p {
   min-height: 44px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  gap: 6px;
   cursor: pointer;
+}
+#sample-panel summary {
+  padding-right: 96px;
 }
 #sample-panel summary span {
   text-decoration: underline;
   text-underline-offset: 4px;
+}
+#sample-bar {
+  position: relative;
+  flex: none;
+}
+#change-role {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  right: 8px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 600;
 }
 #sample-panel p {
   padding: 4px 0 14px;
@@ -710,7 +729,7 @@ h1 {
     align-items: center;
     gap: 70px;
   }
-  #sample-panel {
+  #sample-bar {
     width: 340px;
   }
   .app {

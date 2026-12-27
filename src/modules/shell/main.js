@@ -12,7 +12,7 @@ const login = el('login');
 let ownerSeen = false;
 
 function show(id) {
-  for (const x of ['login', 'f-owner', 'f-sale']) el(x).style.display = x !== id ? 'none' : x === 'login' ? 'flex' : 'block';
+  for (const x of ['login', 'f-owner', 'f-sale', 'f-customer']) el(x).style.display = x !== id ? 'none' : x === 'login' ? 'flex' : 'block';
 }
 
 const openFrame = (name) =>
@@ -26,6 +26,11 @@ login.addEventListener('click', (e) => {
   const role = e.target.closest('[data-role]')?.dataset.role;
   if (!role) return;
   show(`f-${role}`);
+  if (role === 'customer') {
+    // This sample does not use the book, so it loads only when someone opens it.
+    if (!el('f-customer').src) openFrame('customer');
+    return;
+  }
   const frame = el(`f-${role}`).contentWindow;
   if (role === 'sale') {
     frame.refresh();

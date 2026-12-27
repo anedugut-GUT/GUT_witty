@@ -35,6 +35,7 @@ const choice = (group, value, text, isChosen) =>
   `<button id="${group}-${value}" data-${group}="${value}" aria-pressed="${isChosen}">${text}</button>`;
 
 function showSamplePanel() {
+  element('current-type').textContent = CUSTOMER_TYPES[state.type].name.toLowerCase();
   element('customer-types').innerHTML = Object.entries(CUSTOMER_TYPES)
     .map(([type, customer]) => choice('type', type, customer.name, type === state.type))
     .join('');
@@ -109,6 +110,12 @@ function showReply(reply) {
     app.querySelector('.reply')?.remove();
   }, REPLY_MILLISECONDS);
 }
+
+/* Inside the first page this goes back to the choice of roles. Opened on its own, it goes to the first page. */
+element('change-role').addEventListener('click', () => {
+  if (window.parent !== window) window.parent.showLogin();
+  else location.assign('/');
+});
 
 element('sample-panel').addEventListener('click', (event) => {
   const button = event.target.closest('button');
