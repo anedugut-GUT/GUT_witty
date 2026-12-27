@@ -20,9 +20,28 @@ var book = sharedBook,
   priority = book.priority;
 
 /* What the sale screen is showing now */
+/* Minh is the example until someone signs in. */
 var CURRENT_AGENT = 'Minh';
+function workAs(name) {
+  CURRENT_AGENT = name;
+}
+/* The people a customer can be passed to: the same line first, never someone who left. */
+function colleagues(carer) {
+  var line = book.STAFF_BY_NAME[carer] && book.STAFF_BY_NAME[carer].line;
+  return book.STAFF.filter(function (person) {
+    return !person.leftOn && person.name !== carer && person.line === line;
+  })
+    .concat(
+      book.STAFF.filter(function (person) {
+        return !person.leftOn && person.name !== carer && person.line !== line;
+      }),
+    )
+    .map(function (person) {
+      return person.name;
+    });
+}
 
-var state = { tab: 'customers', current: null, filter: 'mine', log: null, toast: '', welcome: true };
+var state = { tab: 'customers', current: null, filter: 'mine', link: null, log: null, toast: '', welcome: true };
 
 var screenEl = document.getElementById('scr'),
   tabBar = document.getElementById('tab'),
@@ -46,6 +65,8 @@ export {
   book,
   CUSTOMERS,
   CURRENT_AGENT,
+  workAs,
+  colleagues,
   MOODS,
   PHASE_COLORS,
   phaseOf,

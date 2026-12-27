@@ -1,0 +1,57 @@
+import { expect, test } from 'vitest';
+import worker from '../worker/index.js';
+
+const SITE = 'https://site.example';
+const asked = [];
+const env = {
+  ASSETS: { fetch: async (request) => new Response(`file ${new URL(request.url).pathname}`) },
+  BOOK: { fetch: async (request) => asked.push(request) && Response.json({ ok: true }) },
+};
+const call = (path, options) => worker.fetch(new Request(SITE + path, options), env);
+
+test('a book request is passed on without /staff and keeps the proof of who is asking', async () => {
+  await call('/staff/book', { headers: { 'cf-access-jwt-assertion': 'proof' } });
+  expect(new URL(asked.at(-1).url).pathname).toBe('/book');
+  expect(asked.at(-1).headers.get('cf-access-jwt-assertion')).toBe('proof');
+});
+
+test('saving works from this website only', async () => {
+  const before = asked.length;
+  const save = (headers) => call('/staff/book', { method: 'POST', body: '{"rows":[]}', headers });
+  expect((await save({ origin: 'https://another.example' })).status).toBe(403);
+  expect((await save({})).status).toBe(403);
+  expect(asked.length).toBe(before);
+  expect((await save({ origin: SITE })).status).toBe(200);
+  expect(await asked.at(-1).text()).toBe('{"rows":[]}');
+});
+
+test('photos and an agent who leaves are passed on too', async () => {
+  const id = '0a1b2c3d-0000-4000-8000-000000000000';
+  for (const path of ['/photos', '/photos/remove', '/departures', `/photos/${id}`]) {
+    await call(`/staff${path}?size=small`);
+    expect(new URL(asked.at(-1).url).pathname).toBe(path);
+    expect(new URL(asked.at(-1).url).search).toBe('?size=small');
+  }
+});
+
+test('nothing else can be reached', async () => {
+  const before = asked.length;
+  for (const path of [
+    '/staff/api/team/reset',
+    '/staff/',
+    '/staff//book',
+    '/staff/book/x',
+    '/staff/photos/',
+    '/staff/photos/remove/x',
+    '/staff/so-v8',
+    '/staff/%2e%2e/book',
+  ])
+    await call(path);
+  expect(asked.length).toBe(before);
+});
+
+test('after signing in the first page opens, and other addresses are plain files', async () => {
+  const signedIn = await call('/staff/sign-in');
+  expect([signedIn.status, signedIn.headers.get('location')]).toEqual([302, '/']);
+  expect(await (await call('/staffing')).text()).toBe('file /staffing');
+});

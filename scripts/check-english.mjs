@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { parse } from 'acorn';
 import { full } from 'acorn-walk';
 
-const FOLDERS = ['src', 'test', 'tests', 'scripts'];
+const FOLDERS = ['src', 'worker', 'test', 'tests', 'scripts'];
 const ALLOWED_FILES = ['previous-website.js']; // translates the old names, on purpose
 const VIETNAMESE_LETTERS = /[À-ỹĐđ]/;
 // Common Vietnamese words typed without accents. Words that are also English (can, ban, so, them, hang...) are left out.

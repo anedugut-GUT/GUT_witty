@@ -20,60 +20,27 @@ const findOwnerTasks = () => {
   const requests = inbox.lead
     .map((request, index) => ({ request, number: index + 1 }))
     .filter(({ request }) => !request.done && (request.requested || request.transfer))
-    .map(({ request, number }) => ({
-      icon: 'message',
-      tone: 'warn',
-      title: escapeHtml(request.text),
-      detail: 'Đồng ý thì hoa hồng chia 50/50.',
-      request: number,
-    }));
+    .map(({ request, number }) => ({ tone: 'warn', words: escapeHtml(request.text), request: number }));
   return [
     ...requests,
-    withoutAgent && {
-      icon: 'alert',
-      tone: 'sos',
-      title: `${withoutAgent} khách chưa có người chăm`,
-      detail: 'Sale cũ đã nghỉ.',
-      button: 'Chọn người nhận',
-      action: 'data-go="handover"',
-    },
-    papersToCheck && {
-      icon: 'paper',
-      tone: 'warn',
-      title: `${papersToCheck} căn chờ kiểm giấy tờ`,
-      detail: 'Xem sổ hồng bản gốc rồi mới cho chào.',
-      button: 'Kiểm giấy tờ',
-      action: 'data-go="paperCheck"',
-    },
-    overdue && {
-      icon: 'phone',
-      tone: 'sos',
-      title: `${overdue} khách quá hạn gọi lại`,
-      detail: 'Xem là ai rồi nhắc sale.',
-      button: 'Xem khách nào',
-      action: 'data-tab="customers"',
-    },
-    needHelp && {
-      icon: 'help',
-      tone: 'warn',
-      title: `${needHelp} sale cần giúp`,
-      detail: 'Xem là ai và giúp việc gì.',
-      button: 'Xem sale nào',
-      action: 'data-need-help',
-    },
-  ].filter(Boolean);
+    { tone: 'sos', count: withoutAgent, words: 'khách cần giao sale', button: 'Giao sale ngay', action: 'data-go="handover"' },
+    { tone: 'warn', count: papersToCheck, words: 'căn chờ giấy tờ', button: 'Xem giấy tờ', action: 'data-go="paperCheck"' },
+    { tone: 'sos', count: overdue, words: 'khách trễ hẹn gọi', button: 'Xem khách', action: 'data-tab="customers"' },
+    { tone: 'warn', count: needHelp, words: 'sale cần hỗ trợ', button: 'Xem sale', action: 'data-need-help' },
+  ].filter((task) => task.request || task.count);
 };
 
 const decisionButtons = (task) =>
-  task.request
-    ? `<button class="go" data-ok="${task.request}">Đồng ý</button><button class="go ghost" data-no="${task.request}">Giữ nguyên</button>`
-    : `<button class="go" ${task.action}>${task.button}</button>`;
+  `<button class="go" data-ok="${task.request}">Đồng ý</button><button class="go ghost" data-no="${task.request}">Giữ nguyên</button><p class="lb">Đồng ý: hoa hồng chia 50/50</p>`;
 
+/* The whole card is one button: red box with the number, green strip that says what a press does. */
 const firstTaskCard = (task) =>
-  `<div class="first-task"><span class="pill ${task.tone}">Làm trước</span><h2>${task.title}</h2><p>${task.detail}</p>${decisionButtons(task)}</div>`;
+  task.request
+    ? `<div class="first-task"><span class="pill warn">Chờ bạn trả lời</span><h2>${task.words}</h2>${decisionButtons(task)}</div>`
+    : `<button class="first-task alarm ${task.tone}-task" ${task.action}><span class="alarm-box"><strong>${task.count}</strong><span>${task.words}</span></span><span class="go">${task.button}</span></button>`;
 
 const taskRow = (task) => {
-  const content = `<span class="round ${task.tone}">${icon(task.icon, 22)}</span><span class="task-text"><b>${task.title}</b><span class="lb">${task.detail}</span></span>`;
+  const content = `<span class="round ${task.tone}">${task.request ? icon('message', 22) : task.count}</span><b class="task-text">${task.words}</b>`;
   return task.request
     ? `<div class="task-row">${content}</div><div class="task-answer">${decisionButtons(task)}</div>`
     : `<button class="task-row" ${task.action}>${content}${chevron}</button>`;
@@ -89,9 +56,9 @@ const signedCard = () => {
         `<button data-period="${period}" aria-pressed="${period === ui.period}" class="${period === ui.period ? 'on' : ''}">${label}</button>`,
     )
     .join('')}</div>
- <div class="signed-number"><b>${signed}</b> căn đã chốt<span class="lb">mốc giả định ${goal} căn</span></div>
+ <div class="signed-number"><b>${signed}</b> căn đã chốt<span class="lb">mốc giả định: ${goal}</span></div>
  <div class="goal-bar" aria-hidden="true">${Array.from({ length: goal }, (_, i) => `<i class="${i < signed ? 'reached' : ''}"></i>`).join('')}</div>
- <div class="lb">${missing > 0 ? `Còn ${missing} căn nữa là tới mốc.` : 'Đã tới mốc.'}</div></div>`;
+ <div class="lb">${missing > 0 ? `Còn ${missing} căn` : 'Đã đạt'}</div></div>`;
 };
 
 /* One bar per business line: how many customers are looked after on time and how many are forgotten. */
@@ -106,24 +73,24 @@ const businessLinesCard = () => {
   return `<div class="cd" id="business-lines">${lines
     .map(
       ({ line, active, overdue, signed }) =>
-        `<button class="line-bar" data-go="line:${line.id}"><span class="line-head"><b>${line.name}</b><span class="lb">${active} khách · chốt ${signed} căn tháng này</span>${chevron}</span>
- <span class="care-bar" style="width:${(active / longest) * 100}%"><i class="on-time" style="flex:${active - overdue}"></i><i class="forgotten" style="flex:${overdue}"></i></span></button>`,
+        `<button class="line-bar" data-go="line:${line.id}"><span class="line-head"><b>${line.name}</b><span class="lb">${signed ? `tháng này chốt ${signed} căn` : ''}</span>${chevron}</span>
+ <span class="care-bar" style="width:${(active / longest) * 100}%">${active - overdue ? `<i class="on-time" style="flex:${active - overdue}">${active - overdue}</i>` : ''}${overdue ? `<i class="forgotten" style="flex:${overdue}">${overdue}</i>` : ''}</span></button>`,
     )
     .join('')}
- <div class="care-legend"><span><i class="on-time"></i>Chăm đúng hẹn</span><span><i class="forgotten"></i>Quá hạn gọi lại</span></div>
- <p class="reading">${worst.overdue ? `<b>${worst.line.name}</b> cần xem trước: ${worst.overdue} trên ${worst.active} khách bị quên.` : 'Không mảng nào có khách bị quên.'}</p></div>`;
+ <div class="care-legend"><span><i class="on-time"></i>Đúng hẹn</span><span><i class="forgotten"></i>Trễ hẹn</span></div>
+ <p class="reading">${worst.overdue ? `<b>${worst.line.name}</b>: ${worst.overdue}/${worst.active} khách trễ hẹn` : 'Không khách nào trễ hẹn'}</p></div>`;
 };
 
 const overviewScreen = () => {
   const [firstTask, ...otherTasks] = findOwnerTasks();
-  return `<div class="hero home-hero"><div class="hl"><div><h1>Chào chủ công ty</h1><p>Dữ liệu mẫu giả định</p></div><span class="hero-buttons"><button class="hbtn" data-tour aria-label="Xem hướng dẫn">?</button><button class="hbtn" data-logout>Đổi vai</button></span></div></div>
- <div class="body home-body"><div id="decisions">${firstTask ? firstTaskCard(firstTask) : '<div class="first-task"><span class="pill inf">Xong</span><h2>Hôm nay không còn việc chờ</h2></div>'}</div>
+  return `<div class="hero home-hero"><div class="hl"><div><h1>Chào chủ công ty</h1><p>Dữ liệu mẫu giả định</p></div><span class="hero-buttons"><button class="hbtn" data-tour aria-label="Xem hướng dẫn">?</button><button class="hbtn" data-logout>${parent.person ? 'Đăng xuất' : 'Đổi vai'}</button></span></div></div>
+ <div class="body home-body"><div id="decisions">${firstTask ? firstTaskCard(firstTask) : '<div class="first-task"><span class="pill inf">Xong</span><h2>Hết việc chờ</h2></div>'}</div>
  ${otherTasks.length ? `<div class="sec">Việc tiếp theo</div><div class="cd task-list" id="next-tasks">${otherTasks.map(taskRow).join('')}</div>` : ''}
  <div class="sec">Kết quả</div>${signedCard()}
- <div class="sec">Khách theo từng mảng</div>${businessLinesCard()}
+ <div class="sec">Khách đang chăm</div>${businessLinesCard()}
  <button class="srch" data-go="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></svg>Tìm sale hoặc khách</button>
- <button class="row rs" id="commission-rules" data-go="commissionRules"><span><b>Luật hoa hồng</b><br><span class="lb">${book.BUSINESS_LINES.map((line) => line.name + ' ' + book.commissionText(line.id)).join(' · ')}</span></span>${chevron}</button>
+ <button class="row rs" id="commission-rules" data-go="commissionRules"><span><b>Luật hoa hồng</b></span>${chevron}</button>
  ${feedCard()}
- <div class="note"><b>Dữ liệu mẫu giả định: 50 khách.</b><br>Số chủ công ty cho biết: khoảng 10 sale, 240 khách và 3 căn chốt mỗi tháng.</div></div>`;
+ <div class="note"><b>Dữ liệu mẫu giả định: 50 khách.</b><br>Công ty cho biết: khoảng 10 sale, 240 khách, 3 căn mỗi tháng.</div></div>`;
 };
 export { overviewScreen, loginScreen };

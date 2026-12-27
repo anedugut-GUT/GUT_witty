@@ -2,7 +2,8 @@
    Every second it compares the book on screen with the rows last saved, and sends the rows that changed.
    A row is { cells, version }. The *_FIELDS lists below say what each cell means. New fields go at the end. */
 import { sharedBook as book } from '../../shared/book/index.js';
-import { BOOK_URL } from '../../shared/config.js';
+import { API, BOOK_URL, needsSignIn } from '../../shared/config.js';
+import { sendNextPhoto, showPhotos, waitingPhotos } from './home-photos.js';
 
 const EDITABLE_TABLES = ['customers', 'care', 'homes', 'tasks', 'commission'];
 const TABLES = [...EDITABLE_TABLES, 'staff'];
@@ -10,6 +11,8 @@ const UNDONE = -1; // version of a row that a person has undone
 const YES = 'x';
 const DONE = 'done';
 
+/* These cells hold the value as it is. The customer and the home owner change some of them from their own link. */
+const VISIT_FIELDS = ['viewingAt', 'viewingState', 'opinion', 'offerPrice', 'offerState', 'offerReply'];
 const CUSTOMER_FIELDS = [
   'id',
   'name',
@@ -30,6 +33,7 @@ const CUSTOMER_FIELDS = [
   'consentDate',
   'requested',
   'finalSplit',
+  ...VISIT_FIELDS,
 ];
 const CARE_FIELDS = [
   'id',
@@ -70,6 +74,15 @@ const PLAIN_HOME_FIELDS = [
   'beds',
   'amenities',
 ];
+const HOME_VISIT_FIELDS = [
+  'planningStatus',
+  'planningCheckedOn',
+  'papersCheckedOn',
+  'mortgageCheckedOn',
+  'meetingPlace',
+  'openTimes',
+  'monthlyCosts',
+];
 const HOME_FIELDS = [
   'id',
   'name',
@@ -83,6 +96,7 @@ const HOME_FIELDS = [
   ...PLAIN_HOME_FIELDS,
   'photoCount',
   'history',
+  ...HOME_VISIT_FIELDS,
 ];
 const TASK_FIELDS = ['id', 'date', 'type', 'who', 'to', 'text', 'customerId', 'kind', 'state'];
 const COMMISSION_FIELDS = ['line', 'rate', 'status'];
@@ -95,11 +109,12 @@ const CONFIRMED = 'Đã chốt';
 
 let savedRows = {}; // cells last saved, by "table|id"
 let versions = {};
-let lastAnswer = Object.fromEntries(TABLES.map((table) => [table, []]));
+let lastAnswer = { ...Object.fromEntries(TABLES.map((table) => [table, []])), photos: {} };
 let isBusy = false;
 let isLoaded = false;
 let failures = 0;
 let retryAt = 0;
+let signInScreen; // what the first page does once someone signed in, or has to
 
 const rowKey = (table, id) => `${table}|${id}`;
 const sameCells = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -305,6 +320,7 @@ function showCustomers(rows, careEntries) {
         consent,
         requested: saved.requested === YES,
         finalSplit: parseSplit(saved.finalSplit),
+        ...Object.fromEntries(VISIT_FIELDS.map((field) => [field, saved[field]])),
         hist: careEntries[saved.id] || [firstEntry],
       });
     }),
@@ -321,7 +337,7 @@ function parseHistoryLine(text) {
   return { date: parseDay(date) || book.TODAY, who: who || '', text: rest.join(' | ') };
 }
 
-function showHomes(rows) {
+function showHomes(rows, photos) {
   const known = Object.fromEntries(book.HOMES.map((home) => [home.id, home]));
   replaceAll(
     book.HOMES,
@@ -329,8 +345,7 @@ function showHomes(rows) {
       const saved = toRecord(HOME_FIELDS, cells);
       const home = known[saved.id] || {};
       const line = keyOf(LINE_NAMES, saved.line) || 'MB';
-      const photoCount = +saved.photoCount || 0;
-      if (home.photos?.length !== photoCount) home.photos = Array.from({ length: photoCount }, () => ({ url: '' }));
+      showPhotos(home, Object.hasOwn(photos, saved.id) ? photos[saved.id] : [], +saved.photoCount || 0);
       return Object.assign(home, {
         id: saved.id,
         name: String(saved.name),
@@ -341,7 +356,7 @@ function showHomes(rows) {
         recordedBy: saved.recordedBy,
         recordedOn: parseDay(saved.recordedOn) || book.TODAY,
         price: +saved.price || 0,
-        ...Object.fromEntries(PLAIN_HOME_FIELDS.map((field) => [field, saved[field]])),
+        ...Object.fromEntries([...PLAIN_HOME_FIELDS, ...HOME_VISIT_FIELDS].map((field) => [field, saved[field]])),
         history: String(saved.history).split('\n').filter(Boolean).map(parseHistoryLine),
       });
     }),
@@ -389,7 +404,7 @@ function showCommission(rows) {
 function showBook(answer) {
   showStaff(answer.staff);
   showCustomers(answer.customers, careByCustomer(answer.care));
-  showHomes(answer.homes);
+  showHomes(answer.homes, answer.photos);
   showTasks(answer.tasks);
   showCommission(answer.commission);
   versions = {};
@@ -416,10 +431,29 @@ function changedRows() {
   return changed;
 }
 
-/** Puts my changed cells on top of the newest saved row. History lines from both people are kept, a home never steps back. */
+const visitCells = VISIT_FIELDS.map((field) => CUSTOMER_FIELDS.indexOf(field));
+const HOME_ID_CELL = CUSTOMER_FIELDS.indexOf('homeId');
+
+/** A customer pressed something about their viewing or offer at the same moment as the agent. What the customer pressed stands:
+    an answer to an old offer must never land on a new one. Returns true when a change of the agent had to go. */
+function keepOwnPresses(mine, before, saved) {
+  if (mine.cells[HOME_ID_CELL] !== before[HOME_ID_CELL]) {
+    // The agent moved the customer to another home, so everything about the old one goes, also a press of a second ago.
+    for (const i of visitCells) saved.cells[i] = mine.cells[i];
+    return false;
+  }
+  if ([HOME_ID_CELL, ...visitCells].every((i) => saved.cells[i] === before[i])) return false;
+  const isMineLost = visitCells.some((i) => mine.cells[i] !== before[i]);
+  for (const i of visitCells) mine.cells[i] = before[i];
+  return isMineLost;
+}
+
+/** Puts my changed cells on top of the newest saved row. History lines and open times from both people are kept, a home never steps back.
+    Returns true when a viewing or an answer of mine could not be kept. */
 function mergeRow(mine, saved) {
   const before = savedRows[rowKey(mine.table, mine.cells[0])];
-  if (!before) return;
+  if (!before) return false;
+  const isMineLost = mine.table === 'customers' && keepOwnPresses(mine, before, saved);
   mine.cells.forEach((cell, i) => {
     if (cell === before[i]) return;
     const field = mine.table === 'homes' ? HOME_FIELDS[i] : '';
@@ -428,47 +462,76 @@ function mergeRow(mine, saved) {
       saved.cells[i] = [String(saved.cells[i]), ...myNewLines].join('\n');
       return;
     }
+    if (field === 'openTimes') {
+      const list = (text) => String(text).split(', ').filter(Boolean);
+      const [mineNow, mineBefore] = [list(cell), list(before[i])];
+      const kept = list(saved.cells[i]).filter((moment) => mineNow.includes(moment) || !mineBefore.includes(moment));
+      saved.cells[i] = [...new Set([...kept, ...mineNow.filter((moment) => !mineBefore.includes(moment))])].sort().join(', ');
+      return;
+    }
     if (field === 'step') {
       const line = keyOf(LINE_NAMES, mine.cells[HOME_FIELDS.indexOf('line')]);
       if (homeStepNumber(line, cell) < homeStepNumber(line, saved.cells[i])) return;
     }
     saved.cells[i] = cell;
   });
+  return isMineLost;
 }
 
+/** Returns the customers whose viewing or offer changed on their own screen at the same moment, so mine was left out. */
 function mergeRows(mine, answer) {
+  const lost = new Set();
   for (const change of mine) {
     const saved = answer[change.table].find((row) => row.cells[0] === change.cells[0]);
     if (change.undo) {
       if (saved) saved.version = UNDONE;
     } else if (change.table === 'care' || !saved) answer[change.table].push({ cells: change.cells, version: 0 });
-    else mergeRow(change, saved);
+    else if (mergeRow(change, saved)) lost.add(change.cells[0]);
   }
-  return answer;
+  // The history must not say that something was agreed when it was left out.
+  const isLostLine = ({ cells }) => {
+    const entry = toRecord(CARE_FIELDS, cells);
+    return lost.has(entry.customerId) && !savedRows[rowKey('care', entry.id)] && book.visits.isAgentVisitLine(entry);
+  };
+  answer.care = answer.care.filter((row) => row.version !== 0 || !isLostLine(row));
+  return lost;
 }
 
-/** Shows the merged book but leaves my rows marked as unsaved, so the next round sends them again. */
+/** Shows the merged book. My rows are compared with what the server holds now, so the next round sends what is still different. */
 function applyMerged(answer, mine) {
+  const cellsByRow = () =>
+    Object.fromEntries(EDITABLE_TABLES.flatMap((table) => answer[table].map(({ cells }) => [rowKey(table, cells[0]), cells.slice()])));
+  const onServer = cellsByRow();
+  const lost = mergeRows(mine, answer);
+  const merged = cellsByRow();
   const mergedVersions = Object.fromEntries(
     EDITABLE_TABLES.flatMap((table) => answer[table].map(({ cells, version }) => [rowKey(table, cells[0]), version])),
   );
   showBook(answer);
-  for (const change of mine) savedRows[rowKey(change.table, change.cells[0])] = change.undo ? change.cells : null;
+  for (const change of mine) {
+    const key = rowKey(change.table, change.cells[0]);
+    if (change.undo) savedRows[key] = change.cells;
+    else if (savedRows[key] && onServer[key])
+      savedRows[key] = savedRows[key].map((cell, i) => (merged[key][i] === onServer[key][i] ? cell : onServer[key][i]));
+    else delete savedRows[key]; // new, or left out by mergeRows
+  }
   versions = mergedVersions;
   redrawFrames();
+  const names = book.CUSTOMERS.filter(({ id }) => lost.has(id)).map(({ name }) => name);
+  if (names.length) showBlocked(`${names.join(', ')} vừa bấm trên màn của họ cùng lúc với bạn. Xem lại rồi làm lại nhé.`);
 }
 
-/** True when nobody else changed anything. The screen is then left alone, so the undo button still works. */
+/** True when nobody else changed anything and the server kept my rows as they are. The screen is then left alone, so the undo button still works. */
 function onlyMyChanges(answer, mine) {
-  const mineOrKnown = new Set(mine.map((change) => rowKey(change.table, change.cells[0])));
+  const sentCells = Object.fromEntries(mine.map((change) => [rowKey(change.table, change.cells[0]), change.cells]));
   const known = new Set(TABLES.flatMap((table) => lastAnswer[table].map((row) => table + JSON.stringify(row))));
   return TABLES.every((table) =>
-    answer[table].every((row) => known.has(table + JSON.stringify(row)) || mineOrKnown.has(rowKey(table, row.cells[0]))),
+    answer[table].every((row) => known.has(table + JSON.stringify(row)) || sameCells(sentCells[rowKey(table, row.cells[0])], row.cells)),
   );
 }
 
 function showIfNew(answer) {
-  const content = (a) => JSON.stringify(TABLES.map((table) => a[table]));
+  const content = (a) => JSON.stringify([...TABLES, 'photos'].map((part) => a[part]));
   if (content(answer) === content(lastAnswer)) return;
   showBook(answer);
   redrawFrames();
@@ -496,10 +559,48 @@ function redrawFrames() {
   for (const id of ['f-owner', 'f-sale']) document.getElementById(id).contentWindow.redraw();
 }
 
-async function callServer(body) {
-  const options = { signal: AbortSignal.timeout(30_000) };
-  const response = await fetch(BOOK_URL, body ? { ...options, method: 'POST', body: JSON.stringify(body) } : options);
-  return response.json();
+async function callServer(body, url = BOOK_URL) {
+  // The header asks Cloudflare Access for a plain 401 when nobody is signed in, instead of its sign-in page.
+  const options = {
+    signal: AbortSignal.timeout(30_000),
+    ...(needsSignIn && { redirect: 'manual', headers: { 'X-Requested-With': 'XMLHttpRequest' } }),
+  };
+  const response = await fetch(url, body ? { ...options, method: 'POST', body: JSON.stringify(body) } : options);
+  if (response.type === 'opaqueredirect' || response.status === 401) return { ok: false, signIn: 'needed', error: 'Đăng nhập để mở sổ.' };
+  const answer = { ...(await response.json()), status: response.status };
+  // Only opening the book lists the photos. Other answers carry the rows alone.
+  if (answer.data) answer.data.photos = answer.photos ?? lastAnswer.photos;
+  return answer;
+}
+
+/** Another person signed in on this phone. What is on screen belongs to the first one, so start again. */
+function isSomeoneElse(answer) {
+  const email = window.person?.email;
+  if (!isLoaded || !email || !answer.person || answer.person.email === email) return false;
+  isLoaded = false;
+  location.reload();
+  return true;
+}
+
+/** True when the server wants a sign-in. Someone who was locked out loses the page at once, with everything on it. */
+function isTurnedAway(answer) {
+  if (!answer.signIn) return false;
+  if (!isLoaded) signInScreen.askToSignIn(answer.signIn, answer.error);
+  else if (answer.signIn === 'needed') {
+    // What was typed stays here and is sent after signing in on the other tab.
+    showStatus('', 'failed');
+    const link = Object.assign(document.createElement('a'), {
+      href: '/staff/sign-in',
+      target: '_blank',
+      textContent: 'Hết phiên. Bấm để đăng nhập lại, đừng đóng trang',
+    });
+    document.getElementById('save-status').append(link);
+    retryAt = Date.now() + 5000;
+  } else {
+    isLoaded = false;
+    location.reload();
+  }
+  return true;
 }
 
 function markSaved(sent, answer) {
@@ -522,8 +623,9 @@ async function save() {
   isBusy = true;
   showStatus('Đang lưu…', 'busy');
   try {
-    const answer = await callServer({ rows: sent });
+    const answer = await callServer({ rows: sent, typedBy: window.person?.email });
     failures = 0;
+    if (isTurnedAway(answer)) return;
     if (answer.ok) {
       markSaved(sent, answer.data);
       if (!changedRows().length) {
@@ -532,8 +634,7 @@ async function save() {
       }
       showStatus('Đã lưu · ' + clockText(), 'saved');
     } else if (answer.outdated) {
-      const mine = changedRows();
-      applyMerged(mergeRows(mine, answer.data), mine);
+      applyMerged(answer.data, changedRows());
     } else if (answer.blocked && answer.data) {
       showBook(answer.data);
       redrawFrames();
@@ -558,7 +659,12 @@ async function load() {
   isBusy = true;
   try {
     const answer = await callServer();
+    if (isTurnedAway(answer)) {
+      if (!isLoaded) showStatus('', '');
+      return;
+    }
     if (!answer.ok) throw new Error(answer.error);
+    if (isSomeoneElse(answer)) return;
     if (isLoaded && changedRows().length) return;
     const newDay = answer.data.today !== toIsoDay(book.TODAY) && toIsoDay(new Date()) !== toIsoDay(book.TODAY);
     if (isLoaded && newDay) {
@@ -570,6 +676,7 @@ async function load() {
       showBook(answer.data);
       isLoaded = true;
       document.getElementById('login').classList.remove('locked');
+      if (answer.person) signInScreen.welcome(answer.person);
       redrawFrames();
     }
     showStatus('Sổ chung · ' + clockText(), 'saved');
@@ -582,16 +689,72 @@ async function load() {
   }
 }
 
-export function startSync() {
+/* ---- Photos, and an agent who leaves ---- */
+
+const photoTools = {
+  send: (path, body) => callServer(body, API + path),
+  isHomeSaved: (id) => rowKey('homes', id) in versions,
+  isTurnedAway: (answer) => isTurnedAway(answer),
+  onSent(home, photo) {
+    lastAnswer.photos = { ...lastAnswer.photos, [home.id]: [...(lastAnswer.photos[home.id] || []), photo.id] };
+    const left = waitingPhotos().length;
+    showStatus(left ? `Còn ${left} ảnh đang gửi…` : 'Đã lưu ảnh · ' + clockText(), left ? 'busy' : 'saved');
+  },
+  onWaiting: (count, hasFailed) =>
+    showStatus(
+      hasFailed ? `Mất mạng, còn ${count} ảnh chưa gửi. Đừng đóng trang` : `Còn ${count} ảnh đang gửi…`,
+      hasFailed ? 'failed' : 'busy',
+    ),
+  onRefused(message) {
+    showBlocked(message);
+    redrawFrames();
+  },
+};
+
+/** Takes a photo off a home. Returns what went wrong, or nothing. */
+export async function removePhoto(home, photo) {
+  if (photo.id && !photo.data) {
+    const answer = await callServer({ id: photo.id }, `${API}/photos/remove`).catch(() => ({ error: 'Mất mạng. Thử lại nhé.' }));
+    if (!answer.ok) return isTurnedAway(answer) ? 'Đăng nhập lại nhé.' : answer.error;
+    lastAnswer.photos = { ...lastAnswer.photos, [home.id]: (lastAnswer.photos[home.id] || []).filter((id) => id !== photo.id) };
+  }
+  home.photos = home.photos.filter((other) => other.id !== photo.id);
+}
+
+/** An agent leaves, or comes back. Returns what went wrong, or nothing. */
+export async function saveDeparture(name, change) {
+  const answer = await callServer({ name, ...change }, `${API}/departures`).catch(() => ({ error: 'Mất mạng. Thử lại nhé.' }));
+  if (!answer.ok) return isTurnedAway(answer) ? 'Đăng nhập lại nhé.' : answer.error;
+  // Only the staff list changed. Rows someone is still typing on this phone are left alone.
+  lastAnswer.staff = answer.data.staff;
+  showStaff(answer.data.staff);
+}
+
+/** A link that opens the screens of one customer or home owner. Returns { address } or { error }. */
+export async function makeLink(target) {
+  const answer = await callServer(target, `${API}/links`).catch(() => ({ error: 'Mất mạng. Thử lại nhé.' }));
+  if (answer.ok) return { address: answer.address, expiresAt: answer.expiresAt };
+  return { error: isTurnedAway(answer) ? 'Đăng nhập lại nhé.' : answer.error };
+}
+
+/** Closes every link of one customer or home owner. Returns what went wrong, or nothing. */
+export async function closeLinks(target) {
+  const answer = await callServer(target, `${API}/links/lock`).catch(() => ({ error: 'Mất mạng. Thử lại nhé.' }));
+  if (!answer.ok) return isTurnedAway(answer) ? 'Đăng nhập lại nhé.' : answer.error;
+}
+
+export function startSync(screen) {
+  signInScreen = screen;
   document.body.classList.add('connected');
   showStatus('Đang mở sổ…', 'busy');
   load();
   setInterval(save, 1000);
+  setInterval(() => isLoaded && sendNextPhoto(photoTools), 1000);
   setInterval(() => !document.hidden && load(), 30_000);
   document.addEventListener('visibilitychange', () => !document.hidden && load());
   const box = document.getElementById('blocked');
   box.querySelector('button').onclick = () => (box.style.display = 'none');
   addEventListener('beforeunload', (event) => {
-    if (isLoaded && changedRows().length) event.preventDefault();
+    if (isLoaded && (changedRows().length || waitingPhotos().length)) event.preventDefault();
   });
 }

@@ -185,6 +185,22 @@ h1 {
 .connected #login {
   top: 24px;
 }
+#sign-in[hidden],
+.role[hidden] {
+  display: none;
+}
+#sign-in p {
+  margin: 0 0 10px;
+  text-align: center;
+  font-size: 16px;
+  line-height: 1.5;
+}
+#sign-in a {
+  text-decoration: none;
+}
+#save-status a {
+  color: inherit;
+}
 #login.locked .role {
   opacity: 0.45;
   pointer-events: none;
@@ -225,9 +241,12 @@ h1 {
   color: #1b2a4e;
 }
 
-#feedback {
-  align-self: center;
-  padding: 12px 18px;
+#links {
+  display: flex;
+  justify-content: center;
+}
+#links a {
+  padding: 12px 10px;
   font-weight: 700;
   color: #1f5fa8;
 }

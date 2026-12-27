@@ -1,4 +1,4 @@
-import { escapeHtml, icon } from './format.js';
+import { escapeHtml, formatDay, icon } from './format.js';
 import { overviewScreen } from './screens/all-customers.js';
 import { commissionScreen } from './screens/commission.js';
 import { customerScreen, customerListScreen } from './screens/customers.js';
@@ -10,19 +10,33 @@ import { chatSheet } from './sheets/chat.js';
 import { handoverSheet } from './sheets/hand-over.js';
 import { helpSheet, welcomeSheet } from './sheets/help.js';
 import { homeFormSheet } from './sheets/home-form.js';
-import { state, currentCustomer, sheetLayer, screenEl, tabBar } from './state.js';
+import { visitSheet } from './sheets/visit-sheet.js';
+import { book, CURRENT_AGENT, state, currentCustomer, sheetLayer, screenEl, tabBar } from './state.js';
 import { placeTour } from './tour.js';
 import { showCalculation } from '../../shared/widgets/commission-rules.js';
 
 /* Draws the screen again from the state */
 function render() {
+  var me = book.STAFF_BY_NAME[CURRENT_AGENT];
+  if (me && me.leftOn) {
+    sheetLayer.innerHTML = tabBar.innerHTML = '';
+    screenEl.innerHTML =
+      '<div class="hero" style="padding-bottom:18px"><h1>Đã khóa</h1><p>' +
+      escapeHtml(CURRENT_AGENT) +
+      ' nghỉ từ ' +
+      formatDay(me.leftOn) +
+      '</p></div><div class="card" style="padding:16px"><b>Bạn không còn quyền xem sổ này</b><div class="sub">Khách và lịch sử chăm ở lại công ty. Cần bảng hoa hồng thì liên hệ công ty.</div></div><button class="btn w" data-act="logout">' +
+      (parent.person ? 'Đăng xuất' : 'Đổi vai') +
+      '</button>';
+    return;
+  }
   if (!currentCustomer()) {
     state.chat = false;
     state.hand = false;
   }
   var sheet = sheetLayer.querySelector('.sheet'),
     sheetScroll = sheet ? sheet.scrollTop : 0,
-    sheetKey = state.log ? 'log' : state.hand ? 'hand' : state.help ? 'help' : state.welcome ? 'w' : '',
+    sheetKey = state.log ? 'log' : state.hand ? 'hand' : state.help ? 'help' : state.welcome ? 'w' : state.visitForm ? 'visit' : '',
     screenScroll = screenEl.scrollTop,
     screenKey = state.tab + '|' + (state.current || '');
   screenEl.innerHTML =
@@ -68,17 +82,19 @@ function render() {
     ? welcomeSheet()
     : state.add
       ? addCustomerSheet()
-      : state.homeForm
-        ? homeFormSheet()
-        : state.log
-          ? careLogSheet()
-          : state.hand
-            ? handoverSheet()
-            : state.help
-              ? helpSheet()
-              : state.chat
-                ? chatSheet()
-                : '';
+      : state.visitForm
+        ? visitSheet()
+        : state.homeForm
+          ? homeFormSheet()
+          : state.log
+            ? careLogSheet()
+            : state.hand
+              ? handoverSheet()
+              : state.help
+                ? helpSheet()
+                : state.chat
+                  ? chatSheet()
+                  : '';
   var chatBox = document.getElementById('chatbox');
   if (chatBox) chatBox.scrollTop = chatBox.scrollHeight;
   var newSheet = sheetLayer.querySelector('.sheet');
@@ -109,6 +125,10 @@ function keepText() {
   if (state.homeForm)
     [].forEach.call(sheetLayer.querySelectorAll('[data-field]'), function (el) {
       state.homeForm[el.dataset.field] = el.value;
+    });
+  if (state.visitForm)
+    [].forEach.call(sheetLayer.querySelectorAll('[data-visit-field]'), function (el) {
+      state.visitForm[el.dataset.visitField] = el.value;
     });
   var chatInput = document.getElementById('chatin');
   if (chatInput) state.chatText = chatInput.value;

@@ -66,14 +66,48 @@
     0 12px 28px #4a3b1a26;
 }
 .first-task h2 {
-  margin: 10px 0 4px;
-  font-size: 26px;
-  line-height: 1.2;
-  text-wrap: balance;
+  margin: 8px 0 14px;
+  font-size: 22px;
+  line-height: 1.25;
 }
-.first-task p {
-  margin: 0 0 14px;
-  color: var(--sub);
+.alarm {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  text-align: left;
+}
+.alarm-box {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 18px;
+  color: #fff;
+  background: var(--red);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.alarm-box strong {
+  font-size: 72px;
+  font-weight: 800;
+  line-height: 1;
+}
+.warn-task .alarm-box {
+  background: #ffd98a;
+  color: var(--amberInk);
+}
+.alarm .go {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0;
+}
+.first-task .lb,
+.task-answer .lb {
+  margin: 8px 0 0;
+  text-align: center;
 }
 .first-task .go {
   min-height: 56px;
@@ -103,10 +137,6 @@
   flex: 1;
   min-width: 0;
 }
-.task-text b,
-.task-text .lb {
-  display: block;
-}
 .task-answer {
   padding-bottom: 14px;
 }
@@ -117,6 +147,8 @@
   width: 44px;
   height: 44px;
   border-radius: 50%;
+  font-size: 19px;
+  font-weight: 800;
 }
 #signed-count .period-tabs {
   margin: 0 0 12px;
@@ -177,8 +209,13 @@
 .care-bar {
   display: flex;
   gap: 2px;
-  height: 14px;
+  height: 26px;
   margin-top: 6px;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 26px;
+  text-align: center;
   border-radius: 4px;
   overflow: hidden;
 }
@@ -210,4 +247,8 @@
   background: #fff;
   color: var(--sub);
   border-radius: 14px;
+}
+.care-bar i {
+  min-width: 22px;
+  font-style: normal;
 }

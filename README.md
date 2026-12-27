@@ -44,7 +44,8 @@ Muốn thử cả phần lưu: chạy backend trên máy, rồi `VITE_API_URL=ht
 | Màn đầu, chọn vai | `index.html`, `src/modules/shell/` |
 | Màn của chủ công ty | `src/modules/owner/screens/` |
 | Màn của sale | `src/modules/sale/screens/` |
-| Màn mẫu của khách, mở bằng link `/customer` | `customer.html`, `src/modules/customer/` |
+| Màn mẫu của khách, nút Khách ở màn đầu, hoặc link `/customer` | `customer.html`, `src/modules/customer/` |
+| Màn thật của khách khi mở bằng link riêng `/customer#link=...` | `src/modules/customer/linked-screens.js`, chữ hỏi đáp thì sửa ở màn chủ công ty |
 | Tấm trượt lên của sale (ghi lần chăm, nhắn khách, ghi căn) | `src/modules/sale/sheets/` |
 | Bấm nút thì làm gì | `events.js` trong `owner/` hoặc `sale/` |
 | Luật của sổ: bước, việc tiếp theo, hoa hồng, điểm sale | `src/shared/book/` |

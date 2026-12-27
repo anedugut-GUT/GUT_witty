@@ -1,5 +1,6 @@
-import { book, THIS_MONTH, formatDay, topBar } from '../format.js';
+import { book, THIS_MONTH, escapeHtml, formatDay, topBar } from '../format.js';
 import { homeRow, customerRow, staffRow, byPotential, taskButton } from '../parts.js';
+import { homesWithoutAgent } from '../handover.js';
 import { ui } from '../state.js';
 import { commissionRules } from '../../../shared/widgets/commission-rules.js';
 import { potentialCard } from '../../../shared/widgets/potential.js';
@@ -14,6 +15,7 @@ const staffScreen = () => {
     list = byPotential(filtered.filter((p) => !ui.filters.level || book.levelOf(p.name).kind === ui.filters.level).map((p) => p.name));
   return `<div class="hero" style="padding-bottom:18px"><h1>${working.length} người đang làm</h1><p>Giao việc theo căn và mảng</p></div><div class="body">
  <div class="seg2"><button data-staff-view="0" class="${ui.filters.showLeft ? '' : 'on'}">Đang làm · ${working.length}</button><button data-staff-view="1" class="${ui.filters.showLeft ? 'on' : ''}">Đã nghỉ · ${departed.length}</button></div>
+ ${homesWithoutAgent().length ? `<button class="row rs" data-go="handover"><span><b>${homesWithoutAgent().length} căn chưa có ai phụ trách</b><br><span class="lb">Người cũ đã nghỉ. Bấm để giao.</span></span></button>` : ''}
  ${
    ui.filters.showLeft
      ? departed
@@ -46,7 +48,7 @@ const coachingScreen = (n) => {
     q = book.customersOf(n).filter(book.isOverdue).length;
   return (
     topBar('Giúp ' + n) +
-    `<div class="body"><div class="cd sos" style="border:none"><b>Vì sao cần giúp</b><br>${q} khách quá hạn gọi lại · đạt ${book.potentialScore(n)}/5 dấu hiệu tốt</div>
+    `<div class="body"><div class="cd sos" style="border:none"><b>Vì sao cần hỗ trợ</b><br>${q} khách trễ hẹn gọi · đạt ${book.potentialScore(n)}/5 dấu hiệu tốt</div>
  <div class="sec">Làm lần lượt</div>
  <div class="cd" style="line-height:1.6"><ol style="margin:0;padding-left:20px">${
    t
@@ -83,10 +85,12 @@ const staffDetailScreen = (n) => {
     return (
       topBar('Hồ sơ người đã nghỉ') +
       `<div class="body">${header}
- <div class="cd warn" style="border:none"><b>Nghỉ từ ${formatDay(p.leftOn)} · đã làm ${book.daysWorked(p)} ngày</b><br>Lý do: ${p.leftReason}. Tài khoản đã khóa, không xem được khách nữa.</div>
+ <div class="cd warn" style="border:none"><b>Nghỉ từ ${formatDay(p.leftOn)} · đã làm ${book.daysWorked(p)} ngày</b><br>Lý do: ${escapeHtml(p.leftReason || 'chưa ghi')}. Tài khoản đã khóa, không xem được khách nữa.</div>
  <div class="g2"><div class="cd st"><b>${active.length}</b><span class="lb">khách chờ người nhận</span></div><div class="cd st"><b>${line.length}</b><span class="lb">khách đã giao lại</span></div></div>
  ${active.length ? `<button class="go" data-go="handover">Giao ${active.length} khách cho người khác</button>` + `<div class="cd" style="padding:2px 12px">${active.map(customerRow).join('')}</div>` : ''}
  ${line.length ? `<div class="sec">Khách đã giao lại</div><div class="cd" style="padding:2px 12px">${line.map(customerRow).join('')}</div>` : ''}
+ ${homesWithoutAgent().some((home) => home.agent === n) ? `<button class="go" data-go="handover">Giao ${homesWithoutAgent().filter((home) => home.agent === n).length} căn nhà cho người khác</button>` : ''}
+ <button class="go ghost" style="text-align:center" data-come-back="${n}">Bấm nhầm? Cho ${n} làm lại</button>
  <div class="sec">Hoa hồng</div><div class="cd"><b style="font-size:19px">${book.formatMoney(sum(yearCommissions))}</b><br><span class="lb">từ ${yearCommissions.length} căn trong năm. Khách đã giao mà ký sau này: ${n} hưởng một nửa.</span></div>${chart}</div>`
     );
   }
@@ -103,7 +107,24 @@ const staffDetailScreen = (n) => {
      .join('') || '<div class="lb" style="padding:12px 0">Chưa phụ trách căn nào.</div>'
  }</div>
  <div class="sec">Dặn ${n}</div><div class="cd"><input id="note-input" aria-label="Lời dặn" placeholder="Ví dụ: Sáng mai gọi khách mới trước" style="width:100%;min-height:48px;border:1px solid #C3C8D0;border-radius:12px;padding:0 12px;font:inherit"><button class="go" style="margin-top:8px;text-align:center" data-note-to="${n}">Gửi lời dặn</button></div>
- <div class="sec">Khách đang chăm · ${active.length}</div><div class="cd" style="padding:2px 12px">${active.map(customerRow).join('') || '<div class="lb" style="padding:12px 0">Chưa có khách.</div>'}</div></div>`
+ <div class="sec">Khách đang chăm · ${active.length}</div><div class="cd" style="padding:2px 12px">${active.map(customerRow).join('') || '<div class="lb" style="padding:12px 0">Chưa có khách.</div>'}</div>
+ <button class="go ghost" style="text-align:center;color:#B42318" data-go="leaving:${n}">Cho ${n} nghỉ</button></div>`
   );
 };
-export { coachingScreen, commissionRulesScreen, staffScreen, staffDetailScreen };
+
+const LEAVING_REASONS = ['Chuyển việc', 'Nghỉ hẳn', 'Không hợp việc', 'Lý do khác'];
+
+/* Says what will happen before anything happens. */
+const leavingScreen = (n) => {
+  const customers = book.customersOf(n).filter(book.isActive).length,
+    homes = book.HOMES.filter((home) => home.agent === n && home.step < 4).length;
+  return (
+    topBar('Cho ' + n + ' nghỉ') +
+    `<div class="body"><div class="cd" style="line-height:1.6"><b style="font-size:18px">Bấm xong thì</b><ul style="margin:6px 0 0;padding-left:20px"><li>${n} bị khóa, không mở được sổ nữa.</li><li><b>${customers} khách</b> và <b>${homes} căn nhà</b> chờ bạn giao cho người khác.</li><li>Lịch sử chăm còn nguyên, khách không phải kể lại.</li><li>Khách đã giao mà ký sau này: ${n} hưởng một nửa hoa hồng.</li></ul></div>
+ <div class="cd"><b>Vì sao nghỉ</b><div class="chips" style="margin-top:8px">${LEAVING_REASONS.map((reason) => `<button data-leaving-reason="${reason}" class="${ui.leavingReason === reason ? 'on' : ''}" aria-pressed="${ui.leavingReason === reason}">${reason}</button>`).join('')}</div></div>
+ <button class="go" style="text-align:center;background:#B42318;color:#fff" data-leave="${n}">Cho ${n} nghỉ, khóa ngay</button>
+ <button class="go ghost" style="text-align:center" data-back>Chưa, quay lại</button>
+ <div class="lb">Bấm nhầm thì mở lại được trong mục Đã nghỉ.</div></div>`
+  );
+};
+export { leavingScreen, coachingScreen, commissionRulesScreen, staffScreen, staffDetailScreen };
