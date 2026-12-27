@@ -41,7 +41,7 @@ import {
   blockerOf,
   viewPhone,
 } from './customers.js';
-import { homePicture } from './home-pictures.js';
+import { homePicture, photoCredit } from './home-pictures.js';
 import {
   photoGallery,
   findHome,
@@ -105,6 +105,7 @@ export const sharedBook = {
   areaOf: areaOf,
   areaBadge: areaBadge,
   homePicture: homePicture,
+  photoCredit: photoCredit,
   photoGallery: photoGallery,
   homeFieldGroups: homeFieldGroups,
   HOME_STEPS: HOME_STEPS,
