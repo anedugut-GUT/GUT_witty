@@ -9,7 +9,7 @@ export const element = (id) => document.getElementById(id);
 export const focusOn = (id) => element(id)?.focus({ preventScroll: true });
 
 /** `describe(state)` gives { greeting, topPhoto, tabs, screen, guides, company, tools } for the tab in state.tab. */
-export function createFrame(app, state, describe) {
+export function createFrame(app, state, describe, afterDrawing = () => {}) {
   let replyTimer;
 
   function showApp({ keepScroll = false } = {}) {
@@ -25,6 +25,7 @@ export function createFrame(app, state, describe) {
     <button id="guide-open" data-guide="0">${icon('help', 21)}Cách dùng</button></header>${screen}</div>
     <nav aria-label="Các mục">${tabButtons.join('')}</nav>${state.reply ? `<div class="reply ${state.isProblem ? 'problem' : ''}" role="${state.isProblem ? 'alert' : 'status'}">${state.isProblem ? icon('alert', 22) : ''}${state.reply}</div>` : ''}`;
     app.querySelector('.content').scrollTop = scrollTop;
+    afterDrawing();
     if (state.guideStep >= 0) showGuide();
   }
 

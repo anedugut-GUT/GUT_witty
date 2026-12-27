@@ -98,7 +98,20 @@ function taskAfterPress(c) {
   return null;
 }
 
+/* The customer asked on their own screen to be left alone. The server writes this into the channel they agreed to. */
+var NO_CONTACT = 'Không liên hệ';
+function wantsNoContact(c) {
+  return !!c.consent && c.consent.channel === NO_CONTACT;
+}
+function askedToDelete(c) {
+  return c.hist.some(function (h) {
+    return /tự bấm: xin xóa thông tin/.test(h.note || '');
+  });
+}
+
 function nextTask(c) {
+  if (askedToDelete(c)) return { text: 'Báo chủ công ty: khách xin xóa thông tin', why: 'Khách tự bấm trên màn của họ', urgent: true };
+  if (wantsNoContact(c)) return { text: 'Đừng gọi, đừng nhắn', why: 'Khách xin ngừng liên hệ. Chờ khách tự bấm' };
   if (c.callbackAt && stageOf(c) < 5) {
     var lastEntry = c.hist[c.hist.length - 1] || {};
     return {
@@ -204,7 +217,7 @@ function quietDays(c) {
 }
 
 function isOverdue(c) {
-  return isActive(c) && (lastContact(c) || handedOverOn(c) ? quietDays(c) > callbackLimit(c) : quietDays(c) >= 1);
+  return isActive(c) && !wantsNoContact(c) && (lastContact(c) || handedOverOn(c) ? quietDays(c) > callbackLimit(c) : quietDays(c) >= 1);
 }
 
 function needsNewAgent(c) {
@@ -393,6 +406,7 @@ export {
   signalDate,
   priority,
   isOverdue,
+  wantsNoContact,
   maskPhone,
   stageOf,
   isMortgageClear,

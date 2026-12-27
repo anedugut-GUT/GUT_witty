@@ -22,6 +22,19 @@ const openFrame = (name) =>
     frame.src = `/${name}.html`;
   });
 
+/* Actions of the frames that need the server. On sample data they only change what is on screen. */
+window.removePhoto = async (home, photo) => {
+  if (BOOK_URL) return (await import('./sync.js')).removePhoto(home, photo);
+  home.photos = home.photos.filter((other) => other !== photo);
+};
+const NOT_SAVED_HERE = 'Bản chạy thử trên máy không tạo được link.';
+window.makeLink = async (target) => (BOOK_URL ? (await import('./sync.js')).makeLink(target) : { error: NOT_SAVED_HERE });
+window.closeLinks = async (target) => (BOOK_URL ? (await import('./sync.js')).closeLinks(target) : NOT_SAVED_HERE);
+window.saveDeparture = async (name, change) => {
+  if (BOOK_URL) return (await import('./sync.js')).saveDeparture(name, change);
+  Object.assign(sharedBook.STAFF_BY_NAME[name], { leftOn: change.isBack ? null : sharedBook.TODAY, leftReason: change.reason || '' });
+};
+
 /** The button in the corner: back to the choice of screens, or out when someone signed in. */
 function showLogin(isCustomerScreen = false) {
   if (window.person && !isCustomerScreen) location.assign('/cdn-cgi/access/logout');

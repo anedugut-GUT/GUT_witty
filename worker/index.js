@@ -2,7 +2,7 @@
    Cloudflare Access guards /staff and sends a code to the email. This passes the request on to the server of the book,
    together with the token that proves the email. The server checks that token again, so nothing here decides who may see what. */
 const STAFF = '/staff';
-const PASSED_ON = ['/book', '/people'];
+const PASSED_ON = /^\/(book|people|departures|photos|photos\/remove|photos\/[0-9a-f-]{36}|links|links\/lock)$/;
 
 export default {
   async fetch(request, env) {
@@ -15,7 +15,7 @@ export default {
       return Response.json({ ok: false, error: 'Yêu cầu không đến từ trang này.' }, { status: 403 });
     }
     const path = url.pathname.slice(STAFF.length);
-    if (!PASSED_ON.includes(path)) return Response.json({ ok: false, error: 'Không có trang này.' }, { status: 404 });
+    if (!PASSED_ON.test(path)) return Response.json({ ok: false, error: 'Không có trang này.' }, { status: 404 });
     url.pathname = path;
     return env.BOOK.fetch(new Request(url, request));
   },
