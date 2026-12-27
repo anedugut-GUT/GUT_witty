@@ -42,8 +42,9 @@ test('the pages for someone new may stand in our own phone, and in nobody else�
 
 test('what the customer page hears about somebody to look as holds no name and no number of a person', () => {
   const [person] = listPeople(book);
-  const home = { id: 'MB-01', line: 'MB', name: 'Nhà hẻm', photos: [] };
+  const home = { id: 'MB-01', line: 'MB', name: 'Nhà hẻm', photos: [{ url: '' }] };
   const told = describePerson({ findHome: () => home, homePrice: () => '3 tỷ' }, person);
   expect(Object.keys(told).sort()).toEqual(['credit', 'id', 'name', 'picture', 'price', 'text']);
   expect(told).toMatchObject({ id: 'looking', text: 'Người mua', name: 'Nhà hẻm', price: '3 tỷ' });
+  expect(told.credit).toMatch(/Flickr|Pexels/);
 });

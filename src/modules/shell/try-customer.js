@@ -29,7 +29,7 @@ export function listPeople(book) {
 /** What the customer page shows about somebody to look as: { id, text, name, price, picture, credit }. No name of a person. */
 export function describePerson(book, { id, text, target }) {
   const home = book.findHome(target.homeId);
-  const [real] = home.photos ?? [];
+  const real = home.photos?.find(({ url }) => url); // an empty address holds the place of a borrowed picture
   const [borrowed] = standInPictures(home);
   const [url, credit] = real ? [real.smallUrl || real.url, ''] : [borrowed.address, borrowed.credit];
   return { id, text, name: home.name, price: book.homePrice(home), picture: url, credit };
