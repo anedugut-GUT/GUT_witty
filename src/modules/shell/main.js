@@ -12,6 +12,7 @@ const login = el('login');
 let ownerSeen = false;
 
 function show(id) {
+  if (id !== 'f-sale') el('f-sale').contentWindow?.dropListening?.();
   for (const x of ['login', 'f-owner', 'f-sale', 'f-customer']) el(x).style.display = x !== id ? 'none' : x === 'login' ? 'flex' : 'block';
 }
 

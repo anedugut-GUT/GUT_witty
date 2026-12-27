@@ -516,3 +516,15 @@ textarea {
   overflow-wrap: anywhere;
   user-select: all;
 }
+
+[data-act='mic'].listening {
+  border-color: #b42318 !important;
+  background: #fde2e1 !important;
+  color: #7a1f1f;
+}
+.home-card {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+}

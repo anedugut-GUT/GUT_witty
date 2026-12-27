@@ -1,6 +1,8 @@
 /* The screens of one real customer, renter or home owner. `view` is what the server sent for this link, already escaped.
    Nothing about money, papers or free times is worked out here: the server decides, this file only shows.
    What nobody has written down is shown as "Chưa có thông tin này". */
+import { cardPart, comparison, plainText, sunItem } from './extras.js';
+import { cardTitle } from '../../shared/widgets/home-card.js';
 import { linkPhoto } from './link-photos.js';
 import { amount, answer, bill, chips, expandableList, facts, journey, loanCalculator, photo, status, visitTime } from './parts.js';
 import { exactMoney } from './rules.js';
@@ -59,22 +61,59 @@ const customerJourney = (state, view) =>
 
 const homeLine = (view, home) => [home.name, home.area ? `${home.area} m²` : ''].filter(Boolean).join(', ') || priceText(view, home.price);
 
-function otherHomes(state, view) {
-  if (!view.otherHomes.length) return '<p class="soft">Hiện chưa có căn nào khác gần mức giá này. Có căn mới là hiện ngay ở đây.</p>';
+/** Moving on to another home. Asks twice when a viewing or an offer would be lost. */
+function chooseHome(state, view, home, id) {
+  const data = { action: 'chooseHome', 'next-home': home.id };
   const isLosing =
     (view.viewing && !view.viewing.isPast && view.viewing.state === 'agreed') ||
     ['waiting', 'accepted', 'countered'].includes(view.offer?.state);
-  const choose = (home, index) => {
-    const data = { action: 'chooseHome', 'next-home': home.id };
-    const id = `choose-home-${index}`;
-    if (!isLosing) return second(id, 'Xem căn này', data);
-    return askTwice(state, id, 'Xem căn này', 'Chuyển sang căn này? Lịch xem và mức giá của căn cũ sẽ hủy.', 'Chuyển căn', data);
+  if (!isLosing) return second(id, 'Xem căn này', data);
+  return askTwice(state, id, 'Xem căn này', 'Chuyển sang căn này? Lịch xem và mức giá của căn cũ sẽ hủy.', 'Chuyển căn', data);
+}
+
+/** The chosen home beside one of the others that are free. */
+function compareItem(state, view) {
+  if (!view.otherHomes?.length || FINISHED[view.step]) return [];
+  return comparison(state, {
+    mine: { ...view.home, papers: view.papers },
+    others: view.otherHomes,
+    isRental: isRenter(view),
+    chooseButton: (home) => chooseHome(state, view, home, 'choose-compared'),
+  });
+}
+
+/** What stands on the card for the family. No name, no phone number, no link. */
+export function describeCard(view) {
+  const { home, papers, viewing } = view;
+  const done = papers.filter((paper) => paper.state === 'done').length;
+  return {
+    price: priceText(view, home.price),
+    title: cardTitle(isRenter(view) ? 'CT' : 'MB', plainText(home.district ?? '')),
+    photoNote: home.photos?.length ? '' : 'Ảnh minh họa, chưa phải nhà thật',
+    facts: [
+      [home.area && `${home.area} m²`, 'diện tích'],
+      [home.rooms, 'phòng'],
+      [home.toilet, 'nhà vệ sinh'],
+      [home.direction, 'hướng nhà'],
+    ]
+      .filter(([value]) => value)
+      .map(([value, name]) => [plainText(value), name]),
+    papers: {
+      text: done === papers.length ? `Đã kiểm đủ ${papers.length} giấy` : `Đã kiểm ${done} trên ${papers.length} giấy`,
+      isDone: done === papers.length,
+    },
+    visit: viewing?.state === 'agreed' && !viewing.isPast ? `Đi xem: ${formatMoment(viewing.at)}, ngày ${formatDate(viewing.at)}` : '',
+    footer: `Tính tới ngày ${formatDate(view.today)}/${view.today.slice(0, 4)}. Giá có thể thay đổi.`,
   };
+}
+
+function otherHomes(state, view) {
+  if (!view.otherHomes.length) return '<p class="soft">Hiện chưa có căn nào khác gần mức giá này. Có căn mới là hiện ngay ở đây.</p>';
   return `<h3>Căn khác còn trống</h3>${view.otherHomes
     .map(
       (home, index) =>
         `<div class="card other-home">${home.photos?.length ? `<figure>${linkPhoto(home.photos[0], 'small', 'Ảnh chụp tại nhà')}</figure>` : ''}<b>${amount(priceText(view, home.price))}</b><span class="soft">${homeLine(view, home)}${home.rooms ? `, ${home.rooms} phòng` : ''}</span>
-        ${choose(home, index)}</div>`,
+        ${chooseHome(state, view, home, `choose-home-${index}`)}</div>`,
     )
     .join('')}`;
 }
@@ -339,6 +378,8 @@ function customerHome(state, view) {
     ) +
     expandableList(state, 'home-answers', [
       ...(isRenter(view) ? rentingCostItems(view) : buyingCostItems(state, view)),
+      ...sunItem(state, home, view.today),
+      ...compareItem(state, view),
       ...(canOffer && !home.isTaken
         ? [
             {
@@ -350,7 +391,8 @@ function customerHome(state, view) {
             },
           ]
         : []),
-    ])
+    ]) +
+    cardPart(state, describeCard(view))
   );
 }
 

@@ -1,5 +1,6 @@
 import { escapeHtml, formatDay, icon } from '../format.js';
 import { book, CURRENT_AGENT, isConnected, state, stageOf } from '../state.js';
+import { cardPart } from '../home-card.js';
 import { homeOwnerNotice, homeVisitCard } from './visits.js';
 import { homeGridWithFilters } from '../../../shared/widgets/home-grid.js';
 
@@ -124,6 +125,7 @@ function homeDetailScreen() {
       (x.line === 'HS' ? 'công ty mới nhận quản lý.' : 'căn mới được chào khách.') +
       '</span></div>';
   o += homeOwnerNotice(x) + homeVisitCard(x);
+  o += cardPart(x);
   book.homeFieldGroups(x).forEach(function (g, i) {
     o +=
       '<div class="score-card"><b>' +
