@@ -327,7 +327,7 @@ h1 {
 .place {
   display: flex;
   gap: 8px;
-  font-weight: 500;
+  font-weight: 400;
 }
 .place svg {
   margin-top: 2px;
@@ -352,7 +352,7 @@ h1 {
 }
 .status.later {
   color: var(--soft-ink);
-  font-weight: 500;
+  font-weight: 400;
 }
 
 .row {
@@ -652,7 +652,7 @@ h1 {
   background: none;
   color: var(--soft-ink);
   font-size: 16px;
-  font-weight: 500;
+  font-weight: 400;
   line-height: 1.2;
 }
 .app nav svg {
