@@ -1,4 +1,6 @@
 /* The questions someone answers to leave their number, and the checks before sending. The server checks everything again. */
+import { readHomeCode } from '../../shared/home-code.js';
+
 export const WISHES = {
   buy: {
     title: 'Mua nhà',
@@ -14,6 +16,14 @@ export const WISHES = {
   },
   homestay: { title: 'Nhờ quản lý homestay', detail: 'Tôi có nhà muốn cho khách ở', photo: 'garden-house', budgets: null },
 };
+const WISH_OF_LINE = { MB: 'buy', CT: 'rent', HS: 'homestay' };
+
+/** "#home=MB-01", the address on the picture of a home, gives the home and the wish that goes with it. Anything else gives null. */
+export function readAskedHome(hash) {
+  const homeId = hash.startsWith('#home=') ? readHomeCode(hash.slice('#home='.length)) : '';
+  return homeId ? { homeId, wish: WISH_OF_LINE[homeId.slice(0, 2)] } : null;
+}
+
 export const CHANNELS = { Zalo: 'Nhắn Zalo', Gọi: 'Gọi điện' };
 
 /** "0912345678" is easier to check with the eye as "0912 345 678". */

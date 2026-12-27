@@ -3,6 +3,7 @@
    What nobody has written down is shown as "Chưa có thông tin này". */
 import { cardPart, comparison, plainText, sunItem } from './extras.js';
 import { cardTitle } from '../../shared/widgets/home-card.js';
+import { readHomeCode } from '../../shared/home-code.js';
 import { linkPhoto } from './link-photos.js';
 import { amount, answer, bill, chips, expandableList, facts, journey, loanCalculator, photo, status, visitTime } from './parts.js';
 import { exactMoney } from './rules.js';
@@ -87,6 +88,7 @@ export function describeCard(view) {
   const { home, papers, viewing } = view;
   const done = papers.filter((paper) => paper.state === 'done').length;
   return {
+    code: readHomeCode(home.id),
     price: priceText(view, home.price),
     title: cardTitle(isRenter(view) ? 'CT' : 'MB', plainText(home.district ?? '')),
     photoNote: home.photos?.length ? '' : 'Ảnh minh họa, chưa phải nhà thật',

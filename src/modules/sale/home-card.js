@@ -1,5 +1,6 @@
 /* The same picture of a home a customer can make, for the agent to send around. */
 import { cardTitle, drawHomeCard, sendHomeCard } from '../../shared/widgets/home-card.js';
+import { readHomeCode } from '../../shared/home-code.js';
 import housePhoto from '../customer/photos/house.jpg';
 import roomPhoto from '../customer/photos/living.jpg';
 import { book, state, TODAY } from './state.js';
@@ -13,6 +14,7 @@ const isFloorPrice = (home) => home.line === 'MB' && !(+home.ownerPrice > 0) && 
 export function cardOf(home) {
   const papers = home.line === 'MB' ? 3 - book.visits.missingPapers(home).length : 0;
   return {
+    code: readHomeCode(home.id),
     // A price without what the owner asks may be the floor price, so it stays off the card.
     price: isFloorPrice(home) ? 'Hỏi công ty để biết giá' : book.homePrice(home),
     title: cardTitle(home.line, home.district),

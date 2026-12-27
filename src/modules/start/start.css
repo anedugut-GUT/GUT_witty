@@ -64,7 +64,8 @@ h2 small {
     400 16px 'Be Vietnam Pro',
     sans-serif;
 }
-#start {
+#start,
+#afford {
   max-width: 640px;
   margin: 0 auto;
   padding-bottom: 48px;
@@ -108,6 +109,7 @@ header a {
 }
 section,
 .done,
+.asked,
 .trial {
   position: relative;
   z-index: 1;
@@ -135,7 +137,7 @@ form > :first-child {
   grid-template-columns: 116px 1fr 36px;
   align-items: center;
   gap: 14px;
-  height: 96px;
+  min-height: 96px;
   padding: 0 10px 0 0;
   overflow: hidden;
   border: 2px solid #c9d8f3;
@@ -230,6 +232,16 @@ input:not([type='checkbox'], .trap) {
 }
 .problem.big {
   margin: 16px 18px 0;
+}
+.asked b {
+  display: block;
+}
+.try-link {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 8px;
+  font-size: 16px;
 }
 .soft {
   margin-top: 12px;
