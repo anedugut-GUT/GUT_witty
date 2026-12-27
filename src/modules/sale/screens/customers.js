@@ -1,5 +1,6 @@
 import { stageBar, escapeHtml, moodFace, formatDay, icon, channelIcon, moodChart } from '../format.js';
 import { findCustomers } from '../find-customers.js';
+import { customerDealCard, dealTasksCard } from '../after-deposit.js';
 import { remindersCard } from '../reminders.js';
 import { homeStepChip } from './homes.js';
 import {
@@ -169,7 +170,7 @@ function customerListScreen() {
       '<div id="note-input" class="advice" style="gap:2px"><span class="t">Điều cần nhớ tuần này</span><span class="m" style="font-size:15px">' +
       escapeHtml(oldAgent[0].text) +
       '</span></div>';
-  o += remindersCard(mine) + ownPressesCard(mine);
+  o += remindersCard(mine) + dealTasksCard() + ownPressesCard(CUSTOMERS.filter((c) => c.carer === CURRENT_AGENT));
   if (urgent.length) {
     o += '<div id="today" class="card" style="padding:14px 16px 6px"><b style="font-size:18px">Làm trước hôm nay</b>';
     urgent.forEach(function (c, i) {
@@ -320,7 +321,7 @@ function customerScreen() {
       homeStepChip(kc) +
       '</button>';
   }
-  o += customerVisitCard(c);
+  o += customerVisitCard(c) + customerDealCard(c);
   o +=
     '<div id="next-task" class="card" style="padding:14px 16px;display:flex;flex-direction:column;gap:10px;' +
     (n.urgent ? 'border:2px solid #C9A54A' : '') +

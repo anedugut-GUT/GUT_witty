@@ -1,4 +1,5 @@
 /* Presses on the two sheets and cards about viewings, papers and offers. */
+import { DEAL_ACTIONS } from './after-deposit.js';
 import { book, CURRENT_AGENT, currentCustomer, state } from './state.js';
 import { addToFeed, render, toast } from './view.js';
 
@@ -169,4 +170,4 @@ const ACTIONS = {
   saveAnswer,
 };
 
-export const pressVisit = (data) => ACTIONS[data.visit](data);
+export const pressVisit = (data) => (ACTIONS[data.visit] ?? DEAL_ACTIONS[data.visit])(data);

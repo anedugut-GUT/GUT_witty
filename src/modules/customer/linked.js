@@ -3,6 +3,7 @@ import { downloadCalendar, shareVisit } from './calendar.js';
 import { createFrame, element, focusOn } from './app-frame.js';
 import { formatDate, formatMoment, formatTime } from './moments.js';
 import { openLink, readLinkCode, sendAction } from './link.js';
+import { HOME_BOOK_REPLIES, loadChecks, newHomeBook, pressHomeBook, typeHomeBook, typedDetails } from './after-deposit.js';
 import { isExtra, moveSun, newExtras, pressExtra } from './extras.js';
 import { loadPhotos, photoAddress } from './link-photos.js';
 import { maxOwn, moveLoanSlider, toggle } from './parts.js';
@@ -36,6 +37,7 @@ const REPLIES = {
   closeTime: 'Đã đóng giờ.',
   answerOffer: 'Đã trả lời khách.',
   askAboutMyData: 'Công ty đã nhận yêu cầu.',
+  ...HOME_BOOK_REPLIES,
 };
 
 const code = readLinkCode();
@@ -58,6 +60,7 @@ const state = {
   textSize: TEXT_SIZES.includes(savedTextSize()) ? savedTextSize() : TEXT_SIZES[0],
   offerPrice: null,
   ...newExtras(),
+  ...newHomeBook(),
 };
 let view = null;
 let isSending = false;
@@ -109,10 +112,12 @@ function takeView(next) {
   const isChanged = Boolean(view) && listDecisions(view) !== listDecisions(next);
   const isOtherHome = view && view.home?.id !== next.home?.id;
   view = next;
+  if (!state.checks.size && view.home?.id) state.checks = loadChecks(view.home.id);
   const wasAnswering = Boolean(state.asking) || state.offerPrice !== null;
   // A question that was open belongs to the old offer or the old time. It must never be answered for a new one.
   if (isChanged) Object.assign(state, { asking: '', offerPrice: null });
-  if (isOtherHome) Object.assign(state, { open: new Set(), loan: null, compareWith: 0 });
+  if (isOtherHome)
+    Object.assign(state, { open: new Set(), loan: null, compareWith: 0, ...newHomeBook(), checks: loadChecks(next.home?.id) });
   const price = view.costs?.price ?? 0;
   state.loan ??= { own: Math.min(maxOwn(price), Math.max(500, Math.round(price / 300) * 100)), years: 20, rate: 9 }; // about a third
   return isChanged && wasAnswering;
@@ -158,6 +163,7 @@ async function send(action, details) {
   if (answer.view) {
     takeView(answer.view);
     Object.assign(state, { asking: '', offerPrice: null });
+    if (action === 'reportRepair' || action === 'closeDays') Object.assign(state, { ...newHomeBook(), checks: state.checks });
     frame.showReply(REPLIES[action]);
   } else if (answer.isClosed) closeLink();
   else if (answer.isOffline) {
@@ -193,8 +199,22 @@ function stepPrice(direction) {
 }
 
 /** The details an action needs, read from the button that was pressed. */
-function readDetails({ at, opinion, price, offer, answer, nextHome, sure, request }) {
-  const details = { homeId: view.home?.id ?? '', at, opinion, offer, answer, nextHomeId: nextHome, request, isSure: sure === 'true' };
+function readDetails({ action, at, opinion, price, offer, answer, nextHome, sure, request, wish, handoverMark, from, to }) {
+  const details = {
+    homeId: view.home?.id ?? '',
+    at,
+    opinion,
+    offer,
+    answer,
+    nextHomeId: nextHome,
+    request,
+    wish,
+    handoverMark,
+    from,
+    to,
+    isSure: sure === 'true',
+    ...typedDetails(action, state),
+  };
   if (price) details.price = +price;
   return details;
 }
@@ -227,7 +247,8 @@ app.addEventListener('click', async (event) => {
     await pressExtra(button, { state, frame, focusOn, getCard: () => describeCard(view), findPhoto });
     return;
   }
-  if (action) await send(action, readDetails(button.dataset));
+  if (pressHomeBook(button, state, view.home?.id)) frame.showApp({ keepScroll: true });
+  else if (action) await send(action, readDetails(button.dataset));
   else if (step) stepPrice(+step);
   else if (expand) {
     toggle(state.open, expand);
@@ -249,7 +270,7 @@ app.addEventListener('click', async (event) => {
   focusOn(id);
 });
 
-app.addEventListener('input', (event) => moveSun(event, state) || moveLoanSlider(event, state.loan));
+app.addEventListener('input', (event) => typeHomeBook(event, state) || moveSun(event, state) || moveLoanSlider(event, state.loan));
 
 /* Holding Enter on a button repeats the press many times a second. Only the first one counts. */
 app.addEventListener('keydown', (event) => {

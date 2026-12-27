@@ -1,8 +1,14 @@
 /* One picture that says everything about a home, to send to the family. Drawn on the phone.
    It never holds a name, a phone number, the private link or the floor price: a picture travels further than anyone thinks. */
+import qrcode from 'qrcode-generator';
+import { cardAddress } from '../home-code.js';
+
 const WIDTH = 1080;
 const HEIGHT = 1350;
-const LOWER_PART = 370; // the facts and the last line
+const FACTS_PART = 214; // from the photo to the thin line
+const BOTTOM_PART = 340; // the way back to the company: square code, address, date
+const CODE_WIDTH = 220; // the dark part of the square code is at least this wide
+const QUIET_MODULES = 4; // white all around, or phones cannot read it
 const LINE_PART = 92; // papers, time of the visit
 const DISPLAY = '"Source Serif 4", Cambria, serif';
 const TEXT = '"Be Vietnam Pro", system-ui, sans-serif';
@@ -40,7 +46,27 @@ const KINDS = { MB: 'Nhà bán', CT: 'Nhà cho thuê', HS: 'Homestay' };
 /** The name of a home is typed freely and may hold the owner's name or the house number, so it never goes on the card. */
 export const cardTitle = (line, district) => `${KINDS[line]}${district ? ` ở ${district}` : ''}`;
 
-/** card: { photo, price, title, facts: [[value, name]], papers: { text, isDone }, visit }. Texts only, photo is an address or ''.
+/** The square code at the bottom right. Returns where its white square starts. */
+function drawCode(pen, address) {
+  const code = qrcode(0, 'M');
+  code.addData(address);
+  code.make();
+  const count = code.getModuleCount();
+  const module = Math.ceil(CODE_WIDTH / count);
+  const size = (count + 2 * QUIET_MODULES) * module;
+  const [left, top] = [WIDTH - 40 - size, HEIGHT - 24 - size];
+  pen.fillStyle = '#fff';
+  pen.fillRect(left, top, size, size);
+  pen.fillStyle = '#000';
+  for (let row = 0; row < count; row += 1)
+    for (let column = 0; column < count; column += 1)
+      if (code.isDark(row, column))
+        pen.fillRect(left + (column + QUIET_MODULES) * module, top + (row + QUIET_MODULES) * module, module, module);
+  return left;
+}
+
+/** card: { photo, price, title, facts: [[value, name]], papers: { text, isDone }, visit, code }. Texts only, photo is an address or ''.
+    code is the number of the home, or ''.
     photoNote says so when the photo is not of this home. */
 export async function drawHomeCard(card) {
   await Promise.all(
@@ -50,7 +76,7 @@ export async function drawHomeCard(card) {
     card.visit && [card.visit, '#1c2027'],
     card.papers && [card.papers.text, card.papers.isDone ? '#146c40' : '#8a5200'],
   ].filter(Boolean);
-  const photoHeight = HEIGHT - LOWER_PART - lines.length * LINE_PART;
+  const photoHeight = HEIGHT - FACTS_PART - BOTTOM_PART - lines.length * LINE_PART;
   const canvas = Object.assign(document.createElement('canvas'), { width: WIDTH, height: HEIGHT });
   const pen = canvas.getContext('2d');
   const picture = card.photo && (await loadPicture(card.photo));
@@ -83,7 +109,10 @@ export async function drawHomeCard(card) {
   const facts = card.facts.slice(0, 4);
   const column = (WIDTH - 2 * 64) / Math.max(facts.length, 1);
   facts.forEach(([value, name], index) => {
-    write(value, 64 + index * column, photoHeight + 112, `700 52px ${TEXT}`, '#1c2027', column - 16);
+    // "Đông Nam" must be read whole, so a long value gets smaller letters.
+    pen.font = `700 52px ${TEXT}`;
+    const valueSize = Math.max(34, Math.min(52, Math.floor((52 * (column - 16)) / pen.measureText(value).width)));
+    write(value, 64 + index * column, photoHeight + 112, `700 ${valueSize}px ${TEXT}`, '#1c2027', column - 16);
     write(name, 64 + index * column, photoHeight + 162, `400 33px ${TEXT}`, '#575c66', column - 16);
   });
   pen.fillStyle = '#d9cdb4';
@@ -96,7 +125,15 @@ export async function drawHomeCard(card) {
     pen.fill();
     y += write(text, 120, y, `700 40px ${TEXT}`, colour, WIDTH - 120 - 64, 2, 54) * 54 + 26;
   }
-  write(card.footer, 64, HEIGHT - 62, `400 32px ${TEXT}`, '#575c66');
+  const textWidth = drawCode(pen, cardAddress(location.origin, card.code)) - 64 - 24;
+  write('Quét mã để hỏi công ty', 64, HEIGHT - 196, `700 40px ${TEXT}`, '#1c2027', textWidth);
+  // The address is never cut: smaller letters when it is long.
+  pen.font = `400 34px ${TEXT}`;
+  const addressSize = Math.min(34, Math.floor((34 * textWidth) / pen.measureText(location.host).width));
+  write(location.host, 64, HEIGHT - 144, `400 ${addressSize}px ${TEXT}`, '#1c2027', textWidth);
+  // One sentence on each line.
+  const sentences = card.footer.split(/(?<=\.) /);
+  sentences.forEach((sentence, index) => write(sentence, 64, HEIGHT - 82 + index * 40, `400 30px ${TEXT}`, '#575c66', textWidth));
   return new Promise((done) => canvas.toBlob(done, 'image/jpeg', 0.9));
 }
 

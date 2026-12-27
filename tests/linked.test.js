@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import { newHomeBook } from '../src/modules/customer/after-deposit.js';
 import { cardPart, newExtras } from '../src/modules/customer/extras.js';
 import { escapeAll, readLinkCode } from '../src/modules/customer/link.js';
 import {
@@ -16,6 +17,7 @@ const count = (text, pattern) => (text.match(pattern) ?? []).length;
 const idsIn = (screen, pattern) => [...screen.matchAll(pattern)].map((match) => match[1]);
 const newState = (fields) => ({
   ...newExtras(),
+  ...newHomeBook(),
   tab: 'visit',
   open: new Set(),
   asking: '',
@@ -348,7 +350,7 @@ test('the card for the family never holds a name, an agent, the link or what som
   const view = { ...cases['buyer after the visit, opinion "wantsHome"'], person: 'Lan Nguyen', agent: 'Minh Tran' };
   const text = JSON.stringify(describeCard(view));
   for (const secret of ['Lan', 'Minh', 'http', 'link=']) expect(text).not.toContain(secret);
-  expect(Object.keys(describeCard(view)).sort()).toEqual(['facts', 'footer', 'papers', 'photoNote', 'price', 'title', 'visit']);
+  expect(Object.keys(describeCard(view)).sort()).toEqual(['code', 'facts', 'footer', 'papers', 'photoNote', 'price', 'title', 'visit']);
 });
 
 test('a quote in the name or district of a home cannot break out of the picture of the card', () => {

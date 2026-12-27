@@ -4,12 +4,13 @@ import { CUSTOMER_API } from '../../shared/config.js';
 import { escapeHtml } from '../../shared/escape-html.js';
 import { icon } from '../customer/icons.js';
 import { photo } from '../customer/parts.js';
-import { CHANNELS, WISHES, findProblems, showPhone } from './form.js';
+import { CHANNELS, WISHES, findProblems, readAskedHome, showPhone } from './form.js';
 
 const page = document.getElementById('start');
 const WAIT_MILLISECONDS = 20_000;
+const asked = readAskedHome(location.hash);
 const state = {
-  wish: '',
+  wish: asked?.wish ?? '',
   budget: '',
   name: '',
   phone: '',
@@ -41,8 +42,9 @@ function drawForm() {
   const { budgets } = WISHES[state.wish] ?? {};
   return `<header>${photo('city', '')}<div><a href="/">Về trang chính</a><h1>Bạn đang cần gì?</h1><p>Bốn câu ngắn, không cần tài khoản.</p></div></header>
   <form novalidate>
+  ${asked ? '<p class="asked"><b id="asked-home"></b><span class="soft">Khi sale liên lạc, bạn đọc mã này giúp nhé.</span></p>' : ''}
   ${state.isTrial ? `<p class="trial">${icon('alert', 24)}<span><b>Bản thử, ai cũng xem được.</b> Đừng ghi số thật. Dùng số mẫu, ví dụ 0900 012 345.</span></p>` : ''}
-  <section><h2>1. Việc bạn cần</h2><div class="wishes" role="group" aria-label="Việc bạn cần">${wishCards()}</div>${problem('wish')}</section>
+  <section><h2>1. Việc bạn cần</h2><div class="wishes" role="group" aria-label="Việc bạn cần">${wishCards()}</div>${problem('wish')}${!state.wish || state.wish === 'buy' ? '<a class="try-link" href="/afford">Chưa biết mua được tầm nào? Tính thử</a>' : ''}</section>
   ${
     budgets
       ? `<section><h2>Khoảng bao nhiêu${state.wish === 'rent' ? ' một tháng' : ''}? <small>không bắt buộc</small></h2><div class="chips" role="group" aria-label="Khoảng bao nhiêu tiền">${Object.entries(
@@ -71,6 +73,8 @@ const drawDone =
 
 function draw(focusId) {
   page.innerHTML = state.isDone ? drawDone() : drawForm();
+  const askedLine = document.getElementById('asked-home');
+  if (askedLine) askedLine.textContent = `Bạn đang hỏi về căn ${asked.homeId}`;
   if (focusId) document.getElementById(focusId)?.focus({ preventScroll: true });
 }
 

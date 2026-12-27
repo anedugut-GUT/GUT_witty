@@ -6,9 +6,9 @@ const ROLE_OF_LINE = { MB: 'buyer', CT: 'renter' };
 
 /** { role, id } of the link for a customer or a home, or null when there are no screens for them. */
 export function linkTarget(row, isHome) {
-  if (row.line === 'HS') return null;
-  if (isHome) return row.agent === CURRENT_AGENT && row.step < 4 ? { role: 'homeOwner', id: row.id } : null;
-  return row.carer === CURRENT_AGENT ? { role: ROLE_OF_LINE[row.line], id: row.id } : null;
+  if (isHome) return row.agent === CURRENT_AGENT ? { role: 'homeOwner', id: row.id } : null;
+  // The owner of a homestay has the link of their home, not one as a customer.
+  return row.line !== 'HS' && row.carer === CURRENT_AGENT ? { role: ROLE_OF_LINE[row.line], id: row.id } : null;
 }
 
 export const linkMessage = (target, address) =>
