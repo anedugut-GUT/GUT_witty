@@ -218,4 +218,4 @@ document.addEventListener('click', function (e) {
   }
   redrawGrid();
 });
-export { homeGrid, homeGridWithFilters };
+export { foldText, homeGrid, homeGridWithFilters };

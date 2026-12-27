@@ -143,6 +143,14 @@ h1 {
   outline: 3px solid #1d3f8f;
   outline-offset: 3px;
 }
+/* A link inside small print still needs room for a thumb. */
+.demo a {
+  display: inline-block;
+  padding: 6px 0;
+  color: #1f5fa8;
+  font-size: 14px;
+  font-weight: 700;
+}
 .demo {
   font-size: 12px;
   color: #5e6573;

@@ -14,6 +14,7 @@ import {
   screenEl,
   stageOf,
 } from './state.js';
+import { redrawCustomerCards } from './screens/customers.js';
 import { tour, placeTour } from './tour.js';
 import { addToFeed, keepText, render, toast } from './view.js';
 import { pressLink } from './links.js';
@@ -42,6 +43,13 @@ document.addEventListener('keydown', function (e) {
     state.visitForm = null;
     render();
   }
+});
+
+document.addEventListener('input', function (e) {
+  if (e.target.id !== 'customer-search') return;
+  state.query = e.target.value;
+  state.showAll = false;
+  redrawCustomerCards();
 });
 
 document.getElementById('phone').addEventListener('change', function (e) {
@@ -130,8 +138,10 @@ document.getElementById('phone').addEventListener('click', function (e) {
   else if (d.choice) {
     var pair = d.choice.split('|');
     state.homeForm[pair[0]] = pair[1];
-  } else if (d.filter) state.filter = d.filter;
-  else if (d.pick)
+  } else if (d.filter) {
+    state.filter = d.filter;
+    state.showAll = false;
+  } else if (d.pick)
     ((state.log.id = d.pick),
       (state.log.signals = []),
       (state.log.homeId = state.log.homeSeen = (book.findCustomer(d.pick) || {}).homeId || ''));
@@ -408,6 +418,12 @@ document.getElementById('phone').addEventListener('click', function (e) {
           toast(problem || 'Đã bỏ ảnh');
         });
         return;
+      case 'allCustomers':
+        state.showAll = !state.showAll;
+        break;
+      case 'allHomes':
+        state.log.showAllHomes = true;
+        break;
       case 'samplePhotos':
         state.homeForm.photos.push({ url: '' }, { url: '' }, { url: '' }, { url: '' });
         break;
