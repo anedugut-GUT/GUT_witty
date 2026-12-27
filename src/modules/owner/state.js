@@ -7,6 +7,7 @@ const ui = {
   leavingReason: 'Chuyển việc',
   lastHandover: null,
   answers: { items: null, error: '', isBusy: false, draft: null, code: '' },
+  askedMortgage: '',
   toastTimer: undefined,
   tourStep: -1,
   tourTarget: null,

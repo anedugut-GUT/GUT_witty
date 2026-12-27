@@ -44,10 +44,10 @@ export function ownPress(entry) {
 /** A line that setViewing or answerOffer wrote. It has to go when the change itself could not be saved. */
 export const isAgentVisitLine = (entry) => entry.channel === 'Tự động' && AGENT_LINE.test(entry.note ?? '');
 
-/** The newest press of each customer in the last days, newest first. */
-export const recentPresses = (customers) =>
+/** The newest press of each customer in the last days, newest first. who: "Khách" or "Chủ nhà", or both when left out. */
+export const recentPresses = (customers, who) =>
   customers
-    .map((customer) => ({ customer, entry: customer.hist.findLast((entry) => ownPress(entry)) }))
+    .map((customer) => ({ customer, entry: customer.hist.findLast((entry) => (who ? pressedBy(entry) === who : pressedBy(entry))) }))
     .filter(({ entry }) => entry && (TODAY - entry.date) / 864e5 < RECENT_DAYS)
     .sort((a, b) => b.entry.date - a.entry.date);
 

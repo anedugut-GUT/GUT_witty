@@ -16,6 +16,11 @@ const showAgain = () => {
   scrollTo(0, y);
 };
 
+/** The next person on this phone has to open the answers again. */
+export const closeAnswers = () => Object.assign(answers, { items: null, error: '', draft: null, code: '' });
+
+const SIGN_IN_AGAIN = 'Hết phiên đăng nhập. Tải lại trang rồi đăng nhập lại nhé.';
+
 /** Fills the list, or answers.error. Returns true when the server did what was asked. */
 async function callServer(body) {
   const isSignedIn = isOwnerSignedIn();
@@ -23,17 +28,22 @@ async function callServer(body) {
     answers.error = 'Trang này đang chạy thử trên máy, chưa nối sổ.';
     return false;
   }
-  const headers = isSignedIn ? { 'X-Requested-With': 'XMLHttpRequest' } : { authorization: `Bearer ${answers.code}` };
+  const { code } = answers;
+  const headers = isSignedIn ? { 'X-Requested-With': 'XMLHttpRequest' } : { authorization: `Bearer ${code}` };
   answers.isBusy = true;
   try {
     const response = await fetch(isSignedIn ? `${API}/answers` : `${CUSTOMER_API}/api/team/answers`, {
       headers,
+      redirect: 'manual', // Cloudflare Access would send an expired sign-in to its own page
       signal: AbortSignal.timeout(20_000),
       ...(body && { method: 'POST', body: JSON.stringify(body) }),
     });
-    const answer = await response.json();
+    const answer = await response
+      .json()
+      .catch(() => ({ error: isSignedIn ? SIGN_IN_AGAIN : 'Máy chủ đang bận. Chờ một phút rồi bấm lại.' }));
+    if (!isSignedIn && answers.code !== code) return false; // logged out while waiting
     answers.error = answer.ok ? '' : answer.error;
-    if (answer.ok) answers.items = answer.items;
+    if (answer.items) answers.items = answer.items;
     else if (response.status === 401 || response.status === 403) Object.assign(answers, { items: null, code: '' });
     return answer.ok;
   } catch {
@@ -58,12 +68,27 @@ export function openDraft(id) {
   answers.draft = { ...NEW_ANSWER, ...answers.items?.find((item) => item.id === id) };
 }
 
+/** Someone else changed this answer meanwhile. Both versions are shown, and nothing typed is lost. */
+function showNewer(draft) {
+  const newest = answers.items?.find((item) => item.id === draft.id);
+  if (!newest || newest.changedAt === draft.changedAt) return;
+  Object.assign(draft, { newer: { question: newest.question, answer: newest.answer }, changedAt: newest.changedAt });
+  answers.error = '';
+  showAgain();
+  toast('Người khác vừa sửa câu này. Đọc lại rồi duyệt');
+}
+
 async function save(isApproved) {
   const { draft } = answers;
   if (answers.isBusy) return;
   if (!draft.question.trim()) return toast('Ghi câu hỏi trước nhé');
   if (isApproved && !draft.answer.trim()) return toast('Ghi câu trả lời rồi mới duyệt được');
-  if (!(await callServer({ ...draft, isApproved }))) return toast(answers.error);
+  if (!(await callServer({ ...draft, isApproved }))) {
+    showNewer(draft);
+    return answers.error && toast(answers.error);
+  }
+  const isStillOpen = answers.draft === draft && ui.view.current === `answer:${draft.id}`;
+  if (!isStillOpen) return showAgain(); // another answer is being typed meanwhile
   answers.draft = null;
   ui.view.hist.pop();
   render('answers', 'back');

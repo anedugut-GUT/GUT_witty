@@ -14,13 +14,18 @@ const list = (title, rows, emptyText) =>
 
 const customerPresses = () =>
   visits
-    .recentPresses(book.CUSTOMERS)
+    .recentPresses(book.CUSTOMERS, 'Khách')
     .map(({ customer, entry }) =>
       row(`customer:${customer.id}`, customer.name, `${visits.ownPress(entry)}. ${customer.carer} chăm`, dayName(entry.date)),
     );
+/** Opening times are in the history of the home, answers to an offer in that of the customer. */
 const homePresses = () =>
-  visits
-    .recentHomePresses(book.HOMES)
+  [
+    ...visits.recentHomePresses(book.HOMES),
+    ...visits.recentPresses(book.CUSTOMERS, 'Chủ nhà').map(({ customer, entry }) => ({ home: book.findHome(customer.homeId), entry })),
+  ]
+    .filter(({ home }) => home.id)
+    .sort((a, b) => b.entry.date - a.entry.date)
     .map(({ home, entry }) => row(`home:${home.id}`, home.name, visits.ownPress(entry), dayName(entry.date)));
 
 /** Homes a customer can already see whose papers are not done, the ones with a problem and the most customers first. */
@@ -53,13 +58,14 @@ export const customerScreensRow = () =>
 export function customerScreensScreen() {
   const presses = customerPresses();
   const papers = homesWithOpenPapers();
-  const isLong = Math.max(presses.length, papers.length) > SHOWN;
+  const ofHomeOwners = homePresses();
+  const isLong = Math.max(presses.length, ofHomeOwners.length, papers.length) > SHOWN;
   return `${topBar('Khách tự xem trên link')}<div class="body">
   <button class="go" data-go="answers">Duyệt câu trả lời cho khách</button>
   ${list('Khách vừa tự bấm', presses, 'Ba ngày qua chưa có khách nào tự bấm.')}
-  ${list('Chủ nhà vừa tự bấm', homePresses(), 'Ba ngày qua chưa có chủ nhà nào tự bấm.')}
+  ${list('Chủ nhà vừa tự bấm', ofHomeOwners, 'Ba ngày qua chưa có chủ nhà nào tự bấm.')}
   ${list(`Giấy chưa xong · ${papers.length} căn`, papers.map(paperRow), 'Căn nào cũng xong giấy.')}
-  ${isLong ? `<button class="go ghost" data-show-all>${ui.filters.showAll ? 'Thu gọn' : 'Xem hết'}</button>` : ''}</div>`;
+  ${isLong ? `<button class="go ghost own-more" data-show-all>${ui.filters.showAll ? 'Thu gọn' : 'Xem hết'}</button>` : ''}</div>`;
 }
 
 /** On one home: what the customer reads about each paper. Only the owner lifts a mortgage. */
@@ -81,7 +87,15 @@ export function papersCard(home) {
       return `<div class="own-line"><span>${name}</span><b>${state ? escapeHtml(state) : 'Chưa có thông tin này'}${state && date ? ` · ${date[3]}/${date[2]}` : ''}</b></div>`;
     })
     .join('')}
-  ${isMortgaged ? `<p>Đang thế chấp thì chưa sale nào nhận cọc được.</p><button class="go ghost" data-mortgage="${home.id}|Đã giải chấp">Ngân hàng đã giải chấp, tôi đã xem giấy</button>` : ''}</div>`;
+  ${
+    isMortgaged
+      ? `<p>Đang thế chấp thì chưa sale nào nhận cọc được.</p>${
+          ui.askedMortgage === home.id
+            ? `<p><b>Bạn đã cầm giấy giải chấp của ngân hàng chưa?</b> Bấm Đúng thì sale nhận cọc lại được ngay.</p><button class="go ghost" data-mortgage="${home.id}|Đã giải chấp">Đúng, tôi đã xem giấy</button><button class="go ghost" data-lift="">Chưa</button>`
+            : `<button class="go ghost" data-lift="${home.id}">Ngân hàng đã giải chấp</button>`
+        }`
+      : ''
+  }</div>`;
 }
 
 const answerCard = (item) =>
@@ -124,6 +138,7 @@ export function answerScreen(id) {
           )
           .join('')}</div>`
   }
+  ${draft.newer ? `<div class="own-newer" role="alert"><b>Người khác vừa sửa câu này thành:</b><p class="own-answer">${escapeHtml(draft.newer.question)}\n${escapeHtml(draft.newer.answer)}</p>Bấm duyệt thì chữ của bạn ở dưới thay bản đó.</div>` : ''}
   <label for="draft-question">Câu hỏi</label><input class="own-field" id="draft-question" data-draft="question" maxlength="200" value="${escapeHtml(draft.question)}">
   <label for="draft-answer">Câu trả lời</label><textarea class="own-field" id="draft-answer" data-draft="answer" maxlength="1000" rows="6">${escapeHtml(draft.answer)}</textarea></div>
   <button class="go" data-answer="approve">Duyệt, hiện cho khách</button>

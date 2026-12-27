@@ -941,3 +941,13 @@
 .go[data-go^='answer'] {
   font-size: 16px;
 }
+.go.own-more {
+  font-size: 16px;
+}
+.own-newer {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--amberBg);
+  color: var(--amberInk);
+}
