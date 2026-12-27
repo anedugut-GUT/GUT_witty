@@ -253,8 +253,8 @@ function customerListScreen() {
   return o;
 }
 
-/* What was said last time and what comes next, so the agent knows what to say before calling again. */
-function lastTimeCard(c, n) {
+/* What to keep in mind before calling: the customer's own words last time, what they need, and what a deal brings the agent. */
+function rememberCard(c, st) {
   var last = null,
     quote = null;
   c.hist.forEach(function (entry) {
@@ -262,25 +262,34 @@ function lastTimeCard(c, n) {
     last = entry;
     if (entry.said) quote = entry;
   });
-  var shown = quote || last;
+  var shown = quote || last,
+    isNewStory = /^(Khách mới|Vào sổ hôm nay)/.test(c.story || ''),
+    mine = c.carer === CURRENT_AGENT && c.price ? book.commissionOf(c, CURRENT_AGENT) : 0,
+    rows = [
+      [
+        'Lần trước',
+        shown
+          ? formatDay(shown.date) + ': ' + (shown.said ? '“' + shown.said + '”' : shown.note || shown.channel)
+          : 'Chưa nói chuyện lần nào',
+      ],
+      ['Khách cần', !c.story || isNewStory ? 'Chưa ghi. Hỏi khách lần này' : c.story],
+    ];
   return (
-    '<div id="next-task" class="card last-time' +
-    (n.urgent ? ' urgent' : '') +
-    '">' +
-    (shown
-      ? '<div class="lbl">Lần trước · ' +
-        formatDay(shown.date) +
-        ' · ' +
-        escapeHtml(shown.who) +
-        '</div><div class="last-said">' +
-        (shown.said ? '“' + escapeHtml(shown.said) + '”' : escapeHtml(shown.note || shown.channel)) +
-        '</div>'
-      : '<div class="lbl">Chưa nói chuyện lần nào</div>') +
-    '<div class="last-next"><span>Việc tiếp theo</span><b>' +
-    escapeHtml(n.text) +
-    '</b><small>' +
-    escapeHtml(n.why) +
-    '</small></div></div>'
+    '<div id="remember" class="card remember"><div class="lbl">Nhớ về khách này</div>' +
+    rows
+      .map(function (row) {
+        return '<div class="remember-row"><span>' + row[0] + '</span><b>' + escapeHtml(row[1]) + '</b></div>';
+      })
+      .join('') +
+    (mine
+      ? '<button class="remember-money" data-section="money">' +
+        icon('coin', 18) +
+        (st >= 5 ? 'Hoa hồng của bạn: ' : 'Chốt khách này, bạn nhận: ') +
+        '<b>' +
+        book.formatMoney(mine) +
+        '</b><small>tạm tính</small></button>'
+      : '') +
+    '</div>'
   );
 }
 
@@ -306,33 +315,34 @@ function customerScreen() {
           : '<button class="btn y" data-act="requestCustomer">Xin nhận khách này</button>')
       : book.wantsNoContact(c)
         ? '<div class="visit-card"><b>Khách xin đừng gọi và nhắn</b><p>Khách vẫn tự xem và tự bấm trên màn của họ. Muốn nói chuyện lại thì chờ khách mở liên hệ.</p></div><button class="btn w" data-act="log">Ghi lại</button>'
-        : '<div class="row contact-row"><button class="btn ' +
-          (messageFirst ? 'w' : 'y') +
-          '" data-act="call">' +
-          icon('phone', 18) +
-          'Gọi</button><button class="btn ' +
-          (messageFirst ? 'y' : 'w') +
-          '" data-act="chat">' +
-          chatIcon +
-          'Nhắn</button></div><button class="btn w" data-act="log">' +
+        : (messageFirst
+            ? '<button class="btn y big" data-act="chat">' + chatIcon + 'Nhắn cho khách</button>'
+            : '<button class="btn y big" data-act="call">' + icon('phone', 20) + 'Gọi khách</button>') +
+          '<div class="row contact-row">' +
+          (messageFirst
+            ? '<button class="btn w" data-act="call">' + icon('phone', 18) + 'Gọi</button>'
+            : '<button class="btn w" data-act="chat">' + chatIcon + 'Nhắn</button>') +
+          '<button class="btn w" data-act="log">' +
           icon('plus', 18) +
-          'Ghi lại lần chăm</button>';
+          'Ghi lại</button></div>';
+  var homeName = c.homeId ? book.findHome(c.homeId).name : '';
   var o =
     '<div class="row"><button data-act="back" aria-label="Quay lại" style="width:44px;height:44px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center">' +
     icon('back') +
-    '</button><span class="sub" style="flex:1">' +
-    c.id +
-    '</span></div>';
+    '</button></div>';
+  /* One card that answers, in order: who is this, where are they, what do I do now. */
   o +=
-    '<div class="card" style="padding:16px;display:flex;flex-direction:column;gap:10px"><div class="row"><h1 class="h1" style="flex:1">' +
+    '<div class="card profile-top"><div class="row"><h1 class="h1" style="flex:1">' +
     escapeHtml(c.name) +
     '</h1><span class="chip ' +
     h[1] +
     '">' +
     escapeHtml(h[0]) +
-    '</span></div>' +
-    '<div style="font-size:14px;line-height:1.5;color:#2C3A5E">' +
-    escapeHtml(c.story) +
+    '</span></div><div class="sub">' +
+    (c.carer === CURRENT_AGENT ? '' : escapeHtml(c.carer) + ' đang chăm · ') +
+    book.lineOf(c.line).name +
+    (homeName ? ' · ' + escapeHtml(homeName) : '') +
+    (c.price ? ' · ' + book.formatPrice(c) : '') +
     '</div>' +
     stageBar(st, true, c) +
     (c.line === 'HS' && st >= 5
@@ -340,17 +350,18 @@ function customerScreen() {
         book.HOMESTAY_OPEN_QUESTION +
         '</div>'
       : '') +
-    '<div class="sub">' +
-    (c.carer === CURRENT_AGENT ? '' : escapeHtml(c.carer) + ' đang chăm · ') +
-    book.lineOf(c.line).name +
-    (c.homeId ? ' · căn ' + c.homeId : '') +
-    (c.price ? ' · ' + book.formatPrice(c) : '') +
-    '</div>' +
+    '<div id="next-task" class="now-task' +
+    (n.urgent ? ' urgent' : '') +
+    '"><span>Việc bây giờ</span><b>' +
+    escapeHtml(n.text) +
+    '</b><small>' +
+    escapeHtml(n.why) +
+    '</small></div>' +
     contactButtons +
     // After the call button the number stays in sight; before that it waits in the folded row with the phone.
     (state.shownPhone === c.id ? '<div class="sub">' + icon('lock', 14) + ' Số khách: <b>' + escapeHtml(c.phone) + '</b></div>' : '') +
     '</div>';
-  o += lastTimeCard(c, n);
+  o += rememberCard(c, st) + '<!--money-->';
   /* The rest folds away: one short row each, opened one at a time, so the page fits on one screen. */
   var sections = [];
   var visitCard = customerVisitCard(c);
@@ -576,6 +587,11 @@ function customerScreen() {
   }
   sections.forEach(function (section) {
     var isOpen = state.section === section[0];
+    // The commission already has its button in the card above, and opens right under it.
+    if (section[0] === 'money' && o.indexOf('data-section="money"') >= 0) {
+      o = o.replace('<!--money-->', isOpen ? section[3] : '');
+      return;
+    }
     o +=
       '<button class="card more-row" data-section="' +
       section[0] +
@@ -590,7 +606,7 @@ function customerScreen() {
       '</span></button>' +
       (isOpen ? section[3] : '');
   });
-  return o;
+  return o.replace('<!--money-->', '');
 }
 
 function stageAtEntry(c, i) {
