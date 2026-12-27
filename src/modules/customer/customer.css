@@ -227,7 +227,7 @@ h1 {
   white-space: nowrap;
 }
 .amount small {
-  font-size: 0.82em;
+  font-size: max(16px, 0.82em);
   font-weight: 400;
 }
 .app h2 .amount {
