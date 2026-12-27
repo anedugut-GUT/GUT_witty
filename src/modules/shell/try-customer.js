@@ -22,7 +22,6 @@ export function listPeople(book) {
     { id: 'looking', text: 'Người mua', role: 'buyer', target: looking },
     { id: 'paid', text: 'Người đã đặt cọc', role: 'buyer', target: paid },
     { id: 'renter', text: 'Người thuê', role: 'renter', target: renter },
-    { id: 'owner', text: 'Chủ nhà', role: 'homeOwner', target: looking && homeOf(looking) },
   ].filter(({ path, target }) => path || target);
 }
 

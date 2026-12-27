@@ -26,7 +26,6 @@ test('the first page offers one person of every kind, each with something to loo
     ['looking', 'buyer', 'a'],
     ['paid', 'buyer', 'b'],
     ['renter', 'renter', 'c'],
-    ['owner', 'homeOwner', 'MB-01'],
   ]);
 });
 
