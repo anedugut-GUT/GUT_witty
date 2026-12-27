@@ -443,23 +443,75 @@ function keepOwnPresses(mine, before, saved) {
     return false;
   }
   if ([HOME_ID_CELL, ...visitCells].every((i) => saved.cells[i] === before[i])) return false;
-  const isMineLost = visitCells.some((i) => mine.cells[i] !== before[i]);
+  const isMineLost = visitCells.some((i) => mine.cells[i] !== before[i] && mine.cells[i] !== saved.cells[i]);
   for (const i of visitCells) mine.cells[i] = before[i];
   return isMineLost;
 }
 
+const [STAGE_CELL, PRICE_CELL, AGREED_PRICE_CELL] = ['stage', 'price', 'agreedPrice'].map((field) => CUSTOMER_FIELDS.indexOf(field));
+const SIGNALS_CELL = CARE_FIELDS.indexOf('signals');
+const homeCell = (field) => HOME_FIELDS.indexOf(field);
+const putBack = (cells, before, indexes) => {
+  for (const i of indexes) cells[i] = before[i];
+};
+
+/** The customer moved to another home at the moment the agent wrote down a visit, a deposit or a signature for the old one.
+    The words stay in the history. The step goes, so a deposit never lands on a home nobody agreed on. Returns those customers. */
+function leaveOutStepsAtOldHome(mine, answer) {
+  const old = {};
+  for (const { table, cells } of mine) {
+    const before = savedRows[rowKey(table, cells[0])];
+    if (table !== 'customers' || !before || cells[HOME_ID_CELL] !== before[HOME_ID_CELL]) continue;
+    const saved = answer.customers.find((row) => row.cells[0] === cells[0]);
+    const steps = mine.filter(
+      ({ table: name, cells: care, undo }) => name === 'care' && !undo && care[2] === cells[0] && care[SIGNALS_CELL],
+    );
+    if (!saved || !steps.length || saved.cells[HOME_ID_CELL] === before[HOME_ID_CELL]) continue;
+    for (const step of steps) step.cells[SIGNALS_CELL] = '';
+    putBack(cells, before, [STAGE_CELL, PRICE_CELL, AGREED_PRICE_CELL]);
+    old[cells[0]] = before[HOME_ID_CELL];
+  }
+  for (const { table, cells } of mine) {
+    const before = savedRows[rowKey(table, cells[0])];
+    if (table === 'homes' && before && Object.values(old).includes(cells[0]))
+      putBack(cells, before, [homeCell('step'), homeCell('history')]);
+  }
+  return Object.keys(old);
+}
+
+/** Someone found out about a mortgage while this page was older. That stops deposits, so it stands, and nothing of mine may say otherwise. */
+function keepMortgage(mine, before, saved) {
+  const mortgage = homeCell('mortgage');
+  if (mine[mortgage] === before[mortgage] || saved[mortgage] !== 'Đang thế chấp' || before[mortgage] === saved[mortgage]) return false;
+  const known = String(before[homeCell('history')]).split('\n').filter(Boolean).length;
+  const lines = String(mine[homeCell('history')]).split('\n').filter(Boolean);
+  mine[homeCell('history')] = lines.filter((line, i) => i < known || !/thế chấp|giải chấp|cho chào/.test(line)).join('\n');
+  putBack(mine, before, [mortgage, homeCell('mortgageCheckedOn'), homeCell('step')]);
+  return true;
+}
+
 /** Puts my changed cells on top of the newest saved row. History lines and open times from both people are kept, a home never steps back.
-    Returns true when a viewing or an answer of mine could not be kept. */
+    Returns true when a viewing, an answer or a mortgage of mine could not be kept. */
 function mergeRow(mine, saved) {
   const before = savedRows[rowKey(mine.table, mine.cells[0])];
   if (!before) return false;
-  const isMineLost = mine.table === 'customers' && keepOwnPresses(mine, before, saved);
+  const isMineLost =
+    mine.table === 'customers'
+      ? keepOwnPresses(mine, before, saved)
+      : mine.table === 'homes' && keepMortgage(mine.cells, before, saved.cells);
   mine.cells.forEach((cell, i) => {
     if (cell === before[i]) return;
     const field = mine.table === 'homes' ? HOME_FIELDS[i] : '';
     if (field === 'history') {
-      const myNewLines = String(cell).split('\n').slice(String(before[i]).split('\n').length);
-      saved.cells[i] = [String(saved.cells[i]), ...myNewLines].join('\n');
+      const lines = (text) => String(text).split('\n').filter(Boolean);
+      const known = lines(before[i]).length;
+      const theirs = lines(saved.cells[i]).slice(known); // also mine, when they were saved but the answer got lost
+      saved.cells[i] = [
+        ...lines(saved.cells[i]),
+        ...lines(cell)
+          .slice(known)
+          .filter((line) => !theirs.includes(line)),
+      ].join('\n');
       return;
     }
     if (field === 'openTimes') {
@@ -478,31 +530,42 @@ function mergeRow(mine, saved) {
   return isMineLost;
 }
 
-/** Returns the customers whose viewing or offer changed on their own screen at the same moment, so mine was left out. */
-function mergeRows(mine, answer) {
-  const lost = new Set();
+/** Returns the customers and homes that changed at the same moment, so mine was left out.
+    refusedId: a customer whose viewing the server refused. It is left out in the same way, and the rest is still saved. */
+function mergeRows(mine, answer, refusedId) {
+  const lost = new Set(leaveOutStepsAtOldHome(mine, answer));
   for (const change of mine) {
+    if (change.table === 'customers' && change.cells[0] === refusedId) {
+      const before = savedRows[rowKey('customers', refusedId)];
+      for (const field of ['viewingAt', 'viewingState'])
+        change.cells[CUSTOMER_FIELDS.indexOf(field)] = before?.[CUSTOMER_FIELDS.indexOf(field)] ?? '';
+    }
     const saved = answer[change.table].find((row) => row.cells[0] === change.cells[0]);
     if (change.undo) {
       if (saved) saved.version = UNDONE;
-    } else if (change.table === 'care' || !saved) answer[change.table].push({ cells: change.cells, version: 0 });
+    } else if (!saved) answer[change.table].push({ cells: change.cells, version: 0 });
+    else if (change.table === 'care')
+      continue; // saved before, only the answer got lost
     else if (mergeRow(change, saved)) lost.add(change.cells[0]);
   }
   // The history must not say that something was agreed when it was left out.
   const isLostLine = ({ cells }) => {
     const entry = toRecord(CARE_FIELDS, cells);
-    return lost.has(entry.customerId) && !savedRows[rowKey('care', entry.id)] && book.visits.isAgentVisitLine(entry);
+    if (savedRows[rowKey('care', entry.id)]) return false;
+    return entry.customerId === refusedId
+      ? /^Hẹn xem lúc /.test(entry.note)
+      : lost.has(entry.customerId) && book.visits.isAgentVisitLine(entry);
   };
   answer.care = answer.care.filter((row) => row.version !== 0 || !isLostLine(row));
   return lost;
 }
 
 /** Shows the merged book. My rows are compared with what the server holds now, so the next round sends what is still different. */
-function applyMerged(answer, mine) {
+function applyMerged(answer, mine, refusedId) {
   const cellsByRow = () =>
     Object.fromEntries(EDITABLE_TABLES.flatMap((table) => answer[table].map(({ cells }) => [rowKey(table, cells[0]), cells.slice()])));
   const onServer = cellsByRow();
-  const lost = mergeRows(mine, answer);
+  const lost = mergeRows(mine, answer, refusedId);
   const merged = cellsByRow();
   const mergedVersions = Object.fromEntries(
     EDITABLE_TABLES.flatMap((table) => answer[table].map(({ cells, version }) => [rowKey(table, cells[0]), version])),
@@ -517,8 +580,9 @@ function applyMerged(answer, mine) {
   }
   versions = mergedVersions;
   redrawFrames();
-  const names = book.CUSTOMERS.filter(({ id }) => lost.has(id)).map(({ name }) => name);
-  if (names.length) showBlocked(`${names.join(', ')} vừa bấm trên màn của họ cùng lúc với bạn. Xem lại rồi làm lại nhé.`);
+  if (refusedId) return;
+  const names = [...book.CUSTOMERS, ...book.HOMES].filter(({ id }) => lost.has(id)).map(({ name }) => name);
+  if (names.length) showBlocked(`${names.join(', ')} vừa có người khác đổi cùng lúc với bạn. Phần đó chưa lưu. Xem lại rồi làm lại nhé.`);
 }
 
 /** True when nobody else changed anything and the server kept my rows as they are. The screen is then left alone, so the undo button still works. */
@@ -635,6 +699,9 @@ async function save() {
       showStatus('Đã lưu · ' + clockText(), 'saved');
     } else if (answer.outdated) {
       applyMerged(answer.data, changedRows());
+    } else if (answer.blocked && answer.viewingOf) {
+      applyMerged(answer.data, changedRows(), answer.viewingOf);
+      showBlocked(answer.error);
     } else if (answer.blocked && answer.data) {
       showBook(answer.data);
       redrawFrames();
