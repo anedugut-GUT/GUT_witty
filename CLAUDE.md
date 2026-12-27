@@ -32,6 +32,9 @@ Everything in the code is English: names of variables, functions, fields, files,
 | `deposit`, `signed`, `mortgage` | cọc, ký, thế chấp |
 | `handOver`, `previousAgents` | giao khách, các sale trước |
 | `commission`, `commissionSplit` | hoa hồng, chia hoa hồng |
+| `customer link`, `role` | link cho khách, người mua `buyer`, người thuê `renter`, chủ nhà `homeOwner` |
+| `viewing`, `openTimes`, `meetingPlace` | lịch xem nhà, giờ chủ nhà mở, chỗ gặp |
+| `opinion`, `offer`, `offerReply` | ý kiến sau khi xem, mức khách trả, giá chủ nhà trả lời |
 | `ces` | khách thấy đi xem dễ hay khó, 1 đến 5 |
 
 ## How it fits together
@@ -39,7 +42,8 @@ Everything in the code is English: names of variables, functions, fields, files,
 - Vite, plain JavaScript modules, no framework. Three pages: `index.html` (role choice, saving) holds `owner.html` and `sale.html` in frames, so their styles and ids do not clash.
 - There is one book. `src/shared/book/index.js` builds it in `index.html` and puts it on `window.book`. The frames read it through `src/shared/frame.js`. Never import `shared/book/` from `modules/owner` or `modules/sale`: that would create a second book.
 - Screens are functions that return an HTML string. Clicks are handled in each module's `events.js` through `data-*` attributes. After changing data, call `render`.
-- Anything a person typed must go through `esc()` before it is put in HTML.
+- `customer.html` is the page a customer opens. With `#link=<code>` it shows the real screens (`src/modules/customer/linked*.js`) from what the server answers; without a code it shows the sample (`sample.js`, `screens.js`). The code never goes into an address that is requested. Fees, totals, free times and the deposit advice come from the server; do not work them out here.
+- Anything a person typed must go through `escapeHtml()` before it is put in HTML, also inside an attribute such as `data-reply`. The customer screens do this once for the whole answer in `link.js`.
 - `src/modules/shell/sync.js` compares the book with the last saved version every second and sends the rows that changed. The `*_FIELDS` lists at the top say what each cell of a row means.
 - To add a field to a customer, home or care entry: first raise `cells` in the backend repo (its `CLAUDE.md` explains how) and merge that. Then add the name at the **end** of the matching `*_FIELDS` list, fill it in the `...Cells` function if it is not plain text, and read it back in the `show...` function. Never insert or reorder.
 - Local runs use sample data and save nothing (`src/shared/config.js`).

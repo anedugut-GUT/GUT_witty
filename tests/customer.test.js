@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
-import { buyingCosts, depositAdvice, monthlyPayment } from '../src/modules/customer/rules.js';
-import { CUSTOMER_TYPES, GUIDES, HOME_PAPERS } from '../src/modules/customer/screens.js';
+import { monthlyPayment } from '../src/modules/customer/rules.js';
+import { CUSTOMER_TYPES, DEPOSIT_ADVICE, GUIDES, HOME_PAPERS } from '../src/modules/customer/screens.js';
 
 const count = (text, pattern) => (text.match(pattern) ?? []).length;
 const stateWith = (fields) => ({
@@ -59,17 +59,15 @@ test('another time takes effect at once', () => {
   expect(screen).toContain('Đã xác nhận');
 });
 
-test('the advice about the deposit changes only when every paper is done', () => {
-  expect(depositAdvice(HOME_PAPERS)).toMatchObject({ isReady: false, text: 'Chưa nên đặt cọc' });
-  expect(depositAdvice(HOME_PAPERS.map((paper) => ({ ...paper, status: 'done' }))).isReady).toBe(true);
-  expect(depositAdvice(HOME_PAPERS.map((paper) => ({ ...paper, status: 'waiting' }))).detail).toContain('0 trên 3');
+/* The rule itself moved to the server, with its tests: customer-rules.test.mjs and customer-links.test.mjs there. */
+test('the advice of the sample fits the papers of the sample', () => {
+  const done = HOME_PAPERS.filter((paper) => paper.status === 'done').length;
+  expect(DEPOSIT_ADVICE.detail).toContain(`${done} trên ${HOME_PAPERS.length}`);
+  expect(DEPOSIT_ADVICE.isReady).toBe(done === HOME_PAPERS.length);
 });
 
 test('money is worked out right', () => {
   expect(monthlyPayment(2100, 20, 9)).toBeCloseTo(18.89, 2);
   expect(monthlyPayment(1200, 10, 0)).toBe(10);
   expect(monthlyPayment(0, 20, 9)).toBe(0);
-  expect(buyingCosts(3600).registration).toBeCloseTo(18);
-  expect(buyingCosts(3600).notary).toBeCloseTo(2.5);
-  expect(() => buyingCosts(2000)).toThrow(RangeError);
 });

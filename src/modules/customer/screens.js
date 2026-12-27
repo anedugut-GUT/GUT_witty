@@ -16,12 +16,15 @@ import {
   updatedAt,
   visitCard,
 } from './parts.js';
-import { buyingCosts, depositAdvice, formatMoney } from './rules.js';
+import { formatMoney } from './rules.js';
 
 const BUYING_STEPS = ['Trao đổi nhu cầu', 'Hẹn xem nhà', 'Xem nhà', 'Đặt cọc', 'Ký giấy tờ', 'Nhận nhà'];
 const RENTING_STEPS = ['Trao đổi nhu cầu', 'Hẹn xem', 'Xem căn hộ', 'Đặt cọc, ký hợp đồng', 'Nhận nhà'];
 const HOME_PRICE = 3600;
 const MONTHLY_RENT = 7;
+/* Sample of what the server answers for this home. The rules themselves live on the server. */
+const BUYING_COSTS = { registration: 18, notary: 2.5, total: 3620.5 };
+export const DEPOSIT_ADVICE = { isReady: false, text: 'Chưa nên đặt cọc', detail: 'Đã kiểm 2 trên 3 giấy. Còn chờ quy hoạch.' };
 
 export const HOME_PAPERS = [
   {
@@ -102,7 +105,7 @@ export const CUSTOMER_TYPES = {
           ]) +
           journey(state, BUYING_STEPS, 1),
     home: (state) => {
-      const costs = buyingCosts(HOME_PRICE);
+      const costs = BUYING_COSTS;
       return (
         gallery(['house', 'living', 'kitchen', 'bedroom', 'bathroom', 'city']) +
         `<div class="card raised" id="facts">${answer('3,6 tỷ', 'Nhà phố 2 tầng, 72 m², 50 triệu một m²')}${facts([
@@ -161,7 +164,7 @@ export const CUSTOMER_TYPES = {
       );
     },
     papers: (state) => {
-      const advice = depositAdvice(HOME_PAPERS);
+      const advice = DEPOSIT_ADVICE;
       return `<div class="card raised" id="papers-answer">${answer(advice.text, advice.detail, advice.isReady ? 'done' : 'waiting', advice.isReady ? 'check' : 'clock')}${updatedAt('hôm nay, 10:20')}</div>
       ${expandableList(
         state,
