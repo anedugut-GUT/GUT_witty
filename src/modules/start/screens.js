@@ -5,7 +5,7 @@ import { escapeHtml } from '../../shared/escape-html.js';
 import { icon } from '../customer/icons.js';
 import { formatDate, formatTime, formatWeekday } from '../customer/moments.js';
 import { photo } from '../customer/parts.js';
-import { payChoice } from '../customer/pieces.js';
+import { compareTable, payChoice, thumbs, tone } from '../customer/pieces.js';
 import { exactMoney } from '../customer/rules.js';
 import { findHomes, groupByDay, listChoices, picturesOf } from './homes.js';
 import { bottomBar } from './new-customer.js';
@@ -117,7 +117,15 @@ const rentingMoney = ({ costs, leaseTerm }) =>
 const part = (id, iconName, title, value, tone, body) =>
   `<details id="${id}"><summary><span class="round">${icon(iconName, 22)}</span><b>${title}</b><span class="value ${tone}">${escapeHtml(value)}</span>${icon('next', 18)}</summary><div>${body}</div></details>`;
 
-function homeParts(home, own, pay) {
+/** The home of the same kind that is closest in price. */
+const nearestTo = (home, homes) =>
+  homes
+    .filter(({ id, wish }) => wish === home.wish && id !== home.id)
+    .sort((a, b) => Math.abs(a.price - home.price) - Math.abs(b.price - home.price))[0];
+const escapeFacts = (home) =>
+  Object.fromEntries(['district', 'direction', 'frontage', 'rooms', 'area'].map((field) => [field, escapeHtml(home[field])]));
+
+function homeParts(home, own, pay, other) {
   const left = papersLeft(home.papers);
   const isStuck = home.papers.some(({ state }) => state === 'problem');
   const papersNow = isStuck
@@ -144,10 +152,11 @@ function homeParts(home, own, pay) {
   )}
   ${part('part-money', 'bank', isBuying ? 'Tổng tiền cần có' : 'Tiền khi dọn vào', isBuying ? exactMoney(home.costs.total) : home.costs.moveInTotal ? exactMoney(home.costs.moveInTotal) : 'Hỏi sale', '', isBuying ? buyingMoney(home, own, pay) : rentingMoney(home))}
   ${part('part-papers', 'paper', 'Giấy tờ', ...papersNow, paperLines(home.papers))}
+  ${other ? part('part-compare', 'map', 'So với căn khác', other.district, '', `${compareTable({ ...escapeFacts(home), price: home.price }, { ...escapeFacts(other), price: other.price })}<a class="second-button" href="#home=${other.id}">Xem căn ${escapeHtml(other.district)}</a>`) : ''}
   <button id="share-home" type="button"><span class="round">${icon('message', 22)}</span><b>Gửi người nhà xem</b>${icon('next', 18)}</button></div>`;
 }
 
-export function drawHome({ home, own, pay, reply }) {
+export function drawHome({ home, homes, own, pay, reply, isSaved }) {
   const pictures = picturesOf(home, 'full');
   const isBorrowed = Boolean(pictures[0].credit);
   const credits = [...new Map(pictures.map((picture) => [picture.credit, picture])).values()];
@@ -157,8 +166,9 @@ export function drawHome({ home, own, pay, reply }) {
         `<figure><img src="${address}" alt="${name}" ${index ? 'loading="lazy"' : ''}><figcaption>${name} · ${index + 1}/${pictures.length}</figcaption></figure>`,
     )
     .join('')}</div></div>
-  <div class="columns"><div><section class="price-card"><h1 tabindex="-1">${priceText(home)}</h1><p><b>${nameOf(home)}</b></p><p class="soft">${factsOf(home)}</p>${stepLine(0)}</section>
-  ${homeParts(home, own, pay)}
+  <div class="columns"><div><section class="price-card"><button type="button" class="save" id="save-home" aria-pressed="${isSaved}" aria-label="Lưu căn này">${icon('heart', 23)}</button><h1 tabindex="-1">${priceText(home)}</h1><p><b>${nameOf(home)}</b></p><p class="soft">${factsOf(home)}</p>${stepLine(0)}</section>
+  ${thumbs(pictures.map(({ address, name }) => ({ image: `<img src="${address}" alt="">`, name: name.toLowerCase() })))}
+  ${homeParts(home, own, pay, nearestTo(home, homes))}
   ${isBorrowed ? `<p class="soft credit">Ảnh minh họa, chưa phải căn này. Nguồn: ${credits.map(({ credit, page }) => `<a href="${escapeHtml(page)}" target="_blank" rel="noopener">${escapeHtml(credit)}</a>`).join('; ')}</p>` : ''}</div></div>
   ${reply ? `<p class="reply" role="status">${escapeHtml(reply)}</p>` : ''}
   <div class="action-bar"><a class="main-button" id="pick-time" href="#time=${home.id}">${icon('calendar', 22)}Chọn giờ xem</a></div></div>`;
@@ -251,3 +261,29 @@ export const drawGone = (
 ) => `<div class="page narrow"><section class="done" role="status">${icon('home', 34)}<h1 tabindex="-1">Căn này không còn chào</h1><p>Có người đặt cọc trước rồi.</p></section>
   <a class="main-button" href="#${wish}">Xem căn khác</a></div>${bottomBar('/start')}`;
 export const HAS_SERVER = Boolean(CUSTOMER_API);
+
+/* ---- My homes ---- */
+
+const myHomeCard = (home, { time, isSent }) => {
+  const [first] = picturesOf(home, 'small');
+  const state = !isSent
+    ? tone('done', 'Đã lưu')
+    : tone('waiting', time && time !== OTHER_TIME ? `Chờ sale chốt ${momentText(time)}` : 'Chờ sale gọi');
+  return `<a class="my-home" href="#home=${home.id}"><img src="${first.address}" alt=""><span><b>${priceText(home)}</b><span class="soft">${nameOf(home)}</span>${state}</span></a>`;
+};
+/** people: made-up customers to look as, only while the book holds nobody real. { id, text, name, priceText, picture } */
+const tryPeople = (people) =>
+  people.length
+    ? `<h2 class="group-title">Xem thử khi đã là khách</h2><p class="soft">Người và nhà đều giả định.</p>${people
+        .map(
+          ({ id, text, name, price, picture }) =>
+            `<button type="button" class="my-home" data-person="${id}"><img src="${escapeHtml(picture)}" alt=""><span>${tone('done', escapeHtml(text))}<b>${escapeHtml(price)}</b><span class="soft">${escapeHtml(name)}</span></span></button>`,
+        )
+        .join('')}`
+    : '';
+export function drawMine({ homes, mine, people }) {
+  const cards = mine.map((saved) => [homes.find(({ id }) => id === saved.id), saved]).filter(([home]) => home);
+  return `<div class="page narrow"><div class="list-top"><h1 tabindex="-1">Nhà của tôi</h1><span></span><a class="how" href="#" aria-label="Xem cách tìm nhà">${icon('help', 24)}</a></div>
+  ${cards.length ? cards.map(([home, saved]) => myHomeCard(home, saved)).join('') : `<section class="done">${icon('heart', 34)}<h2>Chưa có căn nào</h2><p>Bấm hình trái tim ở căn bạn thích, hoặc hẹn giờ xem.</p></section>`}
+  <a class="second-button" href="#buy">Tìm thêm nhà</a><p class="soft">Chỉ lưu trên máy này. Sale đã gửi bạn link riêng thì mở link đó.</p>${tryPeople(people)}</div>${bottomBar('/start#mine')}`;
+}

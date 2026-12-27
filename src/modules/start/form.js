@@ -29,7 +29,7 @@ export function readScreen(hash) {
   const asked = readAskedHome(hash.replace(/^#time=/, '#home='));
   if (asked?.wish === 'homestay' || hash === '#homestay') return { name: 'ask', wish: 'homestay' };
   if (asked) return { name: hash.startsWith('#time=') ? 'time' : 'home', ...asked };
-  if (hash === '#done') return { name: 'done', wish: '' };
+  if (['#done', '#mine'].includes(hash)) return { name: hash.slice(1), wish: '' };
   const [, isAsking, wish] = /^#(ask-)?(buy|rent)$/.exec(hash) ?? [];
   return wish ? { name: isAsking ? 'ask' : 'list', wish } : { name: 'hello', wish: '' };
 }

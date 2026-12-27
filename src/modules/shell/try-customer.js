@@ -1,11 +1,13 @@
 /* The role "Khách" on the first page opens the screens of somebody in the book, through the same kind of link an agent sends.
    So a press there shows up at the agent, and the other way round. Only while the book holds made-up people:
    once staff has to sign in, the first page shows the separate sample instead. */
+import { standInPhoto } from '../../shared/book/stand-in-photos.js';
+
 const SAMPLE_AGENT = 'Minh'; // the agent whose screen the role "Sale" opens
 const DEPOSIT_STAGE = 4;
 const [ON_OFFER, HAS_VISITORS] = [2, 3]; // steps of a home
 
-/** People to look as: { id, text, role, target }, or a path for somebody the book does not know yet. Kinds nobody in the book fits are left out. */
+/** People to look as: { id, text, role, target }. Kinds nobody in the book fits are left out. */
 export function listPeople(book) {
   const isPaid = (customer) => book.stageOf(customer) >= DEPOSIT_STAGE;
   const homeOf = (customer) => book.HOMES.find(({ id }) => id === customer.homeId);
@@ -18,16 +20,21 @@ export function listPeople(book) {
   const paid = first(book.CUSTOMERS, (customer) => customer.line === 'MB' && isPaid(customer) && homeOf(customer));
   const renter = first(book.CUSTOMERS, (customer) => customer.line === 'CT' && homeOf(customer));
   return [
-    { id: 'new', text: 'Khách mới', path: '/start.html' },
     { id: 'looking', text: 'Người mua', role: 'buyer', target: looking },
     { id: 'paid', text: 'Người đã đặt cọc', role: 'buyer', target: paid },
     { id: 'renter', text: 'Người thuê', role: 'renter', target: renter },
-  ].filter(({ path, target }) => path || target);
+  ].filter(({ target }) => target);
+}
+
+/** What the customer page shows about somebody to look as: { id, text, name, price, picture }. No name of a person. */
+export function describePerson(book, { id, text, target }) {
+  const home = book.findHome(target.homeId);
+  const [real] = home.photos ?? [];
+  return { id, text, name: home.name, price: book.homePrice(home), picture: real?.smallUrl || real?.url || standInPhoto(home, 0).url };
 }
 
 /** The path of the customer page with the code of a new link, or an empty text when none could be made. */
-export async function openAs({ path, role, target }) {
-  if (path) return path;
+export async function openAs({ role, target }) {
   const { address = '' } = await window.makeLink({ role, id: target.id, days: 1 });
   const code = address.split('#')[1];
   return code ? `/customer.html#${code}` : '';

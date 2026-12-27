@@ -244,61 +244,8 @@ h1 {
   text-align: center;
   font-size: 17px;
 }
-/* Choosing what kind of customer has the page to itself. */
-.choosing .role,
-.choosing #who,
-#people[hidden],
-#people-back[hidden],
 #customer-bar[hidden] {
   display: none;
-}
-#people {
-  display: grid;
-  gap: 10px;
-  margin-top: 8px;
-}
-#people[aria-busy] {
-  opacity: 0.5;
-  pointer-events: none;
-}
-#people > * {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 60px;
-  padding: 8px 18px;
-  border: 0;
-  border-radius: 18px;
-  background: #fff;
-  color: #1b2a4e;
-  box-shadow: 0 4px 14px rgba(27, 42, 78, 0.08);
-  font: inherit;
-  font-size: 18px;
-  font-weight: 700;
-  text-decoration: none;
-  cursor: pointer;
-}
-#people > *::after {
-  content: '';
-  width: 9px;
-  height: 9px;
-  border: solid #0b57d0;
-  border-width: 2px 2px 0 0;
-  transform: rotate(45deg);
-}
-#people-back {
-  position: absolute;
-  top: 12px;
-  left: 12px;
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  border: 0;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.16);
-  color: #fff;
-  cursor: pointer;
 }
 footer {
   margin-top: auto;
@@ -384,13 +331,6 @@ footer a {
     flex-basis: 60px;
     width: 60px;
     height: 60px;
-  }
-  .wide #people {
-    grid-template-columns: 1fr 1fr;
-    gap: 14px;
-  }
-  .wide #people > * {
-    min-height: 76px;
   }
   .wide footer {
     position: absolute;

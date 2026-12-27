@@ -63,6 +63,42 @@ export function gallery(home) {
     .map(([image, name], index) => `<figure>${image}<figcaption>${name} · ${index + 1}/${figures.length}</figcaption></figure>`)
     .join('')}</div></div>`;
 }
+/** Small pictures: a press shows that one big. list: { image, name }. */
+export const thumbs = (list) =>
+  list.length > 1
+    ? `<div class="thumbs">${list.map(({ image, name }, index) => `<button type="button" data-picture="${index}" aria-label="Xem ${name}">${image}</button>`).join('')}</div>`
+    : '';
+export const homeThumbs = (home) =>
+  thumbs(
+    home.photos?.length
+      ? home.photos.map((id, index) => ({ image: linkPhoto(id, 'small', ''), name: `ảnh ${index + 1}` }))
+      : standInPictures(home).map(({ address, name }) => ({ image: `<img src="${address}" alt="">`, name: name.toLowerCase() })),
+  );
+/** Shows the picture that was pressed. Returns false when the press was for something else. */
+export function pressThumb(button) {
+  if (button.dataset.picture === undefined) return false;
+  const pictures = document.querySelector('.pictures');
+  pictures.scrollTo({ left: pictures.children[+button.dataset.picture].offsetLeft, behavior: 'smooth' });
+  pictures.scrollIntoView({ block: 'nearest' });
+  return true;
+}
+
+const COMPARED = [
+  ['Giá', ({ price }) => (price ? exactMoney(price) : '')],
+  ['Diện tích', ({ area }) => area && `${area} m²`],
+  ['Phòng ngủ', ({ rooms }) => rooms],
+  ['Hướng', ({ direction }) => direction],
+  ['Đường vào', ({ frontage }) => frontage],
+];
+/** Two homes side by side, only by what the book really holds. */
+export const compareTable = (mine, other) =>
+  `<table><thead><tr><th scope="col"><span class="unseen">So gì</span></th><th scope="col">Căn này</th><th scope="col">${other.district || 'Căn kia'}</th></tr></thead><tbody>${COMPARED.map(
+    ([name, read]) => [name, read(mine), read(other)],
+  )
+    .filter(([, one, two]) => one || two)
+    .map(([name, one, two]) => `<tr><th scope="row">${name}</th><td>${one || 'Chưa ghi'}</td><td>${two || 'Chưa ghi'}</td></tr>`)
+    .join('')}</tbody></table>`;
+
 export function photoCredits(home) {
   if (home.photos?.length) return '';
   const credits = new Map(standInPictures(home).map(({ credit, page }) => [credit, page]));

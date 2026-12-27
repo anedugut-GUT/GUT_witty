@@ -9,7 +9,8 @@ import { loadPhotos } from './link-photos.js';
 import { MESSAGES } from './messages.js';
 import { formatDate, formatMoment, formatTime } from './moments.js';
 import { ownerPage } from './owner-page.js';
-import { paymentText } from './pieces.js';
+import { paymentText, pressThumb } from './pieces.js';
+import { shareHome } from './share.js';
 import { exactMoney } from './rules.js';
 
 const REFRESH_MILLISECONDS = 60_000;
@@ -247,7 +248,9 @@ document.addEventListener('click', async ({ target }) => {
     showMessage('loading');
     return load();
   }
+  if (pressThumb(button)) return;
   showReply('');
+  if ('share' in button.dataset) return showReply(await shareHome(view.home.id));
   const { action, ask, open, step, repairPlace, compare, pay } = button.dataset;
   if (action) return send(action, readDetails(button.dataset), button.id);
   if (open) return openLine(open);
