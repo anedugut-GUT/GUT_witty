@@ -1,0 +1,40 @@
+/* A visit the customer can keep in the phone calendar or send to the family. */
+
+const VIETNAM_HOURS_AHEAD = 7;
+const MINUTES_LONG = 30;
+
+/* '2027-01-02T09:30' in Vietnam becomes '20270102T023000Z', the form calendars expect. */
+export function calendarTime(vietnamTime, minutesLater = 0) {
+  const time = new Date(`${vietnamTime}:00Z`);
+  time.setUTCHours(time.getUTCHours() - VIETNAM_HOURS_AHEAD);
+  time.setUTCMinutes(time.getUTCMinutes() + minutesLater);
+  return `${time.toISOString().slice(0, 19).replace(/[-:]/g, '')}Z`;
+}
+
+/* Commas, semicolons and line ends have a meaning in a calendar file. */
+const calendarText = (text) => text.replace(/([\\,;])/g, '\\$1').replace(/\r?\n/g, '\\n');
+
+/* The phone reminds the customer one hour before. */
+export const calendarFile = ({ title, place, startsAt }) =>
+  [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Nha dat Da Nang//VI',
+    'BEGIN:VEVENT',
+    `UID:visit-${startsAt}@bat-dong-san`,
+    `DTSTAMP:${calendarTime(startsAt)}`,
+    `DTSTART:${calendarTime(startsAt)}`,
+    `DTEND:${calendarTime(startsAt, MINUTES_LONG)}`,
+    `SUMMARY:${calendarText(title)}`,
+    `LOCATION:${calendarText(place)}`,
+    'BEGIN:VALARM',
+    'ACTION:DISPLAY',
+    `DESCRIPTION:${calendarText(title)}`,
+    'TRIGGER:-PT1H',
+    'END:VALARM',
+    'END:VEVENT',
+    'END:VCALENDAR',
+    '',
+  ].join('\r\n');
+
+export const familyMessage = ({ title, time, date, place }) => `${title}: ${time}, ngày ${date}. ${place}.`;

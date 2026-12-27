@@ -77,14 +77,16 @@ export const gallery = (names) =>
 
 export const facts = (list) => `<div class="facts">${list.map(([iconName, text]) => `<div>${icon(iconName)}${text}</div>`).join('')}</div>`;
 
-/* Progress through the whole journey. It stays small until the customer asks for it. */
+/* Progress through the whole journey. It stays small until the customer asks for it.
+   A step is [name, what it takes]. */
 export const journey = (state, steps, current) => {
   const stateOf = (index) => (index < current ? 'done' : index === current ? 'current' : '');
   const list = steps.map(
-    (step, index) => `<li class="${stateOf(index)}"><i>${index < current ? icon('check', 19) : index + 1}</i><div>${step}</div></li>`,
+    ([name, detail], index) =>
+      `<li class="${stateOf(index)}"><i>${index < current ? icon('check', 19) : index + 1}</i><div><b>${name}</b><span class="soft">${detail}</span></div></li>`,
   );
   return `<div id="journey"><div class="progress" role="img" aria-label="Bước ${current + 1} trên ${steps.length}">${steps.map((step, index) => `<i class="${stateOf(index)}"></i>`).join('')}</div>
-  <p class="soft">Bước ${current + 1} trên ${steps.length}: <b>${steps[current]}</b></p>${state.isJourneyOpen ? `<ol>${list.join('')}</ol>` : ''}
+  <p class="soft">Bước ${current + 1} trên ${steps.length}: <b>${steps[current][0]}</b></p>${state.isJourneyOpen ? `<ol>${list.join('')}</ol>` : ''}
   <button class="link" id="journey-toggle" data-journey aria-expanded="${state.isJourneyOpen}">${state.isJourneyOpen ? 'Thu gọn' : 'Xem tất cả các bước'}</button></div>`;
 };
 
@@ -92,29 +94,38 @@ export const journey = (state, steps, current) => {
    Another time is picked here from the free times. Nobody has to call back. */
 export const visitCard = (state, visit) => {
   const hasAccepted = state.chosen.has('accept');
+  const isCancelled = state.chosen.has('cannot-come');
   const isPicking = state.open.has('other-time');
   const [time, date] = visit.times[state.visitTime];
-  let button = mainButton('accept', visit.accept, 'check', `${visit.acceptReply} ${time}.`);
-  if (hasAccepted) button = visit.isHomeOwner ? '' : mainButton('directions', 'Chỉ đường', 'pin', 'Bản thật sẽ mở bản đồ tới chỗ gặp.');
   const picker = `<p class="picker-title">Chọn giờ khác, có hiệu lực ngay</p>${chips(
     visit.times.map(([otherTime, otherDate], index) => ({
       id: `time-${index}`,
       text: `${otherTime.replace(', ', '<br>')} <small>${otherDate}</small>`,
-      isChosen: index === state.visitTime,
+      isChosen: index === state.visitTime && !isCancelled,
       data: `data-time="${index}" data-reply="${visit.acceptReply} ${otherTime}."`,
     })),
   )}`;
+  if (isCancelled) {
+    return `<div class="card raised" id="visit"><span class="soft">${visit.isHomeOwner ? 'Đã từ chối lượt xem' : 'Đã hủy lịch'}</span><h2>Chưa có lịch xem</h2>
+    ${isPicking ? picker : `<button class="main-button" id="other-time" data-expand="other-time" aria-expanded="false">${icon('calendar', 22)}Chọn giờ mới</button>`}</div>`;
+  }
+  let button = mainButton('accept', visit.accept, 'check', `${visit.acceptReply} ${time}.`);
+  if (hasAccepted) button = visit.isHomeOwner ? '' : mainButton('directions', 'Chỉ đường', 'pin', 'Bản thật sẽ mở bản đồ tới chỗ gặp.');
+  const keep = `<div class="chips"><button id="save-calendar" data-calendar>Lưu vào lịch</button><button id="send-family" data-family>Gửi người nhà</button></div>`;
   return `<div class="card raised" id="visit">${hasAccepted ? status('done', visit.isHomeOwner ? 'Đã đồng ý' : 'Đã xác nhận') : `<span class="soft">${visit.title}</span>`}
-  <h2>${time}</h2><p class="place">${icon('pin', 22)}<span>${date} · ${visit.place}</span></p>${isPicking ? picker : button}
-  <button class="quiet-button" id="other-time" data-expand="other-time" aria-expanded="${isPicking}">${isPicking ? 'Giữ giờ này' : 'Đổi giờ khác'}</button></div>`;
+  <h2>${time}</h2><p class="place">${icon('pin', 22)}<span>${date} · ${visit.place}</span></p>${isPicking ? picker : button}${hasAccepted && !isPicking ? keep : ''}
+  <button class="quiet-button" id="other-time" data-expand="other-time" aria-expanded="${isPicking}">${isPicking ? 'Giữ giờ này' : hasAccepted ? 'Đổi hoặc hủy lịch' : 'Đổi giờ khác'}</button>
+  ${isPicking ? quietButton(state, 'cannot-come', visit.cancel, visit.cancelReply) : ''}</div>`;
 };
 
-/* Asked only after the visit. */
+/* Asked only after the visit. A wrong tap can always be taken back. */
 export const opinionCard = (state, { question, wish, wishReply, matches }) => {
   const isSuitable = !state.chosen.has('not-suitable');
+  const hasAnswered = ['wants-home', 'needs-time', 'not-suitable'].some((id) => state.chosen.has(id));
   return `<div class="card raised" id="visit"><span class="soft">Đã xem thứ Bảy 02/01</span><h2>${question}</h2>
-  ${state.chosen.has('wants-home') ? status('done', wishReply) : isSuitable ? mainButton('wants-home', wish, 'check', wishReply) : ''}
-  ${quietButton(state, 'needs-time', 'Tôi cần nghĩ thêm', 'Đã lưu. Mọi thông tin vẫn ở đây, không ai gọi giục.')}
-  ${quietButton(state, 'not-suitable', 'Không hợp, tìm căn khác', 'Có 2 căn hợp hơn ở ngay dưới.')}</div>
+  ${state.chosen.has('wants-home') ? status('done', wishReply) : hasAnswered ? '' : mainButton('wants-home', wish, 'check', wishReply)}
+  ${state.chosen.has('wants-home') ? '' : quietButton(state, 'needs-time', 'Tôi cần nghĩ thêm', 'Đã lưu. Mọi thông tin vẫn ở đây, không ai gọi giục.')}
+  ${state.chosen.has('wants-home') ? '' : quietButton(state, 'not-suitable', 'Không hợp, tìm căn khác', 'Có 2 căn hợp hơn ở ngay dưới.')}
+  ${hasAnswered ? '<button class="quiet-button" id="undo-opinion" data-undo="wants-home">Bấm nhầm, chọn lại</button>' : ''}</div>
   ${isSuitable ? '' : `<h3>Căn khác hợp hơn</h3><div class="matches">${matches.map(([photoName, price, detail]) => `<figure class="card">${photo(photoName)}<figcaption><b>${price}</b><span class="soft">${detail}</span></figcaption></figure>`).join('')}</div>`}`;
 };

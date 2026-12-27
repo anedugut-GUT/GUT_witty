@@ -1,9 +1,10 @@
 /* Sample of the screens a customer opens from a link. Nothing is sent or saved.
    Testers can open one case directly: #renter or #buyer-after (after the visit). */
 import './customer.css';
+import { calendarFile, familyMessage } from './calendar.js';
 import { icon } from './icons.js';
 import { loanFieldText, loanResult, photo } from './parts.js';
-import { ANSWER_GROUPS, CUSTOMER_TYPES, GUIDES } from './screens.js';
+import { ANSWER_GROUPS, CUSTOMER_TYPES, GUIDES, VISITS } from './screens.js';
 
 const REPLY_MILLISECONDS = 3500;
 const SCREEN_EDGE = 14;
@@ -58,8 +59,8 @@ function showApp({ keepScroll = false } = {}) {
   app.style.setProperty('--text-size', `${state.textSize}px`);
   app.innerHTML = `<div class="content"><header class="${isFirstTab ? 'tall' : ''}">${photo(isFirstTab ? customer.topPhoto(state) : 'city', '')}
     <div><h1>${isFirstTab ? customer.greeting : customer.tabs[state.tab][0]}</h1><small>Nhà đất Đà Nẵng</small></div>
-    <button id="guide-open" data-guide="0">${icon('help', 21)}Chỉ tôi</button></header>${customer[state.tab](state)}</div>
-    <nav>${tabs.join('')}</nav>${state.reply ? `<div class="reply" role="status">${state.reply}</div>` : ''}`;
+    <button id="guide-open" data-guide="0">${icon('help', 21)}Cách dùng</button></header>${customer[state.tab](state)}</div>
+    <nav aria-label="Các mục">${tabs.join('')}</nav>${state.reply ? `<div class="reply" role="status">${state.reply}</div>` : ''}`;
   app.querySelector('.content').scrollTop = scrollTop;
   if (state.guideStep >= 0) showGuide();
 }
@@ -89,12 +90,48 @@ function showGuide() {
   const lightBottom = isBubbleBelow ? Math.min(bottom, bubble.offsetTop - 10) : bottom;
   spotlight.style.top = `${lightTop}px`;
   spotlight.style.height = `${lightBottom - lightTop}px`;
+  /* Until the guide is closed, the keyboard and screen readers stay in the bubble. */
+  content.inert = true;
+  app.querySelector('nav').inert = true;
   focusOn('guide-next');
+}
+
+function closeGuide() {
+  state.guideStep = -1;
+  showApp({ keepScroll: true });
+  focusOn('guide-open');
 }
 
 const focusOn = (id) => element(id)?.focus({ preventScroll: true });
 
 const toggle = (set, value) => (set.has(value) ? set.delete(value) : set.add(value));
+
+function chosenVisit() {
+  const visit = VISITS[state.type];
+  const [time, date, startsAt] = visit.times[state.visitTime];
+  return { title: visit.title, place: visit.place, time, date, startsAt };
+}
+
+function saveToCalendar() {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([calendarFile(chosenVisit())], { type: 'text/calendar' }));
+  link.download = 'xem-nha.ics';
+  link.click();
+  URL.revokeObjectURL(link.href);
+  showReply('Mở tệp vừa tải để lưu. Lịch nhắc trước 1 giờ.');
+}
+
+/* Only the time and the place go out, never the customer's own link. */
+async function sendToFamily() {
+  const message = familyMessage(chosenVisit());
+  try {
+    if (navigator.share) return await navigator.share({ text: message });
+    await navigator.clipboard.writeText(message);
+    showReply('Đã chép lời nhắn. Dán vào Zalo để gửi.');
+  } catch (problem) {
+    if (problem.name !== 'AbortError') showReply(message);
+  }
+}
 
 function choose(id, reply) {
   for (const other of ANSWER_GROUPS.find((group) => group.includes(id)) ?? []) state.chosen.delete(other);
@@ -141,11 +178,27 @@ app.addEventListener('click', (event) => {
     showApp();
   } else if (guide) {
     state.guideStep = +guide;
-    showApp({ keepScroll: true });
-    if (state.guideStep < 0) focusOn('guide-open');
+    if (state.guideStep < 0) closeGuide();
+    else showApp({ keepScroll: true });
     return;
   } else if (answerId) {
     choose(answerId, reply);
+    if (answerId === 'cannot-come') {
+      state.open.delete('other-time');
+      showApp({ keepScroll: true });
+      focusOn('other-time');
+      return;
+    }
+  } else if ('undo' in button.dataset) {
+    for (const answer of ANSWER_GROUPS.find((group) => group.includes(button.dataset.undo))) state.chosen.delete(answer);
+    showApp({ keepScroll: true });
+    focusOn(button.dataset.undo);
+    return;
+  } else if ('calendar' in button.dataset) {
+    saveToCalendar();
+  } else if ('family' in button.dataset) {
+    sendToFamily();
+    return;
   } else if (time) {
     state.visitTime = +time;
     state.open.delete('other-time');
@@ -163,6 +216,10 @@ app.addEventListener('click', (event) => {
     showApp({ keepScroll: true });
   }
   focusOn(button.id);
+});
+
+addEventListener('keydown', (event) => {
+  if (event.code === 'Escape' && state.guideStep >= 0) closeGuide();
 });
 
 /* The slider keeps its place while it is dragged, so only the numbers change. */

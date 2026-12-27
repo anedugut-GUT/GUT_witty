@@ -18,8 +18,21 @@ import {
 } from './parts.js';
 import { buyingCosts, depositAdvice, formatMoney } from './rules.js';
 
-const BUYING_STEPS = ['Trao đổi nhu cầu', 'Hẹn xem nhà', 'Xem nhà', 'Đặt cọc', 'Ký giấy tờ', 'Nhận nhà'];
-const RENTING_STEPS = ['Trao đổi nhu cầu', 'Hẹn xem', 'Xem căn hộ', 'Đặt cọc, ký hợp đồng', 'Nhận nhà'];
+const BUYING_STEPS = [
+  ['Trao đổi nhu cầu', 'Đã xong'],
+  ['Hẹn xem nhà', 'Tự chọn giờ ở trên'],
+  ['Xem nhà', 'Khoảng 30 phút, chưa phải trả tiền'],
+  ['Đặt cọc', 'Khi đủ 3 giấy, có phiếu cọc của công ty'],
+  ['Ký giấy tờ', 'Hai bên cùng ký ở phòng công chứng'],
+  ['Nhận nhà', 'Nhận chìa khóa, sang tên sổ hồng'],
+];
+const RENTING_STEPS = [
+  ['Trao đổi nhu cầu', 'Đã xong'],
+  ['Hẹn xem', 'Tự chọn giờ ở trên'],
+  ['Xem căn hộ', 'Khoảng 20 phút, chưa phải trả tiền'],
+  ['Ký hợp đồng, đóng cọc', 'Đọc hợp đồng trước, mang căn cước'],
+  ['Nhận nhà', 'Nhận chìa khóa, chụp lại đồng hồ điện nước'],
+];
 const HOME_PRICE = 3600;
 const MONTHLY_RENT = 7;
 
@@ -49,6 +62,14 @@ export const HOME_PAPERS = [
     body: 'Nhà không thế chấp, không nợ ngân hàng.',
   },
 ];
+/* The company takes deposits with its own form and into its own account, so anything else is a warning sign. */
+const safeDeposit = (condition) => ({
+  id: 'safe-deposit',
+  iconName: 'alert',
+  title: 'Đặt cọc sao cho an toàn',
+  detail: '3 điều cần nhớ',
+  body: `<ul><li>${condition}</li><li>Chỉ chuyển vào tài khoản đứng tên công ty, và nhận phiếu cọc của công ty.</li><li>Ai xin chuyển vào tài khoản riêng hoặc giục cọc gấp thì đừng chuyển. Gọi công ty hỏi lại.</li></ul>`,
+});
 const PAPER_STATUS_TEXT = { done: 'Xong', waiting: 'Đang kiểm' };
 
 const privacyQuestion = (carer) => ({
@@ -62,6 +83,53 @@ const questionScreen = (state, carer, questions) =>
   ${expandableList(state, 'questions', [...questions, privacyQuestion(carer)])}
   <h3>Vẫn cần người thật?</h3>${carerCard(carer, 'Trả lời trong ngày')}`;
 
+/* The visits stand apart from the screens because the calendar and the message to the family need them too. */
+export const VISITS = {
+  buyer: {
+    title: 'Lịch xem nhà',
+    place: 'Gặp ở đầu kiệt 12 Hoa Sen',
+    accept: 'Tôi sẽ tới',
+    cancel: 'Không đi được, hủy lịch',
+    cancelReply: 'Đã hủy lịch. Muốn xem lại thì chọn giờ mới.',
+    acceptReply: 'Đã giữ lịch cho cô:',
+    times: [
+      ['Thứ Bảy, 9:30', '02/01', '2027-01-02T09:30'],
+      ['Thứ Bảy, 15:00', '02/01', '2027-01-02T15:00'],
+      ['Chủ nhật, 9:00', '03/01', '2027-01-03T09:00'],
+      ['Thứ Hai, 17:30', '04/01', '2027-01-04T17:30'],
+    ],
+  },
+  renter: {
+    title: 'Lịch xem căn hộ',
+    place: 'Gặp ở sảnh tòa nhà',
+    accept: 'Tôi sẽ tới',
+    cancel: 'Không đi được, hủy lịch',
+    cancelReply: 'Đã hủy lịch. Muốn xem lại thì chọn giờ mới.',
+    acceptReply: 'Đã giữ lịch cho chị:',
+    times: [
+      ['Thứ Bảy, 17:00', '02/01', '2027-01-02T17:00'],
+      ['Chủ nhật, 10:00', '03/01', '2027-01-03T10:00'],
+      ['Chủ nhật, 17:00', '03/01', '2027-01-03T17:00'],
+      ['Thứ Hai, 18:00', '04/01', '2027-01-04T18:00'],
+    ],
+  },
+  homeOwner: {
+    isHomeOwner: true,
+    title: 'Có khách muốn xem nhà chú',
+    place: 'Hà đi cùng khách',
+    accept: 'Đồng ý cho xem',
+    cancel: 'Không cho xem lần này',
+    cancelReply: 'Đã báo khách. Muốn cho xem lại thì chọn giờ mới.',
+    acceptReply: 'Đã báo khách:',
+    times: [
+      ['Chủ nhật, 10:00', '03/01', '2027-01-03T10:00'],
+      ['Chủ nhật, 15:00', '03/01', '2027-01-03T15:00'],
+      ['Thứ Hai, 9:00', '04/01', '2027-01-04T09:00'],
+      ['Thứ Hai, 17:00', '04/01', '2027-01-04T17:00'],
+    ],
+  },
+};
+
 export const CUSTOMER_TYPES = {
   buyer: {
     name: 'Người mua',
@@ -73,24 +141,13 @@ export const CUSTOMER_TYPES = {
         ? opinionCard(state, {
             question: 'Cô thấy căn nhà thế nào?',
             wish: 'Tôi muốn mua căn này',
-            wishReply: 'Đã giữ chỗ. Đủ giấy tờ là báo cô ngay',
+            wishReply: 'Đã báo công ty. Đủ giấy tờ là hiện bước đặt cọc',
             matches: [
               ['garden-house', '3,8 tỷ', '3 tầng, nhiều cây'],
               ['apartment', '3,2 tỷ', 'Căn hộ gần biển'],
             ],
           }) + journey(state, BUYING_STEPS, 2)
-        : visitCard(state, {
-            title: 'Lịch xem nhà',
-            place: 'Gặp ở đầu kiệt 12 Hoa Sen',
-            accept: 'Tôi sẽ tới',
-            acceptReply: 'Đã giữ lịch cho cô:',
-            times: [
-              ['Thứ Bảy, 9:30', '02/01'],
-              ['Thứ Bảy, 15:00', '02/01'],
-              ['Chủ nhật, 9:00', '03/01'],
-              ['Thứ Hai, 17:30', '04/01'],
-            ],
-          }) +
+        : visitCard(state, VISITS.buyer) +
           expandableList(state, 'preparation', [
             {
               id: 'before-visit',
@@ -167,7 +224,7 @@ export const CUSTOMER_TYPES = {
         state,
         'papers-list',
         HOME_PAPERS.map((paper) => ({ ...paper, title: paper.name, statusLine: status(paper.status, PAPER_STATUS_TEXT[paper.status]) })),
-      )}`;
+      )}${expandableList(state, 'deposit-safety', [safeDeposit('Đủ cả 3 giấy ở trên mới đặt cọc.')])}`;
     },
     support: (state) =>
       questionScreen(state, 'Minh', [
@@ -201,24 +258,13 @@ export const CUSTOMER_TYPES = {
         ? opinionCard(state, {
             question: 'Chị thấy căn hộ thế nào?',
             wish: 'Tôi muốn thuê căn này',
-            wishReply: 'Đã giữ căn. Đọc hợp đồng ở mục Hợp đồng',
+            wishReply: 'Đã báo công ty. Đọc hợp đồng ở mục Hợp đồng',
             matches: [
               ['bedroom', '6,5 triệu', '1 phòng ngủ, gần chợ'],
               ['living', '8 triệu', '2 phòng ngủ, gần biển'],
             ],
           }) + journey(state, RENTING_STEPS, 2)
-        : visitCard(state, {
-            title: 'Lịch xem căn hộ',
-            place: 'Gặp ở sảnh tòa nhà',
-            accept: 'Tôi sẽ tới',
-            acceptReply: 'Đã giữ lịch cho chị:',
-            times: [
-              ['Thứ Bảy, 17:00', '02/01'],
-              ['Chủ nhật, 10:00', '03/01'],
-              ['Chủ nhật, 17:00', '03/01'],
-              ['Thứ Hai, 18:00', '04/01'],
-            ],
-          }) +
+        : visitCard(state, VISITS.renter) +
           expandableList(state, 'preparation', [
             {
               id: 'before-visit',
@@ -303,7 +349,7 @@ export const CUSTOMER_TYPES = {
           statusLine: status('later', 'Sau khi ký hợp đồng'),
           body: 'Chỉ đóng khi đã ký hợp đồng. Được trả lại khi hết hạn và nhà không hư hỏng.',
         },
-      ])}`,
+      ])}${expandableList(state, 'deposit-safety', [safeDeposit('Xem nhà và ký hợp đồng rồi mới đóng cọc.')])}`,
     support: (state) =>
       questionScreen(state, 'Minh', [
         {
@@ -332,19 +378,7 @@ export const CUSTOMER_TYPES = {
     tabs: { visit: ['Tin mới', 'calendar'], home: ['Nhà của tôi', 'home'], papers: ['Giấy tờ', 'paper'], support: ['Hỏi đáp', 'message'] },
     topPhoto: () => 'garden-house',
     visit: (state) =>
-      visitCard(state, {
-        isHomeOwner: true,
-        title: 'Có khách muốn xem nhà chú',
-        place: 'Hà đi cùng khách',
-        accept: 'Đồng ý cho xem',
-        acceptReply: 'Đã báo khách:',
-        times: [
-          ['Chủ nhật, 10:00', '03/01'],
-          ['Chủ nhật, 15:00', '03/01'],
-          ['Thứ Hai, 9:00', '04/01'],
-          ['Thứ Hai, 17:00', '04/01'],
-        ],
-      }) +
+      visitCard(state, VISITS.homeOwner) +
       expandableList(state, 'preparation', [
         {
           id: 'views',
@@ -462,6 +496,7 @@ export const GUIDES = {
 
 /* Only one answer of a group can be chosen at a time. */
 export const ANSWER_GROUPS = [
+  ['accept', 'cannot-come'],
   ['wants-home', 'needs-time', 'not-suitable'],
   ['offer-0', 'offer-1'],
 ];

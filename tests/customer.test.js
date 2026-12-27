@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
+import { calendarFile, calendarTime, familyMessage } from '../src/modules/customer/calendar.js';
 import { buyingCosts, depositAdvice, monthlyPayment } from '../src/modules/customer/rules.js';
-import { CUSTOMER_TYPES, GUIDES, HOME_PAPERS } from '../src/modules/customer/screens.js';
+import { CUSTOMER_TYPES, GUIDES, HOME_PAPERS, VISITS } from '../src/modules/customer/screens.js';
 
 const count = (text, pattern) => (text.match(pattern) ?? []).length;
 const stateWith = (fields) => ({
@@ -72,4 +73,44 @@ test('money is worked out right', () => {
   expect(buyingCosts(3600).registration).toBeCloseTo(18);
   expect(buyingCosts(3600).notary).toBeCloseTo(2.5);
   expect(() => buyingCosts(2000)).toThrow(RangeError);
+});
+
+test('a visit can be cancelled, and a new time brings it back', () => {
+  const picking = CUSTOMER_TYPES.buyer.visit(stateWith({ chosen: new Set(['accept']), open: new Set(['other-time']) }));
+  expect(picking).toContain('id="cannot-come"');
+  const cancelled = CUSTOMER_TYPES.buyer.visit(stateWith({ chosen: new Set(['cannot-come']) }));
+  expect(cancelled).toContain('Chưa có lịch xem');
+  expect(cancelled).not.toContain('Thứ Bảy, 9:30');
+  expect(cancelled).toContain('Chọn giờ mới');
+});
+
+test('every answer after a visit can be taken back', () => {
+  for (const id of ['wants-home', 'needs-time', 'not-suitable'])
+    expect(CUSTOMER_TYPES.buyer.visit(stateWith({ isAfterVisit: true, chosen: new Set([id]) })), id).toContain('id="undo-opinion"');
+  expect(CUSTOMER_TYPES.buyer.visit(stateWith({ isAfterVisit: true }))).not.toContain('undo-opinion');
+});
+
+test('the calendar gets the time in Vietnam and a reminder one hour before', () => {
+  expect(calendarTime('2027-01-02T09:30')).toBe('20270102T023000Z');
+  expect(calendarTime('2027-01-02T06:00')).toBe('20270101T230000Z');
+  expect(calendarTime('2027-01-02T09:45', 30)).toBe('20270102T031500Z');
+  const file = calendarFile({ title: 'Xem nhà', place: 'Kiệt 12, Hoa Sen', startsAt: '2027-01-02T09:30' });
+  expect(file).toContain('LOCATION:Kiệt 12\\, Hoa Sen\r\n');
+  expect(file).toContain('TRIGGER:-PT1H');
+});
+
+test('the written time and the calendar time of every visit agree', () => {
+  const weekdays = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
+  for (const { times } of Object.values(VISITS))
+    for (const [time, date, startsAt] of times) {
+      const [day, clock] = startsAt.split('T');
+      const [, month, dayOfMonth] = day.split('-');
+      expect(date).toBe(`${dayOfMonth}/${month}`);
+      expect(time).toBe(`${weekdays[new Date(`${day}T00:00:00Z`).getUTCDay()]}, ${clock.replace(/^0/, '')}`);
+    }
+});
+
+test('the message to the family has the time and the place, and no link', () => {
+  const message = familyMessage({ title: 'Lịch xem nhà', time: 'Thứ Bảy, 9:30', date: '02/01', place: 'Gặp ở đầu kiệt 12 Hoa Sen' });
+  expect(message).toBe('Lịch xem nhà: Thứ Bảy, 9:30, ngày 02/01. Gặp ở đầu kiệt 12 Hoa Sen.');
 });
