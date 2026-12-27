@@ -40,7 +40,7 @@ function depositCheckBox(c, draft) {
         );
       })
       .join('') +
-    (floorPrice ? '<button class="btn w" data-act="askOwner">Nhờ trưởng nhóm hỏi chủ nhà</button>' : '') +
+    (floorPrice ? '<button class="btn w" data-act="askOwner">Nhờ chủ công ty hỏi chủ nhà</button>' : '') +
     (!failed.length && !isHomestay ? '<div class="sub">Nhớ: dùng mẫu cọc công ty, tiền cọc vào đúng nơi.</div>' : '') +
     '</div>'
   );

@@ -91,7 +91,7 @@ const staffDetailScreen = (n) => {
  ${line.length ? `<div class="sec">Khách đã giao lại</div><div class="cd" style="padding:2px 12px">${line.map((c) => customerRow(c)).join('')}</div>` : ''}
  ${homesWithoutAgent().some((home) => home.agent === n) ? `<button class="go" data-go="handover">Giao ${homesWithoutAgent().filter((home) => home.agent === n).length} căn nhà cho người khác</button>` : ''}
  <button class="go ghost" style="text-align:center" data-come-back="${n}">Bấm nhầm? Cho ${n} làm lại</button>
- <div class="sec">Hoa hồng</div><div class="cd"><b style="font-size:19px">${book.formatMoney(sum(yearCommissions))}</b><br><span class="lb">từ ${yearCommissions.length} căn trong năm. Khách đã giao mà ký sau này: ${n} hưởng một nửa.</span></div>${chart}</div>`
+ <div class="sec">Hoa hồng</div><div class="cd"><b style="font-size:19px">${book.formatMoney(sum(yearCommissions))}</b><br><span class="lb">từ ${yearCommissions.length} căn trong năm. Khách đã giao mà ký sau này: sale đang chăm nhận hết.</span></div>${chart}</div>`
     );
   }
   return (
@@ -120,7 +120,7 @@ const leavingScreen = (n) => {
     homes = book.HOMES.filter((home) => home.agent === n && home.step < 4).length;
   return (
     topBar('Cho ' + n + ' nghỉ') +
-    `<div class="body"><div class="cd" style="line-height:1.6"><b style="font-size:18px">Bấm xong thì</b><ul style="margin:6px 0 0;padding-left:20px"><li>${n} bị khóa, không mở được sổ nữa.</li><li><b>${customers} khách</b> và <b>${homes} căn nhà</b> chờ bạn giao cho người khác.</li><li>Lịch sử chăm còn nguyên, khách không phải kể lại.</li><li>Khách đã giao mà ký sau này: ${n} hưởng một nửa hoa hồng.</li></ul></div>
+    `<div class="body"><div class="cd" style="line-height:1.6"><b style="font-size:18px">Bấm xong thì</b><ul style="margin:6px 0 0;padding-left:20px"><li>${n} bị khóa, không mở được sổ nữa.</li><li><b>${customers} khách</b> và <b>${homes} căn nhà</b> chờ bạn giao cho người khác.</li><li>Lịch sử chăm còn nguyên, khách không phải kể lại.</li><li>Khách đã giao mà ký sau này: sale đang chăm nhận hết hoa hồng, ${n} không có phần.</li></ul></div>
  <div class="cd"><b>Vì sao nghỉ</b><div class="chips" style="margin-top:8px">${LEAVING_REASONS.map((reason) => `<button data-leaving-reason="${reason}" class="${ui.leavingReason === reason ? 'on' : ''}" aria-pressed="${ui.leavingReason === reason}">${reason}</button>`).join('')}</div></div>
  <button class="go" style="text-align:center;background:#B42318;color:#fff" data-leave="${n}">Cho ${n} nghỉ, khóa ngay</button>
  <button class="go ghost" style="text-align:center" data-back>Chưa, quay lại</button>
