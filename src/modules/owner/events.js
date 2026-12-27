@@ -16,9 +16,29 @@ window.onRateSaved = (m, ok) => {
   }
 };
 
+/* An agent leaves, or comes back after a mistake. Nothing moves on screen until the server has it. */
+async function changeDeparture(button) {
+  const { leave, comeBack } = button.dataset,
+    name = leave || comeBack;
+  button.disabled = true;
+  const problem = await parent.saveDeparture(name, leave ? { reason: ui.leavingReason } : { isBack: true });
+  if (problem) {
+    button.disabled = false;
+    toast(problem);
+    return;
+  }
+  parent.FEED.unshift({ text: leave ? name + ' đã nghỉ' : name + ' làm lại', who: 'Chủ công ty' });
+  ui.leavingReason = 'Chuyển việc';
+  // Undoing an older hand-over would give customers back to someone who left.
+  ui.lastHandover = null;
+  if (ui.view.current.startsWith('leaving:')) ui.view.hist.pop();
+  render(leave ? 'handover' : 'agent:' + name);
+  toast(leave ? 'Đã khóa ' + name + '. Giờ giao khách nhé' : name + ' vào được sổ lại rồi');
+}
+
 document.getElementById('shell').addEventListener('click', (e) => {
   const b = e.target.closest(
-    '[data-go],[data-tab],[data-back],[data-toast],[data-funnel],[data-login],[data-logout],[data-tour],[data-period],[data-task],[data-show-all],[data-level],[data-staff-view],[data-need-help],[data-pick-agent],[data-assign],[data-assign-all],[data-undo],[data-ok],[data-no],[data-note-to],[data-approve],[data-mortgage],[data-request],[data-home-line],[data-assign-home]',
+    '[data-go],[data-tab],[data-back],[data-toast],[data-funnel],[data-login],[data-logout],[data-tour],[data-period],[data-task],[data-show-all],[data-level],[data-staff-view],[data-need-help],[data-pick-agent],[data-assign],[data-assign-all],[data-undo],[data-ok],[data-no],[data-note-to],[data-approve],[data-mortgage],[data-request],[data-home-line],[data-assign-home],[data-assign-all-homes],[data-leaving-reason],[data-leave],[data-come-back]',
   );
   if (!b) return;
   const refresh = () => {
@@ -50,6 +70,15 @@ document.getElementById('shell').addEventListener('click', (e) => {
     } catch (_) {}
     goBack();
     toast('Đã giao căn cho ' + n);
+    return;
+  }
+  if (b.dataset.leavingReason) {
+    ui.leavingReason = b.dataset.leavingReason;
+    refresh();
+    return;
+  }
+  if (b.dataset.leave || b.dataset.comeBack) {
+    changeDeparture(b);
     return;
   }
   if (handleHandover(b)) {

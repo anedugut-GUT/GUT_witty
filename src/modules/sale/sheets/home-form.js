@@ -1,5 +1,5 @@
 import { escapeHtml, icon } from '../format.js';
-import { book, state } from '../state.js';
+import { book, isConnected, state } from '../state.js';
 
 function homeFormSheet() {
   var form = state.homeForm,
@@ -59,7 +59,12 @@ function homeFormSheet() {
       .join('') +
     '<label class="btn w" style="width:auto;padding:0 14px;min-height:48px;display:flex;align-items:center;gap:6px;cursor:pointer;position:relative">' +
     icon('camera', 18) +
-    'Chụp ảnh<input id="photo-input" type="file" accept="image/*" capture="environment" multiple style="position:absolute;inset:0;opacity:0"></label><button data-act="samplePhotos" style="min-height:48px;font-size:14px;font-weight:600;color:#6B5110;text-decoration:underline">Thêm ảnh mẫu</button></div></div>';
+    'Chụp hoặc chọn ảnh<input id="photo-input" type="file" accept="image/*" multiple style="position:absolute;inset:0;opacity:0"></label>' +
+    // Drawings are for trying things out. In the shared book only real photos count.
+    (isConnected()
+      ? ''
+      : '<button data-act="samplePhotos" style="min-height:48px;font-size:14px;font-weight:600;color:#6B5110;text-decoration:underline">Thêm ảnh mẫu</button>') +
+    '</div></div>';
   o += '<div class="' + bad('Hướng') + '"><div class="lbl">Hướng nhà</div>' + seg('direction', book.DIRECTIONS) + '</div>';
   o +=
     '<div class="row" style="gap:10px;align-items:flex-start"><div style="flex:1" class="' +
