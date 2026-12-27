@@ -1,5 +1,5 @@
 /* What the customer sees and presses on their own link, as the agent sees it. */
-import { escapeHtml, formatDay, icon } from '../format.js';
+import { escapeHtml, icon } from '../format.js';
 import { linkPart } from '../link-part.js';
 import { linkTarget } from '../links.js';
 import { book, CURRENT_AGENT, stageOf } from '../state.js';
@@ -12,18 +12,6 @@ const UNKNOWN = 'Chưa có thông tin này';
 const press = (action, text, look = 'w', data = '') => `<button class="btn ${look}" data-visit="${action}" ${data}>${text}</button>`;
 
 const customerLink = (customer) => linkPart(customer, linkTarget(customer, false), 'khách', 'Khách tự xem giá, giấy tờ, tự đổi lịch.');
-
-/** The newest presses of the agent's own customers. They are not calls by the agent, so no warning goes quiet because of them. */
-export function ownPressesCard(customers) {
-  const presses = visits.recentPresses(customers).slice(0, 5);
-  if (!presses.length) return '';
-  return `<div id="own-presses" class="card visit-card"><h2>Khách vừa tự bấm</h2>${presses
-    .map(
-      ({ customer, entry }) =>
-        `<button class="visit-press" data-open="${customer.id}"><span><b>${escapeHtml(customer.name)}</b>${escapeHtml(visits.pressText(entry))}</span><small>${entry.date === book.TODAY ? 'Hôm nay' : formatDay(entry.date)}</small></button>`,
-    )
-    .join('')}</div>`;
-}
 
 export function homeVisitCard(home) {
   if (home.line === 'HS' || home.step >= 4) return '';

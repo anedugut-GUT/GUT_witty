@@ -4,7 +4,7 @@ import { commissionScreen } from './screens/commission.js';
 import { customerScreen, customerListScreen } from './screens/customers.js';
 import { homesScreen, homeDetailScreen } from './screens/homes.js';
 import { potentialScreen } from './screens/potential.js';
-import { addCustomerSheet } from './sheets/add-customer.js';
+import { addCustomerSheet, keepAddText } from './sheets/add-customer.js';
 import { careLogSheet } from './sheets/care-log.js';
 import { chatSheet } from './sheets/chat.js';
 import { handoverSheet } from './sheets/hand-over.js';
@@ -139,8 +139,7 @@ function keepText() {
     nameInput = document.getElementById('add-name');
   if (phoneInput) state.add.phone = phoneInput.value;
   if (nameInput) state.add.name = nameInput.value;
-  var lineInput = document.getElementById('add-line');
-  if (lineInput) state.add.line = lineInput.value;
+  if (state.add) keepAddText();
   if (!state.log) return;
   var callbackInput = document.getElementById('callback-input');
   if (callbackInput) state.log.callbackAt = callbackInput.value;

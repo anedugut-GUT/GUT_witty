@@ -60,22 +60,6 @@ export function customerDealCard(customer) {
   ${isHomestay ? '' : linkPart(customer, linkTarget(customer, false), 'khách', 'Khách xem đang tới bước nào, báo hỏng, giữ biên bản.')}</div>`;
 }
 
-const MOST_SHOWN = 4;
-/** Customers after the deposit who wait for something. Before this list the book went quiet about them. */
-export function dealTasksCard() {
-  const waiting = book.CUSTOMERS.filter((customer) => isMine(customer) && hasDeposit(customer))
-    .map((customer) => ({ customer, tasks: deals.afterDepositTasks(customer, todayText()) }))
-    .filter(({ tasks }) => tasks.length);
-  if (!waiting.length) return '';
-  return `<div id="deal-tasks" class="card visit-card"><h2>Khách sau khi cọc đang chờ bạn</h2>${waiting
-    .slice(0, MOST_SHOWN)
-    .map(
-      ({ customer, tasks }) =>
-        `<button class="visit-press" data-open="${customer.id}"><span><b>${escapeHtml(customer.name)}</b>${tasks[0]}</span>${icon('next', 20)}</button>`,
-    )
-    .join('')}${waiting.length > MOST_SHOWN ? `<p>Còn ${waiting.length - MOST_SHOWN} khách nữa, ở mục Đã ký.</p>` : ''}</div>`;
-}
-
 /* ---- On the page of a home ---- */
 
 const money = (millions) => `${String(millions).replace('.', ',')} triệu`;
