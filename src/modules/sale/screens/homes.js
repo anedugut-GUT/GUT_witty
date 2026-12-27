@@ -9,14 +9,17 @@ import { homeGridWithFilters } from '../../../shared/widgets/home-grid.js';
 var STEP_BACKGROUNDS = ['#F5ECD3', '#FDE2E1', '#e6f4f1', '#e6f4f1', '#E1E4EA'],
   STEP_TEXT_COLORS = ['#5c4300', '#7A1F1F', '#0f5f58', '#0f5f58', '#1B2A4E'];
 
+/* Same words as the list of homes: a home that holds a deposit says so, wherever it is shown. */
 function homeStepChip(x) {
+  var status = book.homeStatus(x.id),
+    isHeld = x.step < 4 && status[0] === 'warn' && x.step >= 2;
   return (
     '<span class="chip" style="background:' +
-    STEP_BACKGROUNDS[x.step] +
+    (isHeld ? '#FCE9C4' : STEP_BACKGROUNDS[x.step]) +
     ';color:' +
-    STEP_TEXT_COLORS[x.step] +
+    (isHeld ? '#774400' : STEP_TEXT_COLORS[x.step]) +
     '">' +
-    book.homeStepName(x, x.step) +
+    (isHeld ? status[1] : book.homeStepName(x, x.step)) +
     '</span>' +
     (x.step < 4 && x.mortgage === 'Đang thế chấp' ? ' <span class="chip" style="background:#B42318;color:#fff">Đang thế chấp</span>' : '')
   );

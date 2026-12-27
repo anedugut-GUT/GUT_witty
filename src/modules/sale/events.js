@@ -10,7 +10,6 @@ import {
   currentCustomer,
   nextTask,
   isConnected,
-  priority,
   screenEl,
   stageOf,
 } from './state.js';
@@ -277,6 +276,9 @@ document.getElementById('phone').addEventListener('click', function (e) {
       case 'guess':
         state.log.showGuess = true;
         break;
+      case 'logMore':
+        state.log.showMore = true;
+        break;
       case 'log':
         var openCustomer =
           state.tab === 'customers' && state.current
@@ -293,15 +295,8 @@ document.getElementById('phone').addEventListener('click', function (e) {
           offer: '',
           miss: false,
           callbackAt: '',
-          id: (
-            openCustomer ||
-            CUSTOMERS.filter(function (x) {
-              return x.carer === CURRENT_AGENT;
-            }).sort(function (a, b) {
-              return priority(a) - priority(b);
-            })[0] ||
-            {}
-          ).id,
+          // Only a customer whose page is open is chosen for the agent. From anywhere else they pick, so nobody is written down by mistake.
+          id: (openCustomer || {}).id || '',
           channel: 'Gọi',
           said: '',
           mood: 0,
@@ -312,7 +307,11 @@ document.getElementById('phone').addEventListener('click', function (e) {
           ces: 0,
           showGuess: false,
         };
-        if (!state.log.id) {
+        if (
+          !CUSTOMERS.some(function (x) {
+            return x.carer === CURRENT_AGENT;
+          })
+        ) {
           state.log = null;
           toast('Bạn chưa có khách nào. Bấm "Thêm khách mới" trước nhé.');
           return;
@@ -569,7 +568,18 @@ document.getElementById('phone').addEventListener('click', function (e) {
             return x.id === draft.id;
           })[0];
         var callbackText = draft.callbackAt ? formatCallback(draft.callbackAt) : '';
+        if (!customer) {
+          toast('Chọn khách trước rồi mới ghi');
+          return;
+        }
         if (draft.miss) {
+          if (!draft.callbackAt) {
+            render();
+            var callbackBox = document.getElementById('callback-input');
+            if (callbackBox) callbackBox.focus();
+            toast('Chọn ngày giờ gọi lại. Khách không nghe máy thì phải hẹn gọi lại.');
+            return;
+          }
           customer.hist.push({
             date: TODAY,
             who: customer.carer,
@@ -588,7 +598,7 @@ document.getElementById('phone').addEventListener('click', function (e) {
             customer.carer + ' gọi ' + customer.name + ': không nghe máy' + (callbackText ? ', hẹn gọi lại ' + callbackText : ''),
             'Sale ' + customer.carer,
           );
-          toast(callbackText ? 'Đã ghi. Sổ nhắc bạn gọi lại ' + callbackText : 'Đã ghi: không nghe máy');
+          toast('Đã ghi. Sổ nhắc bạn gọi lại ' + callbackText);
           return;
         }
         if (!draft.said && !draft.signals.length) {
@@ -696,9 +706,14 @@ document.getElementById('phone').addEventListener('click', function (e) {
             (before !== after ? ' → ' + after : ''),
           'Sale ' + customer.carer,
         );
+        if (stageOf(customer) >= 5) book.lockRate(customer);
         if (after === 'Đã ký' && before !== 'Đã ký') {
           toast(
-            'Chúc mừng! ' + customer.name + ' đã ký. Hoa hồng của bạn: ' + book.formatMoney(book.commissionOf(customer, CURRENT_AGENT)),
+            'Chúc mừng! ' +
+              customer.name +
+              ' đã ký. Hoa hồng tạm tính của bạn: ' +
+              book.formatMoney(book.commissionOf(customer, CURRENT_AGENT)) +
+              '. Công ty nhận đủ tiền thì mới chia.',
           );
           return;
         }

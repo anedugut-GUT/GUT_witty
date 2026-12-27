@@ -62,7 +62,7 @@ const customerDetailScreen = (id) => {
    .join('')}</div></div>
  ${c.line === 'HS' && s >= 5 ? homestayQuestion : ''}
  ${s < 5 ? `<div class="cd ${z[0]}" style="border:none"><div style="font-size:14px">Việc tiếp theo</div><b>${book.needsNewAgent(c) ? 'Giao cho người mới' : escapeHtml(n.text)}</b></div>${book.needsNewAgent(c) ? `<button class="go" data-go="handover">Chọn người nhận khách</button>` : remindButton(c, 'Nhắc ' + c.carer + ' làm hôm nay')}` : ''}
- <div class="cd"><div class="lb">Hoa hồng căn này${s < 5 ? ' nếu khách ký' : ''}${book.COMMISSION_CONFIRMED[c.line] ? '' : ' · mức thử'}</div>${c.price ? sharers.map((x) => `<div style="display:flex;justify-content:space-between;padding:4px 0"><span>${x} · ${Math.round(split[x] * 100)}%</span><b>${book.formatMoney(book.commissionOf(c, x))}</b></div>`).join('') + (sharers.length > 1 ? '<span class="lb">Khách đã chuyển người nên chia đôi, không cộng chồng.</span>' : '') : 'Chưa có giá căn'}</div>
+ <div class="cd"><div class="lb">Hoa hồng tạm tính${s < 5 ? ' nếu khách ký' : ''}${book.COMMISSION_CONFIRMED[c.line] ? '' : ' · chưa chốt mức'}</div>${c.price ? sharers.map((x) => `<div style="display:flex;justify-content:space-between;padding:4px 0"><span>${x} · ${Math.round(split[x] * 100)}%</span><b>${book.formatMoney(book.commissionOf(c, x))}</b></div>`).join('') + (sharers.length > 1 ? '<span class="lb">Chia như đã chốt lúc ký.</span>' : '') : 'Chưa có giá căn'}</div>
  <div class="cd"><div class="lb">Chuyện đã xảy ra</div>${c.hist
    .slice(-6)
    .map(

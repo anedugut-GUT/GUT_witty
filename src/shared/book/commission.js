@@ -1,39 +1,90 @@
-import { signalDate } from './customers.js';
+import { TODAY } from './clock.js';
+import { signalDate, stageOf } from './customers.js';
 import { COMMISSION_RATES, COMMISSION_UNITS, COMMISSION_CONFIRMED, CUSTOMERS } from './records.js';
+
+/* The rate a signed customer keeps. It is written once into the history, so a later change of the rate never changes money already earned. */
+var LOCKED_RATE_NOTE = 'Mức hoa hồng khi ký: ';
+
+function lockedRate(c) {
+  for (var i = 0; i < (c.hist || []).length; i++) {
+    var note = c.hist[i].note || '';
+    if (note.indexOf(LOCKED_RATE_NOTE) === 0) {
+      var rate = parseFloat(note.slice(LOCKED_RATE_NOTE.length).replace(',', '.'));
+      if (rate >= 0) return rate;
+    }
+  }
+  return null;
+}
+
+function rateOf(c) {
+  var locked = lockedRate(c);
+  if (locked != null) return locked;
+  return COMMISSION_RATES[c.line] != null ? COMMISSION_RATES[c.line] : COMMISSION_RATES.MB;
+}
+
+function rateText(line, rate) {
+  return String(rate).replace('.', ',') + COMMISSION_UNITS[line];
+}
+
+/* Writes today's rate into the history of a customer who signed, once. Returns true when something was written. */
+function lockRate(c) {
+  if (stageOf(c) < 5 || lockedRate(c) != null) return false;
+  c.hist.push({
+    date: TODAY,
+    who: 'Hệ thống',
+    channel: 'Tự động',
+    said: '',
+    mood: 0,
+    signals: [],
+    note: LOCKED_RATE_NOTE + rateText(c.line, rateOf(c)),
+  });
+  return true;
+}
+
+/* Before the owner changes a rate, every customer of that line who already signed keeps the old one. */
+function lockSignedRates(line) {
+  return CUSTOMERS.filter(function (c) {
+    return c.line === line && lockRate(c);
+  }).length;
+}
 
 function baseCommission(c) {
   var g = c.price || 0,
-    m = c.line;
-  return m === 'CT' ? g * COMMISSION_RATES.CT : (g * (COMMISSION_RATES[m] != null ? COMMISSION_RATES[m] : COMMISSION_RATES.MB)) / 100;
+    rate = rateOf(c);
+  return c.line === 'CT' ? g * rate : (g * rate) / 100;
 }
 
 function commissionText(m) {
-  return String(COMMISSION_RATES[m]).replace('.', ',') + COMMISSION_UNITS[m];
+  return rateText(m, COMMISSION_RATES[m]);
 }
 
 function commissionNote() {
-  return COMMISSION_CONFIRMED.MB && COMMISSION_CONFIRMED.CT && COMMISSION_CONFIRMED.HS ? 'mức chủ công ty điền' : 'có mức thử, chưa chốt';
+  var open = ['MB', 'CT', 'HS'].filter(function (m) {
+    return !COMMISSION_CONFIRMED[m];
+  });
+  return open.length ? 'Công ty chưa chốt mức ' + open.map(commissionText).join(', ') : 'Mức do chủ công ty chốt';
 }
 
+/* The agent who cares for the customer when the home is sold takes the whole share of the agents (the team's choice for the demo, 27/12, waiting for the company owner).
+   An agent who left or handed the customer over gets nothing. A split written at signing stays as it was. */
 function commissionSplit(c) {
   if (c.finalSplit) return c.finalSplit;
-  var o = {},
-    t = (c.previousAgents || []).filter(function (x, i, a) {
-      return x !== c.carer && a.indexOf(x) === i;
-    });
-  if (!t.length) {
-    o[c.carer] = 1;
-    return o;
-  }
-  o[c.carer] = 0.5;
-  t.forEach(function (x) {
-    o[x] = 0.5 / t.length;
-  });
+  var o = {};
+  o[c.carer] = 1;
   return o;
 }
 
 function commissionOf(c, name) {
   return baseCommission(c) * (commissionSplit(c)[name] || 0);
+}
+
+/* Commission is paid only after the company sold the home and received all of the money.
+   Until then every amount is an estimate ("tạm tính"). The book has no place yet to write that the money came in,
+   so for now every amount on the screens is an estimate and the last two steps stay open. */
+var MONEY_STEPS = ['Đã cọc', 'Đã ký', 'Công ty nhận đủ tiền', 'Đã chi cho sale'];
+
+function moneyStepOf(c) {
+  return stageOf(c) >= 5 ? 1 : stageOf(c) === 4 ? 0 : -1;
 }
 
 function commissionList(name, since, until) {
@@ -49,10 +100,25 @@ function commissionList(name, since, until) {
     });
 }
 
+/* Money is kept in billions of dong. Under a million it is written in dong, so a small homestay share is never doubled by rounding. */
 function formatMoney(billions) {
   if (!billions) return '0 đồng';
-  return billions >= 1
-    ? billions.toLocaleString('vi-VN', { maximumFractionDigits: 3 }) + ' tỷ'
-    : (billions * 1000).toLocaleString('vi-VN', { maximumFractionDigits: 1 }) + ' triệu';
+  if (billions >= 1) return billions.toLocaleString('vi-VN', { maximumFractionDigits: 3 }) + ' tỷ';
+  var millions = billions * 1000;
+  if (millions >= 1) return (Math.round(millions * 100) / 100).toLocaleString('vi-VN', { maximumFractionDigits: 2 }) + ' triệu';
+  return (Math.round(billions * 1e6) * 1000).toLocaleString('vi-VN') + ' đồng';
 }
-export { commissionSplit, commissionOf, baseCommission, commissionNote, commissionText, commissionList, formatMoney };
+export {
+  commissionSplit,
+  commissionOf,
+  baseCommission,
+  commissionNote,
+  commissionText,
+  commissionList,
+  formatMoney,
+  lockedRate,
+  lockRate,
+  lockSignedRates,
+  MONEY_STEPS,
+  moneyStepOf,
+};

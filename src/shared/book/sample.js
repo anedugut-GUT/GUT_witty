@@ -223,7 +223,8 @@ addSampleCustomer(STAFF_BY_NAME['Khang'], 30, 2, 9);
     x.location = q + ' (vị trí mẫu)';
     x.area = 32 + ((k * 7) % 48);
     x.floors = 1 + (k % 3);
-    x.frontage = ['Hẻm 3m', 'Hẻm 5m', 'Mặt tiền'][k % 3];
+    // The name and the frontage tell the same story: "Nhà phố" is on the street, the others are in an alley.
+    x.frontage = line === 'MB' ? ['Hẻm 3m', 'Mặt tiền', 'Hẻm 5m'][k % 3] : ['Hẻm 3m', 'Hẻm 5m', 'Mặt tiền'][k % 3];
     x.papersSeen = 'Có';
     x.titleHolder = line === 'MB' ? 'Chủ nhà đứng tên' : '';
     x.mortgage = line === 'MB' ? (k % 5 === 4 ? 'Đang thế chấp' : 'Không') : '';

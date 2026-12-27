@@ -67,7 +67,7 @@ export function dealTasksCard() {
     .map((customer) => ({ customer, tasks: deals.afterDepositTasks(customer, todayText()) }))
     .filter(({ tasks }) => tasks.length);
   if (!waiting.length) return '';
-  return `<div id="deal-tasks" class="card visit-card"><h2>Khách đã cọc đang chờ bạn</h2>${waiting
+  return `<div id="deal-tasks" class="card visit-card"><h2>Khách sau khi cọc đang chờ bạn</h2>${waiting
     .slice(0, MOST_SHOWN)
     .map(
       ({ customer, tasks }) =>

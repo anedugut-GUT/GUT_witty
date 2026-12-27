@@ -27,11 +27,23 @@ const lines = (text) =>
     .split('\n')
     .filter(Boolean);
 
-/** Every step of the line, also the ones nobody wrote about yet. */
+const isoDay = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+
+/** The day the agent wrote "Đã ký" in the care history, as "2026-12-21", or ''. */
+const signedDay = (customer) => {
+  const entry = (customer.hist ?? []).find((h) => (h.signals ?? []).includes('signed'));
+  return entry && entry.date instanceof Date ? isoDay(entry.date) : '';
+};
+
+/** Every step of the line, also the ones nobody wrote about yet.
+    A customer the agent marked as signed has signed the contract, even if nobody ticked that step, so the two never disagree. */
 export function readDeal(customer) {
   const written = Object.fromEntries(lines(customer.dealSteps).map((line) => [line.split('|')[0], line.split('|')]));
+  const signedOn = signedDay(customer);
   return Object.keys(DEAL_STEPS[customer.line]).map((id) => {
     const [, state = 'waiting', day = '', who = ''] = written[id] ?? [];
+    if (id === 'contract' && signedOn && state !== 'done')
+      return { id, name: DEAL_STEPS[customer.line][id], state: 'done', day: signedOn, who };
     return { id, name: DEAL_STEPS[customer.line][id], state, day, who };
   });
 }
