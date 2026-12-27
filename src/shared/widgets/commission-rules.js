@@ -38,7 +38,7 @@ function rateInput(m) {
     m +
     '" inputmode="decimal" aria-label="Mức hoa hồng" value="' +
     String(sharedBook.COMMISSION_RATES[m]).replace('.', ',') +
-    '" style="width:64px;min-height:44px;margin:0;text-align:center;border:1.5px solid #1F7A3D;border-radius:10px;font:inherit;font-weight:800;background:#fff"><small>' +
+    '" style="width:64px;min-height:44px;margin:0;text-align:center;border:1.5px solid #1F7A3D;border-radius:10px;font:inherit;font-weight:800;background:var(--card,#fff)"><small>' +
     sharedBook.COMMISSION_UNITS[m].trim() +
     '</small></span>'
   );
