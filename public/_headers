@@ -1,3 +1,5 @@
 /*
   X-Robots-Tag: noindex
   X-Content-Type-Options: nosniff
+/assets/*
+  Cache-Control: public, max-age=31556952, immutable

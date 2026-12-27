@@ -15,7 +15,9 @@ export const PHOTO_NAMES = {
   bedroom: 'Phòng ngủ',
   bathroom: 'Nhà vệ sinh',
 };
-export const photo = (name, description = PHOTO_NAMES[name]) => `<img src="${PHOTO_FILES[`./photos/${name}.jpg`]}" alt="${description}">`;
+/* Photos further along a gallery wait until the customer swipes to them. */
+export const photo = (name, description = PHOTO_NAMES[name], loading = 'eager') =>
+  `<img src="${PHOTO_FILES[`./photos/${name}.jpg`]}" alt="${description}" loading="${loading}">`;
 
 export const mainButton = (id, text, iconName, reply) =>
   `<button class="main-button" id="${id}" data-choose="${id}" data-reply="${reply}">${icon(iconName, 22)}${text}</button>`;
@@ -72,7 +74,10 @@ export const loanCalculator = (state, price) =>
 
 export const gallery = (names) =>
   `<div class="gallery" id="gallery" tabindex="0" aria-label="Ảnh nhà, vuốt ngang">${names
-    .map((name, index) => `<figure>${photo(name)}<figcaption>${PHOTO_NAMES[name]} · ${index + 1}/${names.length}</figcaption></figure>`)
+    .map(
+      (name, index) =>
+        `<figure>${photo(name, PHOTO_NAMES[name], index ? 'lazy' : 'eager')}<figcaption>${PHOTO_NAMES[name]} · ${index + 1}/${names.length}</figcaption></figure>`,
+    )
     .join('')}</div>`;
 
 export const facts = (list) => `<div class="facts">${list.map(([iconName, text]) => `<div>${icon(iconName)}${text}</div>`).join('')}</div>`;
