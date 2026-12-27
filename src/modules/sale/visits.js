@@ -99,6 +99,11 @@ function saveCounter() {
   answer(customer, 'countered', reply);
 }
 
+function askSure(offerState) {
+  state.visitForm = { kind: 'sure', customerId: currentCustomer().id, answer: offerState };
+  render();
+}
+
 const ACTIONS = {
   editHome: openHomeForm,
   saveHome,
@@ -127,8 +132,9 @@ const ACTIONS = {
     state.visitForm = { kind: 'counter', customerId: currentCustomer().id, reply: '' };
     render();
   },
-  acceptOffer: () => answer(currentCustomer(), 'accepted'),
-  refuseOffer: () => answer(currentCustomer(), 'refused'),
+  acceptOffer: () => askSure('accepted'),
+  refuseOffer: () => askSure('refused'),
+  saveAnswer: () => answer(book.findCustomer(state.visitForm.customerId), state.visitForm.answer),
 };
 
 export const pressVisit = (data) => ACTIONS[data.visit](data);

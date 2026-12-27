@@ -71,5 +71,16 @@ function counterSheet() {
   );
 }
 
-const SHEETS = { home: homeSheet, viewing: viewingSheet, counter: counterSheet };
+/** The customer reads the answer at once, so a slip of the finger is caught here. */
+function sureSheet() {
+  const customer = book.findCustomer(state.visitForm.customerId);
+  const price = visits.formatOffer(customer, customer.offerPrice);
+  const isAccepted = state.visitForm.answer === 'accepted';
+  return sheet(
+    isAccepted ? 'Chủ nhà đồng ý?' : 'Chủ nhà không nhận?',
+    `<p>${escapeHtml(customer.name)} trả ${price}. Khách sẽ đọc được ngay là chủ nhà ${isAccepted ? 'đồng ý' : 'không nhận'} mức này.</p>${save('saveAnswer', 'Đúng, báo khách')}`,
+  );
+}
+
+const SHEETS = { home: homeSheet, viewing: viewingSheet, counter: counterSheet, sure: sureSheet };
 export const visitSheet = () => SHEETS[state.visitForm.kind]();
