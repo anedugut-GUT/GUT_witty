@@ -1,9 +1,9 @@
-/* Someone who is looking for a home leaves their number. One page, four short answers, no account. */
-import './start.css';
+/* Someone who is looking for a home leaves their number. First what they need, then the rest. No account. */
 import { CUSTOMER_API } from '../../shared/config.js';
 import { escapeHtml } from '../../shared/escape-html.js';
 import { icon } from '../customer/icons.js';
 import { photo } from '../customer/parts.js';
+import { bottomBar } from './new-customer.js';
 import { CHANNELS, WISHES, findProblems, readAskedHome, showPhone } from './form.js';
 
 const page = document.getElementById('start');
@@ -33,33 +33,35 @@ const input = (field, label, attributes) =>
 
 const wishCards = () =>
   Object.entries(WISHES)
-    .map(([wish, { title, detail, photo: name }]) =>
-      choice('wish', wish, `${photo(name, '')}<span><b>${title}</b>${detail}</span><i>${icon('check', 20)}</i>`),
-    )
+    .map(([wish, { title, detail, photo: name }]) => choice('wish', wish, `${photo(name, '')}<span><b>${title}</b>${detail}</span>`))
     .join('');
 
+const trialNote = () => (state.isTrial ? `<p class="trial">${icon('alert', 22)}Bản thử, đừng ghi số thật.</p>` : '');
+
+const drawWishes = () => `<header>${photo('city', '')}<div><h1>Bạn đang cần gì?</h1></div></header>
+  <section class="first"><div class="wishes">${wishCards()}</div></section>`;
+
 function drawForm() {
-  const { budgets } = WISHES[state.wish] ?? {};
-  return `<header>${photo('city', '')}<div><a href="/">Về trang chính</a><h1>Bạn đang cần gì?</h1><p>Bốn câu ngắn, không cần tài khoản.</p></div></header>
+  const { title, budgets } = WISHES[state.wish];
+  return `<header>${photo('city', '')}<div><button type="button" id="change-wish">${icon('back', 22)}Chọn lại</button><h1>${title}</h1></div></header>
   <form novalidate>
-  ${asked ? '<p class="asked"><b id="asked-home"></b><span class="soft">Khi sale liên lạc, bạn đọc mã này giúp nhé.</span></p>' : ''}
-  ${state.isTrial ? `<p class="trial">${icon('alert', 24)}<span><b>Bản thử, ai cũng xem được.</b> Đừng ghi số thật. Dùng số mẫu, ví dụ 0900 012 345.</span></p>` : ''}
-  <section><h2>1. Việc bạn cần</h2><div class="wishes" role="group" aria-label="Việc bạn cần">${wishCards()}</div>${problem('wish')}${!state.wish || state.wish === 'buy' ? '<a class="try-link" href="/afford">Chưa biết mua được tầm nào? Tính thử</a>' : ''}</section>
+  ${asked ? '<p class="asked"><b id="asked-home"></b></p>' : ''}
+  ${trialNote()}
   ${
     budgets
-      ? `<section><h2>Khoảng bao nhiêu${state.wish === 'rent' ? ' một tháng' : ''}? <small>không bắt buộc</small></h2><div class="chips" role="group" aria-label="Khoảng bao nhiêu tiền">${Object.entries(
+      ? `<section><h2>${state.wish === 'rent' ? 'Tiền thuê' : 'Tầm giá'} <small>không bắt buộc</small></h2><div class="chips" role="group" aria-label="Khoảng bao nhiêu tiền">${Object.entries(
           budgets,
         )
           .map(([budget, text]) => choice('budget', budget, text))
           .join('')}</div></section>`
       : ''
   }
-  <section><h2>2. Tên và số điện thoại</h2>${input('name', 'Tên của bạn', 'autocomplete="name" maxlength="60" placeholder="Ví dụ: Chị Hương"')}${input('phone', 'Số điện thoại', 'type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="0912 345 678"')}</section>
-  <section><h2>3. Liên lạc với bạn bằng cách nào?</h2><div class="chips" role="group" aria-label="Cách liên lạc">${Object.entries(CHANNELS)
+  <section>${input('name', 'Tên của bạn', 'autocomplete="name" maxlength="60" placeholder="Ví dụ: Chị Hương"')}${input('phone', 'Số điện thoại', 'type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="0912 345 678"')}</section>
+  <section><h2>Liên lạc bằng cách nào?</h2><div class="chips" role="group" aria-label="Cách liên lạc">${Object.entries(CHANNELS)
     .map(([channel, text]) => choice('channel', channel, text))
     .join('')}</div>${problem('channel')}</section>
-  <section><h2>4. Bạn đồng ý chứ?</h2><label class="agree"><input type="checkbox" id="isAgreed" ${state.isAgreed ? 'checked' : ''} ${state.problems.isAgreed ? 'aria-invalid="true" aria-describedby="isAgreed-problem"' : ''}><span>Công ty được giữ tên, số điện thoại và liên lạc với tôi về việc trên.</span></label>${problem('isAgreed')}
-  <p class="soft">Công ty không bán số của bạn. Đổi ý lúc nào cũng được. <a href="/privacy">Đọc cách giữ dữ liệu</a></p></section>
+  <section><label class="agree"><input type="checkbox" id="isAgreed" ${state.isAgreed ? 'checked' : ''} ${state.problems.isAgreed ? 'aria-invalid="true" aria-describedby="isAgreed-problem"' : ''}><span>Công ty được giữ tên, số điện thoại và liên lạc với tôi về việc trên.</span></label>${problem('isAgreed')}
+  <p class="soft">Công ty không bán số của bạn. <a href="/privacy" target="_blank">Cách giữ dữ liệu</a></p></section>
   <input class="trap" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
   ${state.failure ? `<p class="problem big" role="alert">${icon('alert', 22)}${escapeHtml(state.failure)}</p>` : ''}
   <button class="main-button" id="send" ${state.isSending ? 'disabled' : ''}>${state.isSending ? 'Đang gửi…' : 'Gửi cho công ty'}</button></form>`;
@@ -68,15 +70,18 @@ function drawForm() {
 const drawDone =
   () => `<header class="tall">${photo('city', '')}</header><div class="done" role="status">${icon('check', 38)}<h1>Công ty đã nhận</h1>
   <p class="number">${showPhone(state.phone)}</p><p>${WISHES[state.wish].title} · ${CHANNELS[state.channel]}</p></div>
-  <section><h2>Tiếp theo</h2><ol><li><b>Một sale nhận việc của bạn</b>Người này theo bạn từ lúc tìm nhà tới lúc nhận nhà.</li><li><b>Sale gửi bạn một link riêng</b>Trong đó có ảnh nhà thật, giá, giấy tờ đã kiểm và giờ xem.</li><li><b>Bạn tự chọn giờ đi xem</b>Bấm là xong, không phải gọi qua gọi lại.</li></ol></section>
-  <section><h2>Trong lúc chờ</h2><a class="second-button" href="/customer">Xem thử màn dành cho khách</a><button type="button" class="quiet-button" id="again">Số ở trên sai, ghi lại</button></section>`;
+  <section><h2>Tiếp theo</h2><ol><li>Sale gửi bạn một link riêng</li><li>Bạn xem ảnh, giá, giấy tờ</li><li>Bạn chọn giờ đi xem</li></ol></section>
+  <button type="button" class="quiet-button" id="again">Số sai, ghi lại</button>`;
 
 function draw(focusId) {
-  page.innerHTML = state.isDone ? drawDone() : drawForm();
+  page.innerHTML = (state.isDone ? drawDone() : state.wish ? drawForm() : drawWishes()) + bottomBar('/start');
   const askedLine = document.getElementById('asked-home');
   if (askedLine) askedLine.textContent = `Bạn đang hỏi về căn ${asked.homeId}`;
   if (focusId) document.getElementById(focusId)?.focus({ preventScroll: true });
 }
+
+/* On a phone the window scrolls, on a computer the phone in the middle does. */
+const toTop = () => [window, page].forEach((area) => area.scrollTo(0, 0));
 
 async function callServer(body) {
   const stop = new AbortController();
@@ -118,7 +123,7 @@ async function send() {
   state.isDone = answer.ok === true;
   if (!state.isDone) state.failure = answer.error || 'Máy chủ đang bận. Chờ một phút rồi bấm lại.';
   draw(state.isDone ? 'again' : 'send');
-  if (state.isDone) scrollTo(0, 0);
+  if (state.isDone) toTop();
 }
 
 page.addEventListener('click', (event) => {
@@ -130,16 +135,27 @@ page.addEventListener('click', (event) => {
     document.getElementById('phone').scrollIntoView({ block: 'center' });
     return;
   }
+  if (button.id === 'change-wish') {
+    Object.assign(state, { wish: '', budget: '', problems: {} });
+    draw();
+    toTop();
+    return;
+  }
   const { field, value } = button.dataset;
   if (!field) return;
   state[field] = field === 'budget' && state.budget === value ? '' : value;
-  if (field === 'wish') state.budget = '';
   delete state.problems[field];
-  draw(button.id);
+  draw(field === 'wish' ? 'change-wish' : button.id);
+  if (field === 'wish') toTop();
 });
 page.addEventListener('input', ({ target }) => {
   if (target.type === 'checkbox') state.isAgreed = target.checked;
   else state[target.name] = target.value;
+  // The red line goes as soon as someone corrects the field. Sending checks it again.
+  const field = target.id;
+  delete state.problems[field];
+  target.removeAttribute('aria-invalid');
+  document.getElementById(`${field}-problem`)?.remove();
 });
 page.addEventListener('change', ({ target }) => {
   if (target.name === 'phone') target.value = state.phone = showPhone(target.value);

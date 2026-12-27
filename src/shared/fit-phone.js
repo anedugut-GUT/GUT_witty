@@ -1,13 +1,16 @@
-/* On a computer the screens stand in a phone. It always keeps the slim shape of a real one: on a low window
-   the whole phone gets smaller instead of shorter, so nothing is cut off and it never looks wide. */
-const HEIGHT = 870;
+/* On a computer the screens stand in a phone twice as high as it is wide. On a low window the whole phone gets
+   smaller instead of shorter, so nothing is cut off. The first page has a wide shape of its own there. */
+const PHONE = { width: 400, height: 800 };
+const WIDE = { width: 960, height: 600 };
 const EDGE = 30;
-const LARGEST = 1.15;
+const LARGEST = 1.2;
+
+const scaleOf = ({ width, height }) => Math.min(LARGEST, (innerHeight - EDGE) / height, (innerWidth - EDGE) / width).toFixed(3);
 
 export function fitPhone() {
   const fit = () => {
-    const scale = Math.min(LARGEST, (innerHeight - EDGE) / HEIGHT);
-    document.documentElement.style.setProperty('--phone-scale', scale.toFixed(3));
+    document.documentElement.style.setProperty('--phone-scale', scaleOf(PHONE));
+    document.documentElement.style.setProperty('--wide-scale', scaleOf(WIDE));
   };
   addEventListener('resize', fit);
   fit();

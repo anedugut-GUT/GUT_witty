@@ -873,8 +873,8 @@ h1 {
   }
   .app {
     flex: none;
-    width: 390px;
-    height: 870px;
+    width: 400px;
+    height: 800px;
     transform: scale(var(--phone-scale, 1));
     border-radius: 34px;
     box-shadow:

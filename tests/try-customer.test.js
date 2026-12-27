@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { listPeople } from '../src/modules/shell/try-customer.js';
 
@@ -20,15 +21,22 @@ const book = {
 };
 
 test('the first page offers one person of every kind, each with something to look at', () => {
-  expect(listPeople(book).map(({ id, role, target }) => [id, role, target.id])).toEqual([
+  expect(listPeople(book).map(({ id, role, target, path }) => [id, role ?? path, target?.id])).toEqual([
+    ['new', '/start.html', undefined],
     ['looking', 'buyer', 'a'],
     ['paid', 'buyer', 'b'],
     ['renter', 'renter', 'c'],
-    ['owner', 'homeOwner', 'MB-01'],
-    ['homestay', 'homeOwner', 'HS-01'],
   ]);
 });
 
 test('kinds nobody fits are left out instead of opening an empty page', () => {
-  expect(listPeople({ ...book, CUSTOMERS: [], HOMES: [] })).toEqual([]);
+  expect(listPeople({ ...book, CUSTOMERS: [], HOMES: [] }).map(({ id }) => id)).toEqual(['new']);
+});
+
+test('the pages for someone new may stand in our own phone, and in nobody else’s page', () => {
+  const headers = readFileSync('public/_headers', 'utf8');
+  for (const page of ['/start*', '/afford*', '/customer*']) {
+    const rules = headers.slice(headers.indexOf(`\n${page}\n`) + 1).split(/\n(?=\/)/)[0];
+    expect(rules, page).toContain("frame-ancestors 'self'");
+  }
 });

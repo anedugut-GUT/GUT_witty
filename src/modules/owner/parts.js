@@ -106,7 +106,8 @@ const byPotential = (ns) =>
 function feedCard() {
   let f = [];
   try {
-    f = parent.FEED || [];
+    // At most two of the customers, so what the company did keeps its place.
+    f = [...book.visits.customerNews(book.CUSTOMERS).slice(0, 2), ...(parent.FEED || [])];
   } catch (_) {}
   return `<div class="sec">Vừa xảy ra</div><div class="cd">${
     f.length
