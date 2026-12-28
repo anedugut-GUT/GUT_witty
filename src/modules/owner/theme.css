@@ -343,6 +343,27 @@ html {
 }
 
 /* Settings */
+.copy-day {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 56px;
+}
+.lost-customer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.lost-customer button {
+  border: 0;
+  background: none;
+  color: inherit;
+  min-height: 44px;
+  padding: 0 4px;
+  font-weight: 700;
+  text-decoration: underline;
+}
 .setting-choices {
   display: grid;
   grid-template-columns: 1fr 1fr;

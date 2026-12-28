@@ -3,6 +3,7 @@
    A row is { cells, version }. The *_FIELDS lists below say what each cell means. New fields go at the end. */
 import { sharedBook as book } from '../../shared/book/index.js';
 import { API, BOOK_URL, needsSignIn } from '../../shared/config.js';
+import { compareCopy, keepCopy, listCopies, rowsToRestore } from './daily-copies.js';
 import { sendNextPhoto, showPhotos, waitingPhotos } from './home-photos.js';
 
 const EDITABLE_TABLES = ['customers', 'care', 'homes', 'tasks', 'commission'];
@@ -813,6 +814,34 @@ export async function makeLink(target) {
 export async function closeLinks(target) {
   const answer = await callServer(target, `${API}/links/lock`).catch(() => ({ error: 'Mất mạng. Thử lại nhé.' }));
   if (!answer.ok) return isTurnedAway(answer) ? 'Đăng nhập lại nhé.' : answer.error;
+}
+
+/* ---- Daily copies, for the owner only ---- */
+
+/** Called when the owner opens their screen, so the phones of agents never hold a copy of everybody. */
+export const keepDailyCopy = () => (isLoaded ? keepCopy(lastAnswer) : undefined);
+export const listDailyCopies = async () => (await listCopies()).map(({ day, customers }) => ({ day, count: customers.length }));
+
+const findCopy = async (day) => (await listCopies()).find((copy) => copy.day === day);
+export const compareWithCopy = async (day) => compareCopy(await findCopy(day), lastAnswer, CUSTOMER_FIELDS);
+
+/** Brings lost customers back, or one typed field of a customer. The next round of saving sends it. Returns what went wrong, or nothing. */
+export async function restoreFromCopy(day, customerId, field) {
+  const copy = await findCopy(day);
+  if (isBusy || changedRows().length) return 'Sổ đang lưu. Đợi vài giây rồi bấm lại.';
+  const { missing, changed } = compareCopy(copy, lastAnswer, CUSTOMER_FIELDS);
+  if (field) {
+    const change = changed.find((other) => other.id === customerId && other.field === field);
+    if (change) book.findCustomer(customerId)[field] = change.before;
+    return;
+  }
+  const lostIds = customerId ? [customerId] : missing.map(({ id }) => id);
+  const rows = rowsToRestore(copy, lastAnswer, lostIds, HOME_ID_CELL);
+  const answer = { ...lastAnswer };
+  for (const [table, lost] of Object.entries(rows)) answer[table] = [...answer[table], ...lost.map(({ cells }) => ({ cells, version: 0 }))];
+  showBook(answer);
+  for (const [table, lost] of Object.entries(rows)) for (const { cells } of lost) delete savedRows[rowKey(table, cells[0])];
+  redrawFrames();
 }
 
 /** For someone who just pressed something as a customer: the agent's screen should know at once. */

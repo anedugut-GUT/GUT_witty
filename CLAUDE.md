@@ -50,6 +50,7 @@ Everything in the code is English: names of variables, functions, fields, files,
 - `window.person` is who signed in, or `null` while the lock is off. An agent works under `person.name`, never a fixed name.
 - `privacy.html` and `terms.html` are drafts. Yellow words (`<mark>`) wait for the company. Do not promise there what the server does not do yet.
 - Photos of homes go to the server on their own (`src/modules/shell/home-photos.js`), after `shared/widgets/shrink-photo.js` made them small. A photo with `data` is not saved yet; never drop it. Where a home has no real photo, one from the internet stands in (`src/shared/book/stand-in-photos.js`). It is always marked "Ảnh minh họa", and one press on that line names its author; add only photos whose licence allows it.
+- Each day the owner opens their screen, `src/modules/shell/daily-copies.js` keeps a copy of the book in that browser, for 14 days. Agents never get one. Somebody who asked to be deleted never comes back from a copy.
 - An agent leaves through `window.saveDeparture`. Customers and homes are handed over afterwards on the "Giao khách và căn nhà" screen.
 - `changes.html` tells the company which numbers are real, which are assumed, and what was dropped. When the sample or a commission rate changes, change the page too: `tests/changes.test.js` compares them.
 - Photos on a customer's link are asked for with a POST and shown from memory (`src/modules/customer/link-photos.js`). Never put the code of a link into an address.
