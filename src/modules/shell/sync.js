@@ -4,6 +4,7 @@
 import { sharedBook as book } from '../../shared/book/index.js';
 import { API, BOOK_URL, needsSignIn } from '../../shared/config.js';
 import { sendNextPhoto, showPhotos, waitingPhotos } from './home-photos.js';
+import { createPartialAnswers } from './partial-answers.js';
 
 const EDITABLE_TABLES = ['customers', 'care', 'homes', 'tasks', 'commission'];
 const TABLES = [...EDITABLE_TABLES, 'staff'];
@@ -115,6 +116,7 @@ const CONFIRMED = 'Đã chốt';
 let savedRows = {}; // cells last saved, by "table|id"
 let versions = {};
 let lastAnswer = { ...Object.fromEntries(TABLES.map((table) => [table, []])), photos: {} };
+const partialAnswers = createPartialAnswers(TABLES);
 let isBusy = false;
 let isLoaded = false;
 let failures = 0;
@@ -629,15 +631,20 @@ function redrawFrames() {
 }
 
 async function callServer(body, url = BOOK_URL) {
+  const since = !body && url === BOOK_URL && partialAnswers.since;
   // The header asks Cloudflare Access for a plain 401 when nobody is signed in, instead of its sign-in page.
   const options = {
     signal: AbortSignal.timeout(30_000),
     ...(needsSignIn && { redirect: 'manual', headers: { 'X-Requested-With': 'XMLHttpRequest' } }),
   };
-  const response = await fetch(url, body ? { ...options, method: 'POST', body: JSON.stringify(body) } : options);
+  const response = await fetch(
+    since ? `${url}?since=${encodeURIComponent(since)}` : url,
+    body ? { ...options, method: 'POST', body: JSON.stringify(body) } : options,
+  );
   if (response.type === 'opaqueredirect' || response.status === 401) return { ok: false, signIn: 'needed', error: 'Đăng nhập để mở sổ.' };
   const answer = { ...(await response.json()), status: response.status };
   // Only opening the book lists the photos. Other answers carry the rows alone.
+  if (url === BOOK_URL && answer.data) answer.data = partialAnswers.complete(answer);
   if (answer.data) answer.data.photos = answer.photos ?? lastAnswer.photos;
   return answer;
 }
@@ -692,7 +699,7 @@ async function save() {
   isBusy = true;
   showStatus('Đang lưu…', 'busy');
   try {
-    const answer = await callServer({ rows: sent, typedBy: window.person?.email });
+    const answer = await callServer({ rows: sent, typedBy: window.person?.email, since: partialAnswers.since || undefined });
     failures = 0;
     if (isTurnedAway(answer)) return;
     if (answer.ok) {
