@@ -9,6 +9,7 @@ import { tour, placeTour } from './tour.js';
 import { addToFeed, keepText, render, toast } from './view.js';
 import { pressLink } from './links.js';
 import { pressCard } from './home-card.js';
+import { missingCallDate } from './next-call.js';
 import { pressReminder } from './reminders.js';
 import { dropListening, pressMicrophone } from './voice.js';
 import { pressVisit } from './visits.js';
@@ -616,6 +617,14 @@ document.getElementById('phone').addEventListener('click', function (e) {
             toast(customer.name + ' vừa đổi sang ' + book.findHome(draft.homeId).name + '. Xem lại rồi lưu.');
             return;
           }
+        }
+        var dateProblem = missingCallDate(customer, draft);
+        if (dateProblem) {
+          render();
+          var nextCall = document.getElementById('callback-block');
+          if (nextCall) nextCall.scrollIntoView({ block: 'center' });
+          toast(dateProblem);
+          return;
         }
         var isClosing = draft.signals.indexOf('deposit') >= 0 || draft.signals.indexOf('signed') >= 0;
         if (isClosing) {
