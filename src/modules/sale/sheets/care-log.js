@@ -1,5 +1,6 @@
 import { escapeHtml, moodFace, icon, channelIcon } from '../format.js';
 import { book, CUSTOMERS, CURRENT_AGENT, MOODS, nextTask, state, stageOf, TODAY } from '../state.js';
+import { missingCallDate } from '../next-call.js';
 import { isListening } from '../voice.js';
 import { FAIL_ICON, PASS_ICON } from '../../../shared/widgets/potential.js';
 
@@ -63,10 +64,11 @@ function callbackMoment(days) {
   var day = new Date(TODAY.getFullYear(), TODAY.getMonth(), TODAY.getDate() + days);
   return book.visits.dayText(day) + 'T09:00';
 }
-function callbackBlock(draft) {
+function callbackBlock(draft, customer) {
+  var isNeeded = draft.miss || missingCallDate(customer, { ...draft, callbackAt: '' });
   return (
-    '<div class="lbl">Hẹn gọi lại' +
-    (draft.miss ? ' (bắt buộc)' : ' (nếu có)') +
+    '<div id="callback-block" class="lbl">Hẹn gọi lại' +
+    (isNeeded ? ' (bắt buộc)' : ' (nếu có)') +
     '</div><div class="pills" role="group">' +
     CALLBACK_CHOICES.map(function (choice) {
       var moment = callbackMoment(choice[0]),
@@ -130,7 +132,7 @@ function careLogSheet() {
     channelIcon('Gọi', 18) +
     (draft.miss ? ' Khách không nghe máy ✓' : ' Khách không nghe máy') +
     '</button>';
-  var callback = callbackBlock(draft);
+  var callback = callbackBlock(draft, c);
   if (draft.miss) {
     o +=
       callback +
