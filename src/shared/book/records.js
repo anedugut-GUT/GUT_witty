@@ -172,7 +172,7 @@ var CUSTOMERS = [
         said: '',
         mood: 0,
         signals: [],
-        note: 'Tú nghỉ. Chủ công ty giao cho Minh. Minh bán được thì nhận hết phần của sale.',
+        note: 'Tú nghỉ. Chủ công ty giao cho Minh. Bán được thì Minh và Tú chia đôi phần của sale.',
       },
       { date: sampleDate(8, 12), who: 'Minh', channel: 'Gặp', said: 'Anh chọn căn này.', mood: 3, signals: ['deposit'] },
       { date: sampleDate(16, 12), who: 'Minh', channel: 'Gặp', said: 'Ký rồi, cảm ơn em.', mood: 3, signals: ['signed'] },

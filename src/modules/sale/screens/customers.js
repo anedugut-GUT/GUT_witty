@@ -494,7 +494,7 @@ function customerScreen() {
           .join('') +
         (st >= 4 ? moneySteps(c) : '') +
         ((c.previousAgents || []).length
-          ? '<p>Khách đã qua tay sale khác. Sale đang chăm khi bán được nhà nhận hết phần của sale.</p>'
+          ? '<p>Khách đã qua tay sale khác. Bán được nhà thì sale đang chăm và sale trước chia đôi phần của sale.</p>'
           : '') +
         '</div>',
     ]);
