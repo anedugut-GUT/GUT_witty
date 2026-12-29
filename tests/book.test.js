@@ -9,11 +9,11 @@ test('the sample book has 50 customers and every one belongs to a known agent', 
   for (const customer of sharedBook.CUSTOMERS) expect(sharedBook.STAFF_BY_NAME[customer.carer], customer.id).toBeTruthy();
 });
 
-test('the agent who sells takes the whole share, also after a hand-over before signing', () => {
+test('after a hand-over before signing, the new agent and the earlier one share half and half', () => {
   const customer = sharedBook.CUSTOMERS.find((c) => c.carer === 'Minh' && sharedBook.stageOf(c) < 5 && !c.previousAgents.length);
   expect(sharedBook.commissionSplit(customer)).toEqual({ Minh: 1 });
   sharedBook.handOver(customer, 'Lan');
-  expect(sharedBook.commissionSplit(customer)).toEqual({ Lan: 1 });
+  expect(sharedBook.commissionSplit(customer)).toEqual({ Lan: 0.5, Minh: 0.5 });
 });
 
 test('customers of agents who left are waiting for a new agent, and leave the list once handed over', () => {

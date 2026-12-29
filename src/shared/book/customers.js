@@ -400,7 +400,11 @@ function handOver(c, to) {
     said: '',
     mood: 0,
     signals: [],
-    note: from + ' giao lại cho ' + to + '. Lịch sử giữ nguyên. Ai bán được thì nhận hết phần của sale.',
+    note:
+      from +
+      ' giao lại cho ' +
+      to +
+      '. Lịch sử giữ nguyên. Bán được thì người bán nhận một nửa phần của sale, các sale trước nhận nửa còn lại.',
   });
 }
 
