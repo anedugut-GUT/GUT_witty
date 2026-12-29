@@ -2,9 +2,9 @@ import { ui } from './state.js';
 import { render } from './view.js';
 
 const TOUR = [
-  ['#situation', 'Công ty khỏe hay yếu', 'Bấm vào số để xem từng khách.'],
   ['#decisions', 'Việc gấp nhất', 'Bấm nút xanh là làm ngay.'],
   ['#next-tasks', 'Việc tiếp theo', 'Bấm từng dòng để xem.'],
+  ['#situation', 'Công ty khỏe hay yếu', 'Bấm vào số để xem từng khách.'],
   ['#business-lines', 'Khách theo mảng', 'Bấm phần đỏ: khách trễ hẹn.'],
   ['#commission-rules', 'Cách chia hoa hồng', 'Sale cũng thấy trang này.'],
   ['#nav', 'Đổi trang', 'Bấm 4 nút ở dưới.'],
