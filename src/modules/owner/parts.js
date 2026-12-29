@@ -84,7 +84,8 @@ const lineCard = (x, i) =>
 const homestayQuestion = `<div class="cd warn"><b>Cần chủ công ty trả lời</b><br>${book.HOMESTAY_OPEN_QUESTION}</div>`;
 
 const funnel = (list, sel) => {
-  const stageNames = SALE_STAGES.map((s, i) => (list.length && list.every((c) => c.line === 'HS') ? book.stageName({ line: 'HS' }, i) : s));
+  const oneLine = list.length && list.every((c) => c.line === list[0].line) ? list[0].line : '';
+  const stageNames = SALE_STAGES.map((s, i) => (oneLine ? book.stageName({ line: oneLine }, i) : s));
   const v = SALE_STAGES.map((_, i) => list.filter((c) => book.stageOf(c) >= i).length);
   let w = 1;
   v.forEach((x, i) => {
