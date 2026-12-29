@@ -29,3 +29,12 @@ test('a promised call back becomes the next task', () => {
   customer.callbackAt = '2026-12-27T09:30';
   expect(sharedBook.nextTask(customer)).toMatchObject({ text: 'Gọi lại lúc 09:30 ngày 27/12', urgent: true });
 });
+
+test('a renter walks the steps of renting, not those of buying', () => {
+  const renter = { line: 'CT' };
+  expect([4, 5, 6].map((step) => sharedBook.stageName(renter, step))).toEqual(['Đã giữ chỗ', 'Đã ký hợp đồng thuê', 'Đã dọn vào ở']);
+  expect(sharedBook.signalName(renter, 'deposit')).toBe('Giữ chỗ (cọc giữ nhà)');
+  expect(sharedBook.signalName(renter, 'appointment')).toBe('Hẹn xem');
+  expect(sharedBook.stageName({ line: 'MB' }, 5)).toBe('Đã ký');
+  expect(sharedBook.stageName({ line: 'HS' }, 6)).toBe('Nhận quản lý');
+});

@@ -43,9 +43,10 @@ function lastContact(c) {
 function warmth(c) {
   var st = stageOf(c),
     isHomestay = c.line === 'HS';
-  if (st >= 6) return [isHomestay ? 'Đã nhận quản lý' : 'Đã nhận nhà', 'done'];
-  if (st === 5) return [isHomestay ? 'Đã ký' : c.line === 'CT' ? 'Đã ký hợp đồng' : 'Đã ký công chứng', 'done'];
-  if (st === 4) return [isHomestay ? 'Đã đồng ý' : 'Đã cọc', 'hot'];
+  var isRental = c.line === 'CT';
+  if (st >= 6) return [isHomestay ? 'Đã nhận quản lý' : isRental ? 'Đang ở' : 'Đã nhận nhà', 'done'];
+  if (st === 5) return [isHomestay ? 'Đã ký' : isRental ? 'Đã ký hợp đồng' : 'Đã ký công chứng', 'done'];
+  if (st === 4) return [isHomestay ? 'Đã đồng ý' : isRental ? 'Đã giữ chỗ' : 'Đã cọc', 'hot'];
   var last = lastContact(c);
   if (!last) return ['Chưa gọi', 'cold'];
   var p =
