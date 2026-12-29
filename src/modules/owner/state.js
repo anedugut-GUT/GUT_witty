@@ -5,6 +5,8 @@ const ui = {
   pickedCustomer: '',
   leavingReason: 'Chuyển việc',
   lastHandover: null,
+  copies: [],
+  copyCheck: { missing: [], changed: [] },
   toastTimer: undefined,
   tourStep: -1,
   tourTarget: null,

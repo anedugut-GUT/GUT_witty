@@ -14,6 +14,7 @@ const settingsScreen = () =>
  <div class="cd"><b>Giao diện</b><div class="setting-choices">${Object.entries(THEMES)
    .map(([value, label]) => choiceButton('theme', value, `<span aria-hidden="true">${value === 'dark' ? '☾' : '☀'}</span>${label}`))
    .join('')}</div></div>
+ <button class="go ghost" data-copies>Sao lưu</button>
  <button class="go ghost" data-tour>Xem hướng dẫn</button>
  <button class="go ghost" data-logout>${parent.person ? 'Đăng xuất' : 'Đổi vai'}</button>
  <div class="lb">Chỉ đổi trên máy này.</div></div>`;

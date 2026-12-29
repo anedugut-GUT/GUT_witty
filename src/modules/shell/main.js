@@ -41,6 +41,11 @@ window.saveDeparture = async (name, change) => {
   Object.assign(sharedBook.STAFF_BY_NAME[name], { leftOn: change.isBack ? null : sharedBook.TODAY, leftReason: change.reason || '' });
 };
 
+/* The daily copies need a saved book. On sample data there is nothing to lose. */
+window.listCopies = async () => (BOOK_URL ? (await import('./sync.js')).listDailyCopies() : []);
+window.compareCopy = async (day) => (await import('./sync.js')).compareWithCopy(day);
+window.restoreCopy = async (...choice) => (await import('./sync.js')).restoreFromCopy(...choice);
+
 /** The button in the corner: back to the choice of screens, or out when someone signed in. */
 function showLogin(isCustomerScreen = false) {
   if (window.person && !isCustomerScreen) location.assign('/cdn-cgi/access/logout');

@@ -38,9 +38,37 @@ async function changeDeparture(button) {
   toast(leave ? 'Đã khóa ' + name + '. Giờ giao khách nhé' : name + ' vào được sổ lại rồi');
 }
 
+/* The copies live in the page around this one, and reading them takes a moment. */
+async function openCopies() {
+  ui.copies = await parent.listCopies();
+  openScreen('copies');
+}
+
+async function openCopy(day) {
+  ui.copyCheck = await parent.compareCopy(day);
+  openScreen('copy:' + day);
+}
+
+async function restoreCopy(button) {
+  const [day, customerId, field] = button.dataset.restore.split('|'),
+    { missing, changed } = ui.copyCheck;
+  button.disabled = true;
+  const problem = await parent.restoreCopy(day, customerId, field);
+  if (problem) {
+    button.disabled = false;
+    toast(problem);
+    return;
+  }
+  ui.copyCheck = field
+    ? { missing, changed: changed.filter((change) => change.id !== customerId || change.field !== field) }
+    : { missing: customerId ? missing.filter(({ id }) => id !== customerId) : [], changed };
+  render(ui.view.current);
+  toast(customerId ? 'Đã lấy lại' : 'Đã lấy lại ' + missing.length + ' khách');
+}
+
 document.getElementById('shell').addEventListener('click', (e) => {
   const b = e.target.closest(
-    '[data-go],[data-tab],[data-back],[data-toast],[data-funnel],[data-login],[data-logout],[data-tour],[data-task],[data-show-all],[data-level],[data-staff-view],[data-need-help],[data-pick-agent],[data-assign],[data-assign-all],[data-undo],[data-ok],[data-no],[data-note-to],[data-approve],[data-mortgage],[data-request],[data-home-line],[data-assign-home],[data-assign-all-homes],[data-leaving-reason],[data-leave],[data-come-back],[data-setting]',
+    '[data-go],[data-tab],[data-back],[data-toast],[data-funnel],[data-login],[data-logout],[data-tour],[data-task],[data-show-all],[data-level],[data-staff-view],[data-need-help],[data-pick-agent],[data-assign],[data-assign-all],[data-undo],[data-ok],[data-no],[data-note-to],[data-approve],[data-mortgage],[data-request],[data-home-line],[data-assign-home],[data-assign-all-homes],[data-leaving-reason],[data-leave],[data-come-back],[data-setting],[data-copies],[data-copy],[data-restore]',
   );
   if (!b) return;
   const refresh = () => {
@@ -77,6 +105,18 @@ document.getElementById('shell').addEventListener('click', (e) => {
   if (b.dataset.setting) {
     changeSetting(...b.dataset.setting.split('|'));
     refresh();
+    return;
+  }
+  if ('copies' in b.dataset) {
+    openCopies();
+    return;
+  }
+  if (b.dataset.copy) {
+    openCopy(b.dataset.copy);
+    return;
+  }
+  if (b.dataset.restore) {
+    restoreCopy(b);
     return;
   }
   if (b.dataset.leavingReason) {
