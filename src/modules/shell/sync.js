@@ -815,6 +815,9 @@ export async function closeLinks(target) {
   if (!answer.ok) return isTurnedAway(answer) ? 'Đăng nhập lại nhé.' : answer.error;
 }
 
+/** For someone who just pressed something as a customer: the agent's screen should know at once. */
+export const refreshBook = () => load();
+
 export function startSync(screen) {
   signInScreen = screen;
   document.body.classList.add('connected');

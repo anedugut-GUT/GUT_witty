@@ -13,13 +13,16 @@ body {
   display: flex;
   justify-content: center;
   align-items: center;
+  overflow: hidden;
 }
 .phone {
-  width: clamp(360px, calc((100vh - 48px) * 0.4621), 390px);
-  height: min(844px, calc(100vh - 48px));
-  border-radius: 40px;
+  flex: none;
+  width: 400px;
+  height: 800px;
+  transform: scale(var(--phone-scale, 1));
+  border-radius: 36px;
   box-shadow:
-    0 0 0 10px #1b2a4e,
+    0 0 0 7px #1b2a4e,
     0 30px 60px rgba(0, 0, 0, 0.25);
   overflow: hidden;
   position: relative;
@@ -35,6 +38,7 @@ body {
     height: 100dvh;
     border-radius: 0;
     box-shadow: none;
+    transform: none;
   }
 }
 iframe {
@@ -70,7 +74,7 @@ iframe {
   margin: 0 auto;
 }
 h1 {
-  margin: 4px 0 0;
+  margin: auto 0 0; /* with the footer: the roles stand in the middle of what is left */
   text-align: center;
   font-size: 26px;
   font-weight: 800;
@@ -122,6 +126,7 @@ h1 {
   background: #c9a54a;
 }
 .skyline {
+  flex: none;
   height: 150px;
   margin: 0 -20px 6px;
   background: #1b2a4e;
@@ -142,21 +147,6 @@ h1 {
 .role:focus-visible {
   outline: 3px solid #1d3f8f;
   outline-offset: 3px;
-}
-/* A link inside small print still needs room for a thumb. */
-.demo a {
-  display: inline-block;
-  padding: 6px 0;
-  color: #1f5fa8;
-  font-size: 14px;
-  font-weight: 700;
-}
-.demo {
-  font-size: 12px;
-  color: #5e6573;
-  text-align: center;
-  line-height: 1.5;
-  padding: 4px 6px;
 }
 #save-status {
   display: none;
@@ -249,21 +239,103 @@ h1 {
   color: #1b2a4e;
 }
 
-#start-link,
-#afford-link {
-  min-height: 44px;
+#who {
+  margin: -4px 0 6px;
   text-align: center;
-  align-self: center;
-  padding: 10px 14px;
-  color: #1f5fa8;
-  font-weight: 700;
+  font-size: 17px;
 }
-#links {
+#customer-bar[hidden] {
+  display: none;
+}
+footer {
+  margin-top: auto;
+  text-align: center;
+}
+footer p {
+  margin: 0;
+  color: #5e6573;
+  font-size: 14px;
+}
+footer a {
+  display: inline-block;
+  padding: 12px 4px;
+  color: #1f5fa8;
+}
+#customer-bar {
+  position: absolute;
+  z-index: 6;
+  inset: 0 0 auto;
   display: flex;
-  justify-content: center;
+  align-items: center;
+  justify-content: space-between;
+  height: 44px;
+  padding: 0 6px 0 16px;
+  background: #14203f;
+  color: #fff;
+  font-weight: 600;
 }
-#links a {
-  padding: 12px 10px;
-  font-weight: 700;
-  color: #1f5fa8;
+#customer-bar button {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: #fff;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+#customer-bar:not([hidden]) ~ #f-customer {
+  top: 44px;
+  height: calc(100% - 44px);
+}
+
+/* The first page on a computer: wide like the screen it is on, with the roles side by side. */
+@media (min-width: 900px) {
+  .phone.wide {
+    width: 960px;
+    height: 600px;
+    transform: scale(var(--wide-scale, 1));
+    border-radius: 28px;
+    box-shadow: 0 24px 60px rgba(27, 42, 78, 0.22);
+  }
+  .wide #login {
+    display: grid !important;
+    grid-template-columns: repeat(3, 1fr);
+    align-content: start;
+    gap: 14px 20px;
+    padding: 0 60px;
+  }
+  .wide #login > :not(.role) {
+    grid-column: 1 / -1;
+  }
+  .wide .skyline {
+    height: 170px;
+    margin: 0 -60px 10px;
+    border-radius: 0;
+  }
+  .wide h1 {
+    margin: 0;
+    font-size: 32px;
+  }
+  .wide #who {
+    margin: -10px 0 8px;
+  }
+  .wide .role {
+    flex-direction: column;
+    justify-content: center;
+    min-height: 164px;
+    text-align: center;
+  }
+  .wide .role .ic {
+    flex-basis: 60px;
+    width: 60px;
+    height: 60px;
+  }
+  .wide footer {
+    position: absolute;
+    bottom: 26px;
+    left: 0;
+    right: 0;
+  }
 }

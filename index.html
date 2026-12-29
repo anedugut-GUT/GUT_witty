@@ -13,18 +13,16 @@
  <div id="save-status" role="status"></div>
  <div id="blocked" role="alertdialog" aria-label="Chưa lưu được"><div><b>Chưa lưu được</b><p></p><button>Đã hiểu</button></div></div>
  <div id="login" class="locked">
-  <div class="skyline" id="skyline"></div><h1>Sổ khách chung</h1>
-  <div style="text-align:center;font-size:14px;line-height:1.5;color:#2C3A5E">Một cuốn sổ chung để cả công ty chăm khách. <b style="white-space:nowrap">Bạn là ai? ↓</b></div>
+  <div class="skyline" id="skyline"></div><h1 id="title">Sổ khách chung</h1>
+  <p id="who">Bạn là ai?</p>
   <div id="sign-in" hidden><p id="sign-in-reason"></p><a class="role" id="sign-in-link" href="/staff/sign-in"><span><b>Đăng nhập bằng email</b><span>Nhận mã 6 số trong hộp thư, không cần mật khẩu</span></span></a></div>
   <button class="role" data-role="owner"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1B2A4E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style=""><path d="M4 21V8l6-4v17M10 21h10V10l-6-2M7 10v.01M7 13v.01M7 16v.01M14 12h2M14 15h2M14 18h2"/></svg></span><span><b>Chủ công ty</b></span></button>
   
   <button class="role" data-role="sale"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1B2A4E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style=""><path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11 11 0 0 0 3.6.6 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1 11 11 0 0 0 .6 3.6 1 1 0 0 1-.25 1z"/></svg></span><span><b>Sale</b></span></button>
-  <button class="role" data-role="customer"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1B2A4E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.500 20.500c.8-4 3.700-6 7.500-6s6.700 2 7.500 6"/></svg></span><span><b>Khách</b><span>Bản mẫu, chưa nối với sổ</span></span></button>
-  <div class="demo">Ô cửa sáng = 1 khách đã được chăm<br>Bản mẫu · 50 khách và mọi số tiền là giả định. <a href="/changes">Số nào thật, phần nào đã bỏ?</a><br>Đừng nhập tên, số điện thoại khách thật</div>
-  <a id="start-link" href="/start">Bạn cần mua, thuê nhà? Để lại số</a>
-  <a id="afford-link" href="/afford">Chưa biết mua được tầm nào? Tính thử</a>
-  <nav id="links"><a id="feedback" target="_blank" rel="noopener">Góp ý</a><a href="/terms">Điều khoản</a><a href="/privacy">Dữ liệu của bạn</a></nav>
+  <button class="role" data-role="customer"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1B2A4E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.500 20.500c.8-4 3.700-6 7.500-6s6.700 2 7.500 6"/></svg></span><span><b>Khách</b></span></button>
+  <footer><p>Bản mẫu, đừng nhập khách thật. <a href="/changes">Xem thêm</a></p></footer>
  </div>
+ <div id="customer-bar" hidden><span></span><button>Đổi vai</button></div>
  <iframe id="f-owner" title="Màn chủ công ty"></iframe>
  <iframe id="f-sale" title="Màn sale"></iframe>
  <iframe id="f-customer" title="Màn của khách"></iframe>

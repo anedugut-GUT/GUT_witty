@@ -24,6 +24,16 @@ export function readAskedHome(hash) {
   return homeId ? { homeId, wish: WISH_OF_LINE[homeId.slice(0, 2)] } : null;
 }
 
+/** The screen for the part of the address after #: { name, wish, homeId }. Anything unknown is the hello. */
+export function readScreen(hash) {
+  const asked = readAskedHome(hash.replace(/^#time=/, '#home='));
+  if (asked?.wish === 'homestay' || hash === '#homestay') return { name: 'ask', wish: 'homestay' };
+  if (asked) return { name: hash.startsWith('#time=') ? 'time' : 'home', ...asked };
+  if (['#done', '#mine'].includes(hash)) return { name: hash.slice(1), wish: '' };
+  const [, isAsking, wish] = /^#(ask-)?(buy|rent)$/.exec(hash) ?? [];
+  return wish ? { name: isAsking ? 'ask' : 'list', wish } : { name: 'hello', wish: '' };
+}
+
 export const CHANNELS = { Zalo: 'Nhắn Zalo', Gọi: 'Gọi điện' };
 
 /** "0912345678" is easier to check with the eye as "0912 345 678". */

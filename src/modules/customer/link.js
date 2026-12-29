@@ -39,3 +39,7 @@ async function callServer(path, body) {
 
 export const openLink = (code) => callServer('/customer', { code });
 export const sendAction = (code, action, details) => callServer('/customer/action', { code, action, ...details });
+
+/** Texts of the server are made safe for HTML. An address needs them as people read them. */
+const SIGNS = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'" };
+export const plainText = (text) => String(text).replace(/&(?:amp|lt|gt|quot|#39);/g, (sign) => SIGNS[sign]);

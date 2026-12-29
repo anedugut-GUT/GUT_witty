@@ -32,6 +32,14 @@ var ICONS = {
   star: '<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8L3.5 9.7l5.9-.8z"/>',
   coin: '<circle cx="12" cy="12" r="9"/><path d="M12 7v10M14.8 9.3c-.6-.8-1.6-1.2-2.8-1.2-1.6 0-2.8.8-2.8 2s1.2 1.7 2.8 1.9c1.6.2 2.8.8 2.8 2s-1.2 2-2.8 2c-1.2 0-2.2-.4-2.8-1.2"/>',
   arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  down: '<path d="M6 9l6 6 6-6"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  circle: '<circle cx="12" cy="12" r="8"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  calendar: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',
+  ask: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M10 10a2 2 0 1 1 2.6 1.9c-.4.1-.6.5-.6.9v.4M12 15.5v.1"/>',
+  key: '<circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l3 3"/>',
+  up: '<path d="M6 15l6-6 6 6"/>',
 };
 
 function channelIcon(k, s) {
@@ -45,6 +53,7 @@ function channelIcon(k, s) {
       '#1d6fd6',
       '<path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-9l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/><path d="M8 10h.01M12 10h.01M16 10h.01"/>',
     ],
+    'Nhắn trong app': ['#0b57d0', '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>'],
     Gặp: [
       '#8a6a12',
       '<path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M17 11.5a2.6 2.6 0 1 0 0-5.2M16.5 14.6c2.6.2 4.4 1.9 5 4.9"/>',
@@ -152,4 +161,29 @@ function moodChart(m) {
     '" fill="none" stroke="#1B2A4E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>'
   );
 }
-export { stageBar, escapeHtml, moodFace, formatDay, formatCallback, icon, channelIcon, moodChart };
+/* A round letter for a person: "Cô Mai" becomes M. tone colours it like the label next to it. */
+function avatar(name, tone) {
+  var words = String(name || '?')
+    .trim()
+    .split(/\s+/);
+  return '<span class="avatar ' + (tone || '') + '" aria-hidden="true">' + escapeHtml(words[words.length - 1].charAt(0)) + '</span>';
+}
+
+/* A ring that fills done out of total, with "done/total" in the middle. */
+function ring(done, total, label) {
+  var length = 2 * Math.PI * 42,
+    filled = total ? (length * Math.min(done, total)) / total : length;
+  return (
+    '<svg class="score-ring" viewBox="0 0 100 100" role="img" aria-label="' +
+    label +
+    '"><circle cx="50" cy="50" r="42" class="ring-back"/><circle cx="50" cy="50" r="42" class="ring-fill" stroke-dasharray="' +
+    filled.toFixed(1) +
+    ' ' +
+    length.toFixed(1) +
+    '" transform="rotate(-90 50 50)"/><text x="50" y="58" text-anchor="middle">' +
+    (total ? done + '/' + total : '✓') +
+    '</text></svg>'
+  );
+}
+
+export { avatar, ring, stageBar, escapeHtml, moodFace, formatDay, formatCallback, icon, channelIcon, moodChart };

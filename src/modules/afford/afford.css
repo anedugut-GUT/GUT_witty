@@ -1,21 +1,14 @@
 /* What is new on top of the look of the start page: the answer, the sliders and the bill. */
-#afford header {
-  height: 190px;
-}
 .answer {
   position: sticky;
   top: 0;
   z-index: 2;
-  margin: -26px 16px 0;
+  margin-top: -26px;
   padding: 12px 18px 14px;
   border-radius: 16px;
   background: #fff;
   box-shadow: 0 6px 18px #14203f26;
   text-align: center;
-}
-.answer p:first-child {
-  color: var(--soft-ink);
-  font-size: 16px;
 }
 #price {
   font: 600 2.4em/1.25 var(--display);
@@ -47,8 +40,11 @@
   accent-color: var(--action);
 }
 details {
+  margin: -8px 0;
+}
+.slider + details {
   margin-top: 14px;
-  border-top: 1px solid #e4ddcc;
+  border-top: 1px solid var(--line);
 }
 summary {
   min-height: 44px;
@@ -69,7 +65,7 @@ dl div {
   justify-content: space-between;
   gap: 12px;
   padding: 8px 0;
-  border-bottom: 1px solid #e4ddcc;
+  border-bottom: 1px solid var(--line);
 }
 dd {
   margin: 0;
@@ -85,7 +81,8 @@ dd {
   font-size: 16px;
 }
 .private {
-  margin: 18px 18px 0;
+  margin-top: 18px;
+  margin-bottom: 18px;
   font-size: 16px;
   text-align: center;
 }
