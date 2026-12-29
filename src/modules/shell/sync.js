@@ -3,7 +3,7 @@
    A row is { cells, version }. The *_FIELDS lists below say what each cell means. New fields go at the end. */
 import { sharedBook as book } from '../../shared/book/index.js';
 import { API, BOOK_URL, needsSignIn } from '../../shared/config.js';
-import { compareCopy, keepCopy, listCopies, rowsToRestore } from './daily-copies.js';
+import { compareCopy, dropCopies, keepCopy, listCopies, rowsToRestore } from './daily-copies.js';
 import { sendNextPhoto, showPhotos, waitingPhotos } from './home-photos.js';
 
 const EDITABLE_TABLES = ['customers', 'care', 'homes', 'tasks', 'commission'];
@@ -750,6 +750,7 @@ async function load() {
       isLoaded = true;
       document.getElementById('login').classList.remove('locked');
       if (answer.person) signInScreen.welcome(answer.person);
+      keepDailyCopy();
       redrawFrames();
     }
     showStatus('Sổ chung · ' + clockText(), 'saved');
@@ -818,9 +819,11 @@ export async function closeLinks(target) {
 
 /* ---- Daily copies, for the owner only ---- */
 
-/** Called when the owner opens their screen, so the phones of agents never hold a copy of everybody. */
-export const keepDailyCopy = () => (isLoaded ? keepCopy(lastAnswer) : undefined);
-export const listDailyCopies = async () => (await listCopies()).map(({ day, customers }) => ({ day, count: customers.length }));
+/** Called when the book has opened. Only an owner who signed in gets a copy: while the lock is off, anybody can press "Chủ công ty". */
+const isOwner = () => window.person?.role === 'owner';
+const keepDailyCopy = () => (isOwner() ? keepCopy(lastAnswer) : dropCopies());
+export const listDailyCopies = async () =>
+  (isOwner() ? await listCopies() : []).map(({ day, customers }) => ({ day, count: customers.length }));
 
 const findCopy = async (day) => (await listCopies()).find((copy) => copy.day === day);
 export const compareWithCopy = async (day) => compareCopy(await findCopy(day), lastAnswer, CUSTOMER_FIELDS);

@@ -115,7 +115,6 @@ function openRole(role) {
     frame.refresh();
     return;
   }
-  if (BOOK_URL) import('./sync.js').then((sync) => sync.keepDailyCopy());
   frame.switchTab('overview');
   if (!ownerSeen) {
     ownerSeen = true;

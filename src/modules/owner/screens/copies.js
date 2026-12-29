@@ -14,7 +14,7 @@ const copiesScreen = () =>
               `<button class="cd copy-day" data-copy="${escapeHtml(day)}"><b>${escapeHtml(dayText(day))}</b><span>${count} khách</span></button>`,
           )
           .join('')}`
-      : '<div class="cd">Chưa có bản nào. Mỗi ngày mở màn này, sổ tự chép một bản.</div>'
+      : '<div class="cd">Chưa có bản nào. Chủ công ty đăng nhập thì mỗi ngày sổ tự chép một bản.</div>'
   }<div class="lb">Giữ 14 ngày, chỉ trên trình duyệt này. Xóa dữ liệu trình duyệt là mất.</div></div>`;
 
 const copyScreen = (day) => {

@@ -47,6 +47,12 @@ export async function keepCopy(answer) {
     await askStore('readwrite', (store) => store.delete(day)).catch(() => inMemory.delete(day));
 }
 
+/** Somebody else works in this browser now. Every copy goes, so nobody finds the whole book in it. */
+export async function dropCopies() {
+  inMemory.clear();
+  await askStore('readwrite', (store) => store.clear()).catch(() => {});
+}
+
 /** What the copy still knows and the book has lost. fields: the names of the cells of a customer.
     Somebody who asked to be deleted never comes back from a copy. */
 export function compareCopy(copy, answer, fields) {

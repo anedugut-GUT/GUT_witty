@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest';
-import { compareCopy, keepCopy, listCopies, rowsToRestore } from '../src/modules/shell/daily-copies.js';
+import { compareCopy, dropCopies, keepCopy, listCopies, rowsToRestore } from '../src/modules/shell/daily-copies.js';
 
 const FIELDS = ['id', 'name', 'phone', 'story', 'when', 'loan', 'price', 'homeId'];
 const customer = (id, name, story = '') => ({ cells: [id, name, '0900', story, '', '', 3, 'N1'], version: 4 });
@@ -42,4 +42,6 @@ test('the first copy of a day stays, and only 14 days are kept', async () => {
   expect(copies).toHaveLength(14);
   expect(copies[0]).toMatchObject({ day: '2026-12-25' });
   expect(copies[0].customers).toHaveLength(3);
+  await dropCopies();
+  expect(await listCopies()).toEqual([]);
 });
