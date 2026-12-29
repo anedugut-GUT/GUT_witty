@@ -40,7 +40,7 @@ async function changeDeparture(button) {
 
 document.getElementById('shell').addEventListener('click', (e) => {
   const b = e.target.closest(
-    '[data-go],[data-tab],[data-back],[data-toast],[data-funnel],[data-login],[data-logout],[data-tour],[data-task],[data-show-all],[data-level],[data-staff-view],[data-need-help],[data-pick-agent],[data-assign],[data-assign-all],[data-undo],[data-ok],[data-no],[data-note-to],[data-approve],[data-mortgage],[data-request],[data-home-line],[data-assign-home],[data-assign-all-homes],[data-leaving-reason],[data-leave],[data-come-back],[data-setting]',
+    '[data-go],[data-tab],[data-back],[data-toast],[data-funnel],[data-login],[data-logout],[data-tour],[data-task],[data-show-all],[data-level],[data-staff-view],[data-need-help],[data-pick-agent],[data-assign],[data-assign-all],[data-undo],[data-ok],[data-no],[data-note-to],[data-approve],[data-mortgage],[data-request],[data-home-line],[data-homes],[data-assign-home],[data-assign-all-homes],[data-leaving-reason],[data-leave],[data-come-back],[data-setting]',
   );
   if (!b) return;
   const refresh = () => {
@@ -50,6 +50,15 @@ document.getElementById('shell').addEventListener('click', (e) => {
   };
   if ('showAll' in b.dataset) {
     ui.filters.showAll = !ui.filters.showAll;
+    refresh();
+    return;
+  }
+  // From the overview: the homes of one line, at one step when the press names it.
+  if ('homes' in b.dataset) {
+    const [line, step] = b.dataset.homes.split('|');
+    switchTab('homes');
+    ui.filters.homeLine = line;
+    Object.assign(homeGrid, { step, query: '', area: '', showAll: false });
     refresh();
     return;
   }
@@ -222,6 +231,8 @@ document.getElementById('shell').addEventListener('click', (e) => {
     } catch (_) {}
     return;
   }
+  // A step chosen from the overview is not kept when the owner opens the tab again.
+  if (b.dataset.tab === 'homes') homeGrid.step = '';
   if (b.dataset.go) openScreen(b.dataset.go);
   else if (b.dataset.tab) switchTab(b.dataset.tab);
   else if ('back' in b.dataset) goBack();
