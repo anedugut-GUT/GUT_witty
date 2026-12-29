@@ -130,25 +130,29 @@ const businessLinesCard = () => {
  <p class="reading">${worst.late ? `<b>${worst.line.name}</b> trễ nhiều nhất: ${worst.late}/${worst.active} khách` : 'Không khách nào trễ hẹn'}</p></div>`;
 };
 
-/* The company owner asked to see the company by home as well as by line. One row of steps per line, each step opens those homes. */
-const PAPERS_STEP = 1;
-
-const homeStepButton = (line, step, count) => {
-  const name = book.homeStepName({ line: line.id }, step);
-  return count
-    ? `<button class="${step === PAPERS_STEP ? 'papers' : ''}" data-homes="${line.id}|${step}" aria-label="${line.name}: ${count} căn ${name.toLowerCase()}">${name} · <b>${count}</b></button>`
-    : '';
-};
+/* The company owner asked to see the company by home as well as by line. One bar per line: homes still waiting for papers,
+   homes on offer, homes done. Pressing the line opens its homes; the bar itself is only to look at, so the screen keeps few choices. */
+const HOME_GROUPS = [
+  { look: 'papers', steps: [0, 1], name: () => 'Chờ giấy tờ' },
+  { look: 'offered', steps: [2, 3], name: () => 'Đang chào' },
+  { look: 'closed', steps: [4], name: (lineId) => (lineId === 'HS' ? 'Đang quản lý' : 'Đã chốt') },
+];
 
 const homesOfLineRow = (line) => {
   const homes = book.HOMES.filter((home) => home.line === line.id);
-  const countAt = (step) => homes.filter((home) => home.step === step).length;
-  const buttons = book.HOME_STEPS.map((_, step) => homeStepButton(line, step, countAt(step))).join('');
-  return `<div class="line-bar"><button class="line-head" data-homes="${line.id}|"><b>${line.name}</b><span class="lb">${homes.length} căn</span>${chevron}</button>
- <div class="chips home-steps">${buttons || '<span class="lb">Chưa có căn nào.</span>'}</div></div>`;
+  const parts = HOME_GROUPS.map((group) => ({ ...group, count: homes.filter((home) => group.steps.includes(home.step)).length }))
+    .filter(({ count }) => count)
+    .map(({ look, count, name }) => `<span class="${look}" style="flex:${count}" title="${name(line.id)}">${count}</span>`)
+    .join('');
+  const words = HOME_GROUPS.map(
+    (group) => `${homes.filter((home) => group.steps.includes(home.step)).length} ${group.name(line.id).toLowerCase()}`,
+  ).join(', ');
+  return `<div class="line-bar"><button class="line-head" data-homes="${line.id}|" aria-label="${line.name}: ${homes.length} căn, ${words}"><b>${line.name}</b><span class="lb">${homes.length} căn</span>${chevron}</button>
+ <div class="home-bar" aria-hidden="true">${parts || '<span class="empty">Chưa có căn nào</span>'}</div></div>`;
 };
 
-const homesByLineCard = () => `<div class="cd" id="homes-by-line">${book.BUSINESS_LINES.map(homesOfLineRow).join('')}</div>`;
+const homesByLineCard = () => `<div class="cd" id="homes-by-line">${book.BUSINESS_LINES.map(homesOfLineRow).join('')}
+ <div class="care-legend"><span><i class="papers"></i>Chờ giấy tờ</span><span><i class="offered"></i>Đang chào</span><span><i class="closed"></i>Đã chốt, đang quản lý</span></div></div>`;
 
 const overviewScreen = () => {
   const [firstTask, ...laterTasks] = findOwnerTasks(),
