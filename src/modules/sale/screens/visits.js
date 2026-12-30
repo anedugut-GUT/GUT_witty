@@ -53,7 +53,7 @@ function offerPart(customer, canAct) {
         ? 'Dưới giá sàn. Đã gửi, chờ chủ công ty duyệt.'
         : 'Dưới giá sàn. Chủ nhà đồng ý rồi thì chủ công ty duyệt, sau đó mới báo khách.'
       : '';
-  return `${shown}${approval && `<p><b>${approval}</b></p>`}<p>Chủ nhà tự trả lời được trên màn của họ. Bạn hỏi hộ thì ghi ở đây, khách thấy ngay.</p>
+  return `${shown}${approval && `<p><b>${approval}</b></p>`}<p>Chủ nhà tự trả lời được trên màn của họ. Bạn hỏi hộ thì ghi ở đây${approval ? '' : ', khách thấy ngay'}.</p>
   <div class="row">${press('acceptOffer', 'Chủ nhà đồng ý')}${press('refuseOffer', 'Không nhận')}</div>${press('counterOffer', 'Chủ nhà trả giá khác')}`;
 }
 
