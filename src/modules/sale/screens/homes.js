@@ -128,9 +128,9 @@ function homeDetailScreen() {
       '</b><br>Dừng lại: chưa chào khách, không nhận cọc.</div>';
   if (x.line === 'HS' && x.step >= 4)
     o +=
-      '<div style="background:#FCE9C4;color:#774400;border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.45"><b>Cần hỏi chủ công ty</b><br>' +
-      book.HOMESTAY_OPEN_QUESTION +
-      '</div>';
+      '<div class="card"><b>Mỗi tháng mình làm gì cho chủ nhà</b><ul style="margin:6px 0 0;padding-left:20px;line-height:1.6">' +
+      book.running.HOMESTAY_PLAN.map((words) => '<li>' + words + '</li>').join('') +
+      '</ul></div>';
   if (x.step === 0 && x.agent === CURRENT_AGENT) o += '<button class="btn y" data-act="sendForCheck">Gửi chủ công ty kiểm giấy tờ</button>';
   if (x.step === 1)
     o +=

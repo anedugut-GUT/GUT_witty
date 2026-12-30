@@ -148,11 +148,11 @@ const situationCard = () => {
 
 /* What the company earned this month: the fee customers pay, less the part of the agents. */
 const incomeCard = () => {
-  const { fee, agents, company, homes } = book.companyIncome(book.monthStart(0));
+  const { fee, agents, company, homes, months } = book.companyIncome(book.monthStart(0));
   const row = (name, amount) => `<div class="income-row"><span>${name}</span><b>${book.formatMoney(amount)}</b></div>`;
   const isProposed = !book.BUSINESS_LINES.every(({ id }) => book.AGENT_SHARES_DECIDED[id]);
   return `<button class="cd income" id="company-income" data-go="commissionRules"><span class="lb">Công ty giữ lại, tạm tính</span><strong>${book.formatMoney(company)}</strong>
- ${row(`Khách trả phí, ${homes} căn đã ký`, fee)}${row('Chia cho sale', agents)}${isProposed ? '<span class="lb">Tỷ lệ chia còn là đề xuất. Bấm để chốt.</span>' : ''}</button>`;
+ ${row(`Khách trả phí, ${homes} căn đã ký${months ? `, ${months} homestay` : ''}`, fee)}${row('Chia cho sale', agents)}${isProposed ? '<span class="lb">Tỷ lệ chia còn là đề xuất. Bấm để chốt.</span>' : ''}</button>`;
 };
 
 /* One bar per business line. The red part opens the late customers, the blue part those looked after on time. */

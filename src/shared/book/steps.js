@@ -57,8 +57,6 @@ var HOMESTAY_STAGES = ['Chủ nhà mới', 'Đã liên hệ', 'Hẹn khảo sát
   HOMESTAY_PHASES = ['Trước khi ký', 'Đang bàn điều kiện', 'Sau khi ký'],
   HOMESTAY_STEPS = ['Mới ghi', 'Chờ kiểm giấy tờ', 'Đủ giấy tờ', 'Đang bàn với chủ', 'Đã nhận quản lý'];
 
-var HOMESTAY_OPEN_QUESTION = 'Sau khi ký, mỗi tháng công ty làm gì cho chủ nhà (dọn phòng, đón khách, báo cáo thu chi)? Hoa hồng tính sao?';
-
 var STAGES_OF_LINE = { HS: HOMESTAY_STAGES, CT: RENTAL_STAGES },
   SIGNALS_OF_LINE = { HS: HOMESTAY_SIGNALS, CT: RENTAL_SIGNALS };
 
@@ -80,7 +78,6 @@ function homeStepName(x, i) {
 export {
   REQUIRED_HOME_FIELDS,
   HOME_STEPS,
-  HOMESTAY_OPEN_QUESTION,
   DIRECTIONS,
   MOODS,
   PHASE_COLORS,

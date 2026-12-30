@@ -1,6 +1,8 @@
 import { book, chevron, escapeHtml, topBar } from '../format.js';
 import { comingVisits, contracts, training, waitingForOwner } from '../morning.js';
 import { icon } from '../../customer/icons.js';
+import { runningHomes } from '../running-homes.js';
+import { runningHomesCard } from './running-homes.js';
 
 const dayWords = (day) => day.split('-').reverse().slice(0, 2).join('/');
 const homeName = (customer) => escapeHtml(book.findHome(customer.homeId).name);
@@ -77,6 +79,21 @@ const PARTS = {
  ${papers.length ? `<button class="go" data-go="paperCheck">Xem giấy tờ ${papers.length} căn</button>` : ''}
  ${requests.length ? `<div class="cd"><b>${requests.length} việc chờ bạn duyệt</b>${requests.map(({ text }) => `<div style="padding:6px 0">${escapeHtml(text)}</div>`).join('')}<button class="go ghost" data-tab="overview">Trả lời ở Tổng quan</button></div>` : ''}`;
     },
+  },
+  running: {
+    name: 'Nhà đang lo',
+    picture: 'home',
+    count: () => runningHomes().filter(({ isUrgent }) => isUrgent).length,
+    words() {
+      const all = runningHomes();
+      const homestays = new Set(all.filter(({ customer }) => customer.line === 'HS').map(({ customer }) => customer.id)).size;
+      const rented = new Set(all.filter(({ customer }) => customer.line === 'CT').map(({ customer }) => customer.id)).size;
+      return (
+        [homestays && `${homestays} homestay có việc`, rented && `${rented} nhà thuê có việc`].filter(Boolean).join(', ') ||
+        'Homestay và nhà thuê đều ổn'
+      );
+    },
+    show: () => runningHomesCard(),
   },
   team: {
     name: 'Đội sale',

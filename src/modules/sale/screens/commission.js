@@ -24,6 +24,14 @@ function moneySteps(c) {
   );
 }
 
+/* "2 căn đã ký, 1 tháng homestay" */
+function countWords(items) {
+  var months = items.filter(function (x) {
+    return x.month;
+  }).length;
+  return [items.length - months && items.length - months + ' căn đã ký', months && months + ' tháng homestay'].filter(Boolean).join(', ');
+}
+
 function commissionScreen() {
   var month = book.monthStart(0),
     signed = book.commissionList(CURRENT_AGENT, month),
@@ -42,9 +50,7 @@ function commissionScreen() {
     '</div><h1 style="font-size:34px">' +
     book.formatMoney(total) +
     '</h1><p>' +
-    (signed.length
-      ? signed.length + ' căn đã ký. Công ty bán xong và nhận đủ tiền thì mới chia cho sale.'
-      : 'Tháng này chưa có căn nào ký.') +
+    (signed.length ? countWords(signed) + '. Công ty nhận đủ tiền thì mới chia cho sale.' : 'Tháng này chưa có căn nào ký.') +
     '<br>' +
     escapeHtml(book.commissionNote()) +
     '</p></div>';
@@ -60,16 +66,14 @@ function commissionScreen() {
             escapeHtml(x.customer.name) +
             '</b><div class="sub">' +
             (x.customer.homeId ? 'Căn ' + x.customer.homeId + ' · ' : '') +
-            book.formatPrice(x.customer) +
-            ' · ký ' +
-            formatDay(x.date) +
+            (x.month ? 'homestay, ' + book.running.monthWords(x.month) : book.formatPrice(x.customer) + ' · ký ' + formatDay(x.date)) +
             (x.share < 1 ? '<br>Phần của bạn: ' + Math.round(x.share * 100) + '%, chốt lúc ký' : '') +
             '</div></div><div style="text-align:right"><b style="font-size:16px;white-space:nowrap">' +
             book.formatMoney(x.amount) +
             '</b><br>' +
             ESTIMATE +
             '</div></div>' +
-            moneySteps(x.customer) +
+            (x.month ? '' : moneySteps(x.customer)) +
             '</div>'
           );
         })

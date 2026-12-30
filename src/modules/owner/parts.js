@@ -82,8 +82,6 @@ const linesByStaff = () =>
 const lineCard = (x, i) =>
   `<button class="line-card${i ? '' : ' ch'}" data-go="line:${x.line.id}"><span class="d1"><span><b style="font-size:17px">${x.line.name}</b> <span class="lb">${x.line.description}</span></span>${i ? chevron : '<span class="pill inf">Đông người bán nhất</span>'}</span><span class="d3"><span><b>${x.staff.length}</b>người bán</span><span><b>${x.customers.filter(book.isActive).length}</b>đang chăm</span><span><b>${x.signed.length}</b>căn T${book.TODAY.getMonth() + 1}</span></span></button>`;
 
-const homestayQuestion = `<div class="cd warn"><b>Cần chủ công ty trả lời</b><br>${book.HOMESTAY_OPEN_QUESTION}</div>`;
-
 const funnel = (list, sel) => {
   const oneLine = list.length && list.every((c) => c.line === list[0].line) ? list[0].line : '';
   const stageNames = SALE_STAGES.map((s, i) => (oneLine ? book.stageName({ line: oneLine }, i) : s));
@@ -139,7 +137,6 @@ export {
   needsAttention,
   remindAllButton,
   remindButton,
-  homestayQuestion,
   customerRow,
   customerStatus,
   funnel,

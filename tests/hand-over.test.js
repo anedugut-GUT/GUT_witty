@@ -45,7 +45,7 @@ test('signed customers and managed homestays are handed over with the rest, and 
 
   customers.forEach((customer, index) => {
     expect(book.commissionSplit(customer)).toEqual(splits[index]);
-    expect(customer.hist.at(-1).note).toContain('Hoa hồng giữ như lúc ký');
+    expect(customer.hist.at(-1).note).toContain(customer.line === 'HS' ? 'Hoa hồng tính theo tháng' : 'Hoa hồng giữ như lúc ký');
   });
   expect(book.commissionSplit(unsigned)).toMatchObject({ [unsigned.carer]: 0.5 });
 });
@@ -57,10 +57,16 @@ test('a signed customer of somebody who still works here stays where they are', 
 });
 
 test('the agent who signed keeps the signed home in their numbers after leaving, the new one does not get it', () => {
-  const customer = book.CUSTOMERS.find((other) => other.finalSplit?.[AGENT] && book.signalDate(other, 'signed'));
   const since = new Date(2000, 0, 1);
-  const isListed = (name) => book.commissionList(name, since).some((item) => item.customer === customer);
-  expect([isListed(AGENT), isListed(customer.carer)]).toEqual([true, false]);
+  const isListed = (customer, name) => book.commissionList(name, since).some((item) => item.customer === customer);
+  const sold = book.CUSTOMERS.find((other) => other.line === 'MB' && book.signalDate(other, 'signed') && other.carer !== AGENT);
+  const { finalSplit } = sold;
+  sold.finalSplit = { [AGENT]: 1 };
+  expect([isListed(sold, AGENT), isListed(sold, sold.carer)]).toEqual([true, false]);
+  sold.finalSplit = finalSplit;
+  // A homestay earns month by month, so the signature alone pays nobody. See running-homes.test.js for who gets a month.
+  const homestay = book.CUSTOMERS.find((other) => other.line === 'HS' && other.finalSplit?.[AGENT]);
+  expect([isListed(homestay, AGENT), isListed(homestay, homestay.carer)]).toEqual([false, false]);
 });
 
 test('the owner sees the floor price before the papers get a yes', () => {

@@ -1,4 +1,5 @@
 import { TODAY } from './clock.js';
+import { readReports, reportWords } from './after-deposit.js';
 import { signalDate, stageOf } from './customers.js';
 import {
   AGENT_SHARES,
@@ -7,6 +8,7 @@ import {
   COMMISSION_UNITS,
   COMMISSION_CONFIRMED,
   CUSTOMERS,
+  HOMES,
   MOVED_CUSTOMERS,
 } from './records.js';
 
@@ -69,11 +71,66 @@ function lockSignedRates(line) {
   }).length;
 }
 
-/* The whole fee the customer pays to the company. */
+/* The reports of the homestay of this customer, the newest first. Nobody pays a price for a homestay:
+   the fee is a part of what guests paid, so it comes in month by month. */
+function homestayOf(c) {
+  return (
+    c.line === 'HS' &&
+    HOMES.find(function (x) {
+      return x.id === c.homeId;
+    })
+  );
+}
+function reportsOf(c) {
+  var home = homestayOf(c);
+  return home ? readReports(home) : [];
+}
+
+/* Who ran the homestay that month: whoever wrote its report first, so a later correction moves no money. The part of the agents goes to them (PROPOSED by the team).
+   With the split of the signature, an agent who left would be paid every month for the work of the one who took over. */
+function agentOfMonth(home, report, carer) {
+  var start = reportWords(report).split(': ')[0] + ': ';
+  var line = (home.history || []).find(function (entry) {
+    return String(entry.text).indexOf(start) === 0;
+  });
+  return line ? line.who : carer;
+}
+
+/* The whole fee the customer pays to the company. For a homestay: of its newest month, or a guess from the price before the first report. */
 function baseCommission(c) {
-  var g = c.price || 0,
+  var newest = reportsOf(c)[0],
+    g = newest ? newest.income / 1000 : c.price || 0,
     rate = rateOf(c);
   return c.line === 'CT' ? g * rate : (g * rate) / 100;
+}
+
+/* The fee of each month since a day: { customer, month, date, agent, fee, agents, company }. */
+function homestayMonths(since, until) {
+  var months = [];
+  CUSTOMERS.concat(MOVED_CUSTOMERS).forEach(function (c) {
+    if (c.line !== 'HS' || stageOf(c) < 5) return;
+    reportsOf(c).forEach(function (report) {
+      var date = new Date(+report.month.slice(0, 4), +report.month.slice(5) - 1, 1);
+      if (date < since || (until && date >= until)) return;
+      var fee = ((report.income / 1000) * rateOf(c)) / 100,
+        agents = (fee * agentShareOf(c)) / 100;
+      months.push({
+        customer: c,
+        month: report.month,
+        date: date,
+        agent: agentOfMonth(homestayOf(c), report, c.carer),
+        fee: fee,
+        agents: agents,
+        company: fee - agents,
+      });
+    });
+  });
+  return months;
+}
+
+/* A homestay the company runs is paid month by month, so one amount for the customer would say nothing. */
+function isPaidMonthly(c) {
+  return c.line === 'HS' && stageOf(c) >= 5;
 }
 
 function commissionText(m) {
@@ -124,11 +181,17 @@ function companyPart(c) {
   return baseCommission(c) - agentsPart(c);
 }
 
-/* What the homes signed since a day bring in: the fee, the part of the agents, and what the company keeps. */
+/* What the company earned since a day: homes signed, and months of homestays it runs. The fee, the part of the agents, what the company keeps. */
 function companyIncome(since) {
+  var months = homestayMonths(since),
+    sum = function (part) {
+      return months.reduce(function (total, month) {
+        return total + month[part];
+      }, 0);
+    };
   return CUSTOMERS.filter(function (c) {
     var day = signalDate(c, 'signed');
-    return c.price && day && day >= since;
+    return c.line !== 'HS' && c.price && day && day >= since;
   }).reduce(
     function (sum, c) {
       return {
@@ -136,9 +199,10 @@ function companyIncome(since) {
         agents: sum.agents + agentsPart(c),
         company: sum.company + companyPart(c),
         homes: sum.homes + 1,
+        months: sum.months,
       };
     },
-    { fee: 0, agents: 0, company: 0, homes: 0 },
+    { fee: sum('fee'), agents: sum('agents'), company: sum('company'), homes: 0, months: months.length },
   );
 }
 
@@ -155,11 +219,20 @@ function commissionList(name, since, until) {
   return CUSTOMERS.concat(MOVED_CUSTOMERS)
     .filter(function (c) {
       var d = signalDate(c, 'signed');
-      return d && d >= since && (!until || d < until) && commissionSplit(c)[name];
+      return c.line !== 'HS' && d && d >= since && (!until || d < until) && commissionSplit(c)[name];
     })
     .map(function (c) {
       return { customer: c, share: commissionSplit(c)[name], amount: commissionOf(c, name), date: signalDate(c, 'signed') };
     })
+    .concat(
+      homestayMonths(since, until)
+        .filter(function (month) {
+          return month.agent === name;
+        })
+        .map(function (month) {
+          return { customer: month.customer, share: 1, amount: month.agents, date: month.date, month: month.month };
+        }),
+    )
     .sort(function (a, b) {
       return b.date - a.date;
     });
@@ -181,6 +254,8 @@ export {
   agentsPart,
   companyPart,
   companyIncome,
+  homestayMonths,
+  isPaidMonthly,
   commissionNote,
   commissionText,
   commissionList,

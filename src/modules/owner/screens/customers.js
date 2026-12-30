@@ -1,16 +1,7 @@
 import { customersToRemind } from '../company-state.js';
 import { SALE_STAGES, book, escapeHtml, channelIcon, formatDay, chevron, topBar, formatNumber } from '../format.js';
 import { agentChoices, undoBar } from '../handover.js';
-import {
-  CUSTOMER_REQUESTS,
-  needsAttention,
-  homestayQuestion,
-  customerRow,
-  customerStatus,
-  funnel,
-  remindAllButton,
-  remindButton,
-} from '../parts.js';
+import { CUSTOMER_REQUESTS, needsAttention, customerRow, customerStatus, funnel, remindAllButton, remindButton } from '../parts.js';
 import { privacyCard } from '../privacy.js';
 import { ui } from '../state.js';
 
@@ -61,9 +52,8 @@ const customerDetailScreen = (id) => {
  )
    .map(([x, i]) => `<div class="${i < s ? 'done' : i === s ? (z[0] === 'sos' ? 'stuck' : 'now') : ''}"><i></i>${x}</div>`)
    .join('')}</div></div>
- ${c.line === 'HS' && s >= 5 ? homestayQuestion : ''}
  ${s < 5 || book.needsNewAgent(c) ? `<div class="cd ${z[0]}" style="border:none"><div style="font-size:14px">Việc tiếp theo</div><b>${book.needsNewAgent(c) ? 'Giao cho người mới' : escapeHtml(n.text)}</b></div>${book.needsNewAgent(c) ? `<button class="go" data-go="handover">Chọn người nhận khách</button>` : remindButton(c, 'Nhắc ' + c.carer + ' làm hôm nay')}` : ''}
- <div class="cd"><div class="lb">Hoa hồng tạm tính${s < 5 ? ' nếu khách ký' : ''}${book.COMMISSION_CONFIRMED[c.line] ? '' : ' · chưa chốt mức'}</div>${c.price ? `<div style="display:flex;justify-content:space-between;padding:4px 0"><span>Khách trả phí</span><b>${book.formatMoney(book.baseCommission(c))}</b></div><div style="display:flex;justify-content:space-between;padding:4px 0"><span>Công ty giữ · ${100 - book.agentShareOf(c)}%</span><b>${book.formatMoney(book.companyPart(c))}</b></div>` + sharers.map((x) => `<div style="display:flex;justify-content:space-between;padding:4px 0"><span>${x} · ${Math.round(split[x] * 100)}%</span><b>${book.formatMoney(book.commissionOf(c, x))}</b></div>`).join('') + (sharers.length > 1 ? '<span class="lb">Chia như đã chốt lúc ký.</span>' : '') : 'Chưa có giá căn'}</div>
+ <div class="cd"><div class="lb">Hoa hồng tạm tính${s < 5 ? ' nếu khách ký' : ''}${book.COMMISSION_CONFIRMED[c.line] ? '' : ' · chưa chốt mức'}</div>${book.isPaidMonthly(c) ? 'Tính theo từng tháng, xem ở trang căn nhà bên dưới' : c.price ? `<div style="display:flex;justify-content:space-between;padding:4px 0"><span>Khách trả phí</span><b>${book.formatMoney(book.baseCommission(c))}</b></div><div style="display:flex;justify-content:space-between;padding:4px 0"><span>Công ty giữ · ${100 - book.agentShareOf(c)}%</span><b>${book.formatMoney(book.companyPart(c))}</b></div>` + sharers.map((x) => `<div style="display:flex;justify-content:space-between;padding:4px 0"><span>${x} · ${Math.round(split[x] * 100)}%</span><b>${book.formatMoney(book.commissionOf(c, x))}</b></div>`).join('') + (sharers.length > 1 ? '<span class="lb">Chia như đã chốt lúc ký.</span>' : '') : 'Chưa có giá căn'}</div>
  <div class="cd"><div class="lb">Chuyện đã xảy ra</div>${c.hist
    .slice(-6)
    .map(

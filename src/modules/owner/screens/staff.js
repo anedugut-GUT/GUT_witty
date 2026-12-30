@@ -94,7 +94,7 @@ const staffDetailScreen = (n) => {
  ${line.length ? `<div class="sec">Khách đã giao lại</div><div class="cd" style="padding:2px 12px">${line.map((c) => customerRow(c)).join('')}</div>` : ''}
  ${homesWithoutAgent().some((home) => home.agent === n) ? `<button class="go" data-go="handover">Giao ${homesWithoutAgent().filter((home) => home.agent === n).length} căn nhà cho người khác</button>` : ''}
  <button class="go ghost" style="text-align:center" data-come-back="${n}">Bấm nhầm? Cho ${n} làm lại</button>
- <div class="sec">Hoa hồng</div><div class="cd"><b style="font-size:19px">${book.formatMoney(sum(yearCommissions))}</b><br><span class="lb">từ ${yearCommissions.length} căn trong năm. Khách đã giao mà ký sau này: ${n} hưởng một nửa.</span></div>${chart}</div>`
+ <div class="sec">Hoa hồng</div><div class="cd"><b style="font-size:19px">${book.formatMoney(sum(yearCommissions))}</b><br><span class="lb">từ ${yearCommissions.filter(({ month }) => !month).length} căn đã ký trong năm. Khách đã giao mà ký sau này: ${n} hưởng một nửa.</span></div>${chart}</div>`
     );
   }
   return (

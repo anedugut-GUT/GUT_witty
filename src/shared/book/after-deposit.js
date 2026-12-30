@@ -1,3 +1,5 @@
+import { openMonths, openMonthWords } from './running-homes.js';
+
 /* What the book keeps from the deposit on. The same short lines are read by src/after-deposit.js of the server. */
 export const DEAL_STEPS = {
   MB: {
@@ -62,23 +64,32 @@ export const readRepairs = (customer) =>
 export const writeRepairs = (repairs) =>
   repairs.map(({ id, day, place, state, doneOn, text }) => [id, day, place, state, doneOn, text].join('|')).join('\n');
 
+const isDay = (day) => /^20\d\d-\d\d-\d\d$/.test(day);
 export const readReports = (home) =>
   lines(home.monthlyReports)
     .map((line) => {
       const [month, nights, income, costs, paidOn = ''] = line.split('|');
-      return { month, nights: +nights, income: +income, costs: +costs, paidOn };
+      return { month, nights: +nights, income: +income, costs: +costs, paidOn: isDay(paidOn) ? paidOn : '' };
     })
+    .filter(({ month }) => /^20\d\d-\d\d$/.test(month))
     .sort((a, b) => b.month.localeCompare(a.month));
 export const writeReports = (reports) =>
   reports.map(({ month, nights, income, costs, paidOn }) => [month, nights, income, costs, paidOn].join('|')).join('\n');
+
+/** What the history of the home says about a month. The server asks for exactly these words, so no number changes without a trace. */
+export const reportWords = ({ month, nights, income, costs, paidOn }) => {
+  const number = (value) => String(value).replace('.', ',');
+  return `Báo cáo tháng ${+month.slice(5)}/${month.slice(0, 4)}: ${nights} đêm, thu ${number(income)}, chi ${number(costs)} triệu${paidOn ? `, chuyển tiền ${paidOn}` : ''}`;
+};
 
 export const readClosedDays = (home) => lines(home.closedDays).map((line) => line.split('|'));
 
 const DAYS_TO_ASK = 90;
 const daysFrom = (today, day) => Math.round((Date.parse(day) - Date.parse(today)) / 864e5);
 
-/** What an agent should do now for someone who already put down a deposit, the most urgent first. today: "2026-12-27". */
-export function afterDepositTasks(customer, today) {
+/** What an agent should do now for someone who already put down a deposit, the most urgent first. today: "2026-12-27".
+    home: only for a homestay. The months of a home are written by its own agent, so nobody else is asked for them. */
+export function afterDepositTasks(customer, today, home) {
   const steps = readDeal(customer);
   const isLiving = steps.find(({ id }) => id === 'keys').state === 'done';
   const tasks = [];
@@ -89,6 +100,7 @@ export function afterDepositTasks(customer, today) {
   if (!isLiving && !steps.some(({ state, day }) => state === 'working' || day))
     tasks.push('Chưa ghi bước kế tiếp, khách không biết đang tới đâu');
   if (isLiving && customer.handover && !customer.handoverSeenOn) tasks.push('Khách chưa xác nhận biên bản nhận nhà');
+  if (home && home.agent === customer.carer) tasks.push(...openMonths(home, customer, today).map(openMonthWords));
   if (customer.line === 'CT' && isLiving) {
     if (!customer.leaseEnd) tasks.push('Chưa ghi ngày hết hạn thuê');
     else if (daysFrom(today, customer.leaseEnd) <= DAYS_TO_ASK)

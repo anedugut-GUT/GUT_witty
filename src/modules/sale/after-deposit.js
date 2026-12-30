@@ -46,7 +46,7 @@ export function customerDealCard(customer) {
     .split('\n')
     .filter(Boolean);
   const isHomestay = customer.line === 'HS';
-  const tasks = canAct ? deals.afterDepositTasks(customer, todayText()) : [];
+  const tasks = canAct ? deals.afterDepositTasks(customer, todayText(), book.findHome(customer.homeId)) : [];
   return `<div id="customer-deal" class="card visit-card"><h2>Sau khi cọc</h2>${tasks.length ? `<p class="deal-task">${tasks.join('<br>')}</p>` : ''}
   <p>${isHomestay ? 'Chủ nhà' : 'Khách và chủ nhà'} thấy ngay từng bước trên màn của họ.</p>${steps.map((step) => stepRow(step, canAct)).join('')}
   ${
@@ -65,13 +65,15 @@ export function customerDealCard(customer) {
 const money = (millions) => `${String(millions).replace('.', ',')} triệu`;
 export function homeDealCard(home) {
   const isHomestay = home.line === 'HS';
-  if (!isHomestay && home.step < 4) return '';
+  if (home.step < 4) return '';
   const isMyHome = home.agent === CURRENT_AGENT;
   const kept = deals.readClosedDays(home).filter(([, to]) => to >= todayText());
   const reports = isHomestay ? deals.readReports(home) : [];
+  const owner = book.customersOfHome(home.id).find((customer) => customer.line === 'HS' && hasDeposit(customer));
+  const open = isHomestay && isMyHome && owner ? book.running.openMonths(home, owner, todayText()) : [];
   return `<div id="home-deal" class="card visit-card"><h2>${isHomestay ? 'Chủ homestay đang thấy gì' : 'Chủ nhà đang thấy gì'}</h2>${
     isHomestay
-      ? `${line('Ngày chủ nhà giữ', kept.map(([from, to]) => `${shortDay(from)} tới ${shortDay(to)}`).join(', ') || 'Không có')}
+      ? `${open.length ? `<p class="deal-task">${open.map(book.running.openMonthWords).join('<br>')}</p>` : ''}${line('Ngày chủ nhà giữ', kept.map(([from, to]) => `${shortDay(from)} tới ${shortDay(to)}`).join(', ') || 'Không có')}
   ${reports.map((report) => `<button class="deal-step" ${isMyHome ? `data-visit="editReport" data-month="${report.month}"` : 'disabled'}><span><b>Tháng ${+report.month.slice(5)}/${report.month.slice(0, 4)}</b><small>${report.nights} đêm · thu ${money(report.income)} · chi ${money(report.costs)}</small></span><em class="${report.paidOn ? 'done' : 'working'}">${report.paidOn ? 'Đã chuyển tiền' : 'Chưa chuyển'}</em></button>`).join('') || '<p>Chưa có báo cáo tháng nào.</p>'}
   ${isMyHome ? press('editReport', `${icon('plus', 20)}Ghi báo cáo tháng`, 'y') : ''}`
       : '<p>Các bước sau khi cọc, và chỗ hỏng nếu là nhà cho thuê.</p>'
@@ -125,6 +127,7 @@ export const DEAL_SHEETS = {
 /* ---- Presses ---- */
 
 const HANDOVER_NAMES = { power: 'Số điện', water: 'Số nước', keys: 'Chìa khóa', furniture: 'Đồ để lại', flaws: 'Chỗ hỏng có sẵn' };
+const PAID_MONTH = 'Tháng này đã chuyển tiền cho chủ nhà nên không sửa được. Ghi nhầm thì nhờ chủ công ty mở lại.';
 const isDay = (day) => /^20\d\d-\d\d-\d\d$/.test(day);
 
 const openForm = (form) => {
@@ -225,6 +228,7 @@ export const DEAL_ACTIONS = {
   editReport({ month = '' }) {
     const home = book.findHome(state.homeId);
     const saved = deals.readReports(home).find((report) => report.month === month);
+    if (saved?.paidOn) return toast(PAID_MONTH);
     const text = (number) => (saved ? String(number).replace('.', ',') : '');
     openForm({
       kind: 'report',
@@ -248,12 +252,15 @@ export const DEAL_ACTIONS = {
     if (!Number.isInteger(nights) || nights > longest) return toast(`Số đêm từ 0 đến ${longest}.`);
     if (Number.isNaN(income) || Number.isNaN(costs)) return toast('Ghi tiền bằng triệu, ví dụ 14,2.');
     if (form.paidOn && !isDay(form.paidOn)) return toast('Ngày chuyển tiền chưa đúng.');
-    const others = deals.readReports(home).filter(({ month }) => month !== form.month);
+    if (form.paidOn > todayText()) return toast('Ngày chuyển tiền chưa tới. Chuyển xong rồi hãy ghi.');
+    const reports = deals.readReports(home);
+    if (reports.find(({ month }) => month === form.month)?.paidOn) return close(PAID_MONTH);
+    const others = reports.filter(({ month }) => month !== form.month);
     home.monthlyReports = deals.writeReports([...others, { month: form.month, nights, income, costs, paidOn: form.paidOn }]);
     home.history.push({
       date: book.TODAY,
       who: CURRENT_AGENT,
-      text: `Ghi báo cáo tháng ${+form.month.slice(5)}/${form.month.slice(0, 4)}`,
+      text: deals.reportWords({ month: form.month, nights, income, costs, paidOn: form.paidOn }),
     });
     addToFeed(`${CURRENT_AGENT} ghi báo cáo tháng của ${home.name}`, `Sale ${CURRENT_AGENT}`);
     close('Đã lưu. Chủ nhà mở link là thấy.');

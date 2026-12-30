@@ -1,3 +1,4 @@
+import { readReports, writeReports } from '../../shared/book/after-deposit.js';
 import { customersToRemind } from './company-state.js';
 import { book } from './format.js';
 import { handleHandover } from './handover.js';
@@ -102,7 +103,7 @@ document.getElementById('shell').addEventListener('click', ({ target }) => {
 
 document.getElementById('shell').addEventListener('click', (e) => {
   const b = e.target.closest(
-    '[data-go],[data-tab],[data-back],[data-toast],[data-funnel],[data-login],[data-logout],[data-tour],[data-task],[data-show-all],[data-level],[data-staff-view],[data-need-help],[data-pick-agent],[data-assign],[data-assign-all],[data-undo],[data-ok],[data-no],[data-note-to],[data-approve],[data-mortgage],[data-request],[data-home-line],[data-homes],[data-assign-home],[data-assign-all-homes],[data-leaving-reason],[data-leave],[data-come-back],[data-setting]',
+    '[data-go],[data-reopen-month],[data-tab],[data-back],[data-toast],[data-funnel],[data-login],[data-logout],[data-tour],[data-task],[data-show-all],[data-level],[data-staff-view],[data-need-help],[data-pick-agent],[data-assign],[data-assign-all],[data-undo],[data-ok],[data-no],[data-note-to],[data-approve],[data-mortgage],[data-request],[data-home-line],[data-homes],[data-assign-home],[data-assign-all-homes],[data-leaving-reason],[data-leave],[data-come-back],[data-setting]',
   );
   if (!b) return;
   const refresh = () => {
@@ -143,6 +144,25 @@ document.getElementById('shell').addEventListener('click', (e) => {
     } catch (_) {}
     goBack();
     toast('Đã giao căn cho ' + n);
+    return;
+  }
+  if (b.dataset.reopenMonth) {
+    const [id, month] = b.dataset.reopenMonth.split('|');
+    const home = book.findHome(id);
+    const reports = readReports(home);
+    const report = reports.find((item) => item.month === month);
+    if (!report?.paidOn) return;
+    report.paidOn = '';
+    home.monthlyReports = writeReports(reports);
+    home.history.push({ date: book.TODAY, who: 'Chủ công ty', text: `Mở lại báo cáo ${book.running.monthWords(month)}` });
+    inbox.sale.push({
+      to: home.agent,
+      kind: 'reminder',
+      text: `Chủ công ty mở lại báo cáo ${book.running.monthWords(month)} của ${home.name}. Bạn sửa rồi lưu lại nhé.`,
+      seen: false,
+    });
+    refresh();
+    toast(`Đã mở lại, ${home.agent} sửa được rồi`);
     return;
   }
   if (b.dataset.setting) {

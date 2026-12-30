@@ -1,3 +1,4 @@
+import * as running from './running-homes.js';
 import * as stopped from './stopped.js';
 import './sample.js';
 import { sampleDate, PERIODS, TODAY, monthStart } from './clock.js';
@@ -9,6 +10,8 @@ import {
   agentsPart,
   companyPart,
   companyIncome,
+  homestayMonths,
+  isPaidMonthly,
   commissionNote,
   commissionText,
   commissionList,
@@ -87,7 +90,6 @@ import { LEVELS, mainLine, activeStaff, potentialScore, levelOf, daysWorked, pot
 import {
   REQUIRED_HOME_FIELDS,
   HOME_STEPS,
-  HOMESTAY_OPEN_QUESTION,
   DIRECTIONS,
   MOODS,
   PHASE_COLORS,
@@ -115,7 +117,7 @@ export const sharedBook = {
   signalName: signalName,
   phaseName: phaseName,
   homeStepName: homeStepName,
-  HOMESTAY_OPEN_QUESTION: HOMESTAY_OPEN_QUESTION,
+  running: running,
   isMortgageClear: isMortgageClear,
   depositHolder: depositHolder,
   checkPrice: checkPrice,
@@ -193,6 +195,8 @@ export const sharedBook = {
   agentsPart: agentsPart,
   companyPart: companyPart,
   companyIncome: companyIncome,
+  homestayMonths: homestayMonths,
+  isPaidMonthly: isPaidMonthly,
   formatPrice: formatPrice,
   HOMES: HOMES,
   customersOfHome: customersOfHome,

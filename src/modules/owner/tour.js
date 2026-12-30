@@ -2,7 +2,7 @@ import { ui } from './state.js';
 import { render } from './view.js';
 
 const TOUR = [
-  ['#morning', 'Ba việc sáng nay', 'Xem nhà, ký hợp đồng, kèm sale.'],
+  ['#morning', 'Việc sáng nay', 'Xem nhà, ký hợp đồng, nhà đang lo, kèm sale.'],
   ['#decisions', 'Việc gấp nhất', 'Bấm nút xanh là làm ngay.'],
   ['#next-tasks', 'Việc tiếp theo', 'Bấm từng dòng để xem.'],
   ['#situation', 'Công ty khỏe hay yếu', 'Bấm vào số để xem từng khách.'],

@@ -299,7 +299,7 @@ function rememberCard(c, st) {
   });
   var shown = quote || last,
     isNewStory = /^(Khách mới|Vào sổ hôm nay)/.test(c.story || ''),
-    mine = c.carer === CURRENT_AGENT && c.price ? book.commissionOf(c, CURRENT_AGENT) : 0,
+    mine = c.carer === CURRENT_AGENT && c.price && !book.isPaidMonthly(c) ? book.commissionOf(c, CURRENT_AGENT) : 0,
     rows = [
       [
         'Lần trước',
@@ -441,11 +441,6 @@ function customerScreen() {
     (c.price ? ' · ' + book.formatPrice(c) : '') +
     '</div>' +
     stageBar(st, true, c) +
-    (c.line === 'HS' && st >= 5
-      ? '<div style="background:#FCE9C4;color:#774400;border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.45"><b>Cần hỏi chủ công ty</b><br>' +
-        book.HOMESTAY_OPEN_QUESTION +
-        '</div>'
-      : '') +
     '<div id="next-task" class="now-task' +
     (n.urgent ? ' urgent' : '') +
     '"><span>Việc bây giờ</span><b>' +
@@ -541,7 +536,7 @@ function customerScreen() {
     ]);
   var split = book.commissionSplit(c),
     cn = Object.keys(split);
-  if (c.price)
+  if (c.price && !book.isPaidMonthly(c))
     sections.push([
       'money',
       'Hoa hồng tạm tính',

@@ -4,6 +4,7 @@ import { afterDepositTasks } from '../../shared/book/after-deposit.js';
 import { book, CURRENT_AGENT, TODAY, nextTask, stageOf, warmth, lastContact, daysBetween, blockerOf } from './state.js';
 
 const todayText = () => book.visits.dayText(TODAY);
+const dealTasksOf = (customer) => afterDepositTasks(customer, todayText(), book.findHome(customer.homeId));
 
 /** True when the agent may call or message this customer: their own, and the customer has not asked to be left alone or to be deleted. */
 export const isCallable = (customer) =>
@@ -35,7 +36,7 @@ export function needsToday(customer) {
   const isLooking = stageOf(customer) < 5;
   if (isNew(customer)) return isLooking;
   if (customer.callbackAt && isLooking) return customer.callbackAt.slice(0, 10) <= todayText();
-  return Boolean(nextTask(customer).urgent) || (stageOf(customer) >= 4 && afterDepositTasks(customer, todayText()).length > 0);
+  return Boolean(nextTask(customer).urgent) || (stageOf(customer) >= 4 && dealTasksOf(customer).length > 0);
 }
 
 /** Customers to do today, the most urgent first, and how many the agent already did. */
@@ -60,6 +61,8 @@ function shortDealTask(task) {
   if (/^Chưa ghi bước/.test(task)) return ['chưa ghi bước tiếp', GOLD];
   if (/chỗ hỏng/.test(task)) return [task.replace(' chưa ai nhận', ''), RED];
   if (/biên bản/.test(task)) return ['chờ ký biên bản', GOLD];
+  if (/báo cáo tháng/.test(task)) return ['chưa ghi báo cáo tháng', GOLD];
+  if (/chuyển tiền tháng/.test(task)) return ['chưa chuyển tiền chủ nhà', GOLD];
   if (/hạn thuê/.test(task)) return ['sắp hết hạn thuê', GOLD];
   return [task.split(',')[0].toLowerCase(), GOLD];
 }
@@ -73,7 +76,7 @@ export function shortLabel(customer) {
   if (book.wantsNoContact(customer)) return ['Xin đừng gọi', GREY];
   if (isJustReceived(customer) && stage < 5) return ['Mới nhận, đọc rồi gọi', RED];
   if (task.afterDeposit) return [`${warmthWords} · ${daysBetween(lastContact(customer), TODAY)} ngày chưa gọi`, RED];
-  const dealTasks = stage >= 4 ? afterDepositTasks(customer, todayText()) : [];
+  const dealTasks = stage >= 4 ? dealTasksOf(customer) : [];
   if (dealTasks.length) {
     const [words, kind] = shortDealTask(dealTasks[0]);
     return [`${warmthWords} · ${words}`, kind];
