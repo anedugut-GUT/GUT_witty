@@ -1,7 +1,9 @@
 import { customersToRemind } from './company-state.js';
 import { book } from './format.js';
 import { handleHandover } from './handover.js';
+import { TOMORROW } from './morning.js';
 import { CUSTOMER_REQUESTS } from './parts.js';
+import { coachingMessage } from './reminders.js';
 import { doneTasks, ui } from './state.js';
 import { startTour } from './tour.js';
 import { goBack, openScreen, render, switchTab, toast } from './view.js';
@@ -176,7 +178,7 @@ document.getElementById('shell').addEventListener('click', (e) => {
   }
   if (b.dataset.task) {
     const d = b.dataset;
-    if (!d.remindAll) doneTasks[d.task] = 1;
+    if (!d.remindAll && !d.remind && !d.coaching) doneTasks[d.task] = 1;
     try {
       parent.FEED.unshift({ text: d.feed, who: 'Chủ công ty' });
     } catch (_) {}
@@ -184,7 +186,6 @@ document.getElementById('shell').addEventListener('click', (e) => {
     if (d.remindAll) {
       const q = {};
       customersToRemind(d.remindAll === 'all' ? '' : d.remindAll, +d.limit || undefined).forEach((c) => {
-        doneTasks[c.id] = 1;
         q[c.carer] = (q[c.carer] || []).concat(c.name);
       });
       Object.keys(q).forEach((n) =>
@@ -203,6 +204,7 @@ document.getElementById('shell').addEventListener('click', (e) => {
         text: d.feed.replace('Chủ công ty nhắc ' + d.remind + ': ', 'Chủ công ty nhắc: gọi lại ') + '. Gọi rồi thì ghi vào sổ nhé.',
         seen: false,
       });
+    if (d.coaching) inbox.sale.push({ to: d.coaching, kind: 'reminder', text: coachingMessage(TOMORROW), seen: false });
     const y = scrollY;
     render(ui.view.current);
     scrollTo(0, y);

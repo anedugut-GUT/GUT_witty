@@ -1,5 +1,5 @@
 import { book, THIS_MONTH } from './format.js';
-import { doneTasks } from './state.js';
+import { REMINDER_WORKS_DAYS, daysSinceReminder, whySlipping } from './reminders.js';
 
 /* More than one late customer in three means the care is slow. Assumed, the company has not named a limit yet. */
 const SLOW_CARE_SHARE = 1 / 3;
@@ -29,7 +29,14 @@ const lateDeposits = () =>
     .filter((customer) => book.stageOf(customer) === DEPOSIT_STAGE)
     .sort((a, b) => b.price - a.price || compareRisk(a, b));
 
-const isReminded = (customer) => !!doneTasks[customer.id] && !book.needsNewAgent(customer);
+/* A reminder of today or yesterday. An older one without an answer did not help, so the customer comes back. */
+const isReminded = (customer) => {
+  const days = daysSinceReminder(customer);
+  return days >= 0 && days < REMINDER_WORKS_DAYS && !book.needsNewAgent(customer);
+};
+
+/* Reminding is no longer enough: the owner gives them to somebody else. */
+const slippingCustomers = () => lateCustomers().filter(whySlipping);
 
 /* Someone who left cannot be reminded: those customers need a new agent first. */
 const customersToRemind = (lineId, limit) =>
@@ -78,4 +85,5 @@ export {
   lateCustomers,
   lateDeposits,
   onTimeCustomers,
+  slippingCustomers,
 };
