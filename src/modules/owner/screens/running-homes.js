@@ -14,7 +14,6 @@ export const homestayPlanCard = () =>
 
 const line = (name, amount, isLast) =>
   `<div style="display:flex;justify-content:space-between;padding:4px 0${isLast ? ';border-top:1px solid var(--line);font-weight:700' : ''}"><span>${name}</span><b>${amount}</b></div>`;
-const MOST_SHOWN = 6;
 
 /** What each month brought: guests paid, costs, the fee in its two parts, and what is left for the owner of the home. */
 export function homestayMonthsCard(home) {
@@ -25,7 +24,7 @@ export function homestayMonthsCard(home) {
       .filter(({ customer }) => customer === owner)
       .map((month) => [month.month, month]),
   );
-  const months = readReports(home).slice(0, MOST_SHOWN);
+  const months = readReports(home);
   if (!months.length || !owner)
     return `<div class="cd"><b>Báo cáo tháng</b><br><span class="lb">Chưa có tháng nào. ${escapeHtml(home.agent)} ghi khi hết tháng.</span></div>`;
   return `<div class="sec">Báo cáo tháng</div>${months

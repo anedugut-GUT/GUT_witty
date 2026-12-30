@@ -247,20 +247,23 @@ export const DEAL_ACTIONS = {
     const number = (text) => (/^\d{1,5}([.,]\d{1,3})?$/.test(text.trim()) ? +text.trim().replace(',', '.') : NaN);
     const [nights, income, costs] = [number(form.nights), number(form.income), number(form.costs)];
     if (!/^20\d\d-\d\d$/.test(form.month)) return toast('Chọn tháng nhé.');
-    if (form.month > todayText().slice(0, 7)) return toast('Tháng này chưa tới.');
+    if (form.month >= todayText().slice(0, 7)) return toast('Hết tháng rồi hãy ghi báo cáo.');
     const longest = new Date(+form.month.slice(0, 4), +form.month.slice(5), 0).getDate();
     if (!Number.isInteger(nights) || nights > longest) return toast(`Số đêm từ 0 đến ${longest}.`);
     if (Number.isNaN(income) || Number.isNaN(costs)) return toast('Ghi tiền bằng triệu, ví dụ 14,2.');
     if (form.paidOn && !isDay(form.paidOn)) return toast('Ngày chuyển tiền chưa đúng.');
     if (form.paidOn > todayText()) return toast('Ngày chuyển tiền chưa tới. Chuyển xong rồi hãy ghi.');
     const reports = deals.readReports(home);
-    if (reports.find(({ month }) => month === form.month)?.paidOn) return close(PAID_MONTH);
+    const saved = reports.find(({ month }) => month === form.month);
+    if (saved?.paidOn) return close(PAID_MONTH);
+    const words = deals.reportWords({ month: form.month, nights, income, costs, paidOn: form.paidOn });
+    if (saved && deals.reportWords(saved) === words) return close('Chưa có gì đổi.');
     const others = reports.filter(({ month }) => month !== form.month);
     home.monthlyReports = deals.writeReports([...others, { month: form.month, nights, income, costs, paidOn: form.paidOn }]);
     home.history.push({
       date: book.TODAY,
       who: CURRENT_AGENT,
-      text: deals.reportWords({ month: form.month, nights, income, costs, paidOn: form.paidOn }),
+      text: words,
     });
     addToFeed(`${CURRENT_AGENT} ghi báo cáo tháng của ${home.name}`, `Sale ${CURRENT_AGENT}`);
     close('Đã lưu. Chủ nhà mở link là thấy.');
