@@ -78,7 +78,7 @@ import { LEVELS, mainLine, activeStaff, potentialScore, levelOf, daysWorked, pot
 import {
   REQUIRED_HOME_FIELDS,
   HOME_STEPS,
-  HOMESTAY_OPEN_QUESTION,
+  HOMESTAY_PLAN,
   DIRECTIONS,
   MOODS,
   PHASE_COLORS,
@@ -106,7 +106,7 @@ export const sharedBook = {
   signalName: signalName,
   phaseName: phaseName,
   homeStepName: homeStepName,
-  HOMESTAY_OPEN_QUESTION: HOMESTAY_OPEN_QUESTION,
+  HOMESTAY_PLAN: HOMESTAY_PLAN,
   isMortgageClear: isMortgageClear,
   depositHolder: depositHolder,
   checkPrice: checkPrice,

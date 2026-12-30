@@ -329,7 +329,7 @@ function customerScreen() {
     '<div class="card profile-top">' +
     stageBar(st, c) +
     (c.line === 'HS' && st >= 5
-      ? '<div class="owner-question"><b>Cần hỏi chủ công ty</b><br>' + book.HOMESTAY_OPEN_QUESTION + '</div>'
+      ? '<div class="owner-question"><b>Mỗi tháng mình làm gì cho chủ nhà</b><br>' + book.HOMESTAY_PLAN.join('<br>') + '</div>'
       : '') +
     '</div>';
   /* One card that answers: what do I do now, and why. */

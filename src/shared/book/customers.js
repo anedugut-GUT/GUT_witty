@@ -154,7 +154,7 @@ function nextTask(c) {
   var pressed = st < 4 && taskAfterPress(c);
   if (pressed) return pressed;
   if (c.line === 'HS' && st === 6) return { text: 'Hỏi thăm chủ nhà', why: 'Công ty đang quản lý nhà' };
-  if (c.line === 'HS' && st === 5) return { text: 'Hỏi chủ công ty việc làm mỗi tháng', why: 'Đã ký. Việc sau khi ký chưa chốt' };
+  if (c.line === 'HS' && st === 5) return { text: 'Sửa soạn nhà, đăng trang đặt phòng', why: 'Đã ký giao quản lý' };
   if (c.line === 'HS' && st === 4) return { text: 'Nhắc giấy tờ và ngày ký', why: 'Chủ nhà đã đồng ý' };
   if (st >= 7) return { text: 'Cảm ơn khách đã giới thiệu', why: 'Giữ quan hệ lâu dài' };
   if (st === 6) return { text: 'Hỏi thăm, xin giới thiệu', why: 'Khách đã ở ổn' };
