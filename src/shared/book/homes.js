@@ -10,7 +10,8 @@ function formatPrice(c) {
   if (!c.price) return '';
   if (c.line === 'CT') return formatMoney(c.price) + '/tháng';
   if (c.line === 'HS') return formatMoney(c.price) + '/kỳ ở';
-  return formatMoney(c.price);
+  // A price of a home is told in full. formatMoney rounds, which is fine for a commission.
+  return c.price >= 1 ? c.price.toLocaleString('vi-VN', { maximumFractionDigits: 6 }) + ' tỷ' : formatMoney(c.price);
 }
 
 function missingFields(x) {

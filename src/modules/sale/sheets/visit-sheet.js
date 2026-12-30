@@ -1,6 +1,8 @@
 /* Two sheets that fill what the customer sees: one for a home, one for a viewing or the answer to an offer. */
 import { escapeHtml, icon } from '../format.js';
 import { DEAL_SHEETS } from '../after-deposit.js';
+import { readSavedPrice } from '../../../shared/price.js';
+import { isWaitingForPrice } from '../price-approval.js';
 import { book, state } from '../state.js';
 
 const { visits } = book;
@@ -85,10 +87,27 @@ const SURE_WORDS = {
   countered: ['Gửi mức này cho khách?', (customer) => `muốn ${visits.formatOffer(customer, state.visitForm.reply)}`],
 };
 
+/** Below the floor price the owner of the company answers first. The customer hears nothing before that. */
+function belowFloorSheet(customer, check) {
+  const isSent = isWaitingForPrice(customer.id, customer.homeId, check.priceToApprove);
+  return sheet(
+    'Dưới giá sàn, chưa báo khách được',
+    `<p><b>${check.text}.</b> Chủ công ty duyệt thì khách mới được báo.</p>${
+      isSent ? '<p><b>Đã gửi, chờ chủ công ty duyệt.</b></p>' : save('saveAnswer', 'Chủ nhà đồng ý, gửi chủ công ty duyệt')
+    }`,
+  );
+}
+
 /** The customer reads the answer at once, so a slip of the finger is caught here. */
 function sureSheet() {
-  const customer = book.findCustomer(state.visitForm.customerId);
-  const [title, tellAnswer] = SURE_WORDS[state.visitForm.answer];
+  const { customerId, answer, reply } = state.visitForm;
+  const customer = book.findCustomer(customerId);
+  const [title, tellAnswer] = SURE_WORDS[answer];
+  if (answer !== 'refused') {
+    const price = answer === 'countered' ? reply : readSavedPrice(customer.offerPrice, customer.line);
+    const check = book.checkPrice(customer, book.findHome(customer.homeId), price);
+    if (check.priceToApprove) return belowFloorSheet(customer, check);
+  }
   return sheet(
     title,
     `<p>${escapeHtml(customer.name)} trả ${visits.formatOffer(customer, customer.offerPrice)}. Khách sẽ đọc được ngay là chủ nhà ${tellAnswer(customer)}.</p>${save('saveAnswer', 'Đúng, báo khách')}`,

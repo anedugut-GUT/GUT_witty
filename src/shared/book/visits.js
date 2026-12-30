@@ -121,9 +121,9 @@ export function setViewing(customer, moment, agent) {
   systemLine(customer, agent, `Hẹn xem lúc ${formatMoment(moment)}`, stageOf(customer) < 2 ? ['appointment'] : []);
 }
 
-/** Offers are kept in the unit of the floor price: billions for a sale, millions a month for a rental. */
+/** Offers are kept in the unit of the floor price: billions for a sale, millions a month for a rental. Never rounded: 3,2995 is not 3,3. */
 export const formatOffer = (customer, value) =>
-  value ? `${(+value).toLocaleString('vi-VN', { maximumFractionDigits: 3 })} ${customer.line === 'MB' ? 'tỷ' : 'triệu'}` : '';
+  value ? `${(+value).toLocaleString('vi-VN', { maximumFractionDigits: 6 })} ${customer.line === 'MB' ? 'tỷ' : 'triệu'}` : '';
 
 /** The agent asked the home owner and writes down the answer. The customer sees it at once. */
 export function answerOffer(customer, state, reply, agent) {

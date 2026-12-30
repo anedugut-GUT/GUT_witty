@@ -1,5 +1,7 @@
 /* Presses on the two sheets and cards about viewings, papers and offers. */
 import { DEAL_ACTIONS } from './after-deposit.js';
+import { readPrice, readSavedPrice } from '../../shared/price.js';
+import { askForPrice } from './price-approval.js';
 import { book, CURRENT_AGENT, currentCustomer, state } from './state.js';
 import { addToFeed, render, toast } from './view.js';
 
@@ -121,10 +123,23 @@ function saveViewing() {
   close('Đã lưu. Khách bấm nhận trên màn của họ.');
 }
 
+/** The price the customer would read as a yes: their own, or the one the home owner answers with. */
+const priceOfAnswer = (customer, { answer, reply }) =>
+  answer === 'countered' ? reply : readSavedPrice(customer.offerPrice, customer.line);
+
 function saveAnswer() {
   const { answer, reply = '' } = state.visitForm;
   const customer = sameCustomer();
   if (!customer) return;
+  if (answer !== 'refused') {
+    const home = book.findHome(customer.homeId);
+    const check = book.checkPrice(customer, home, priceOfAnswer(customer, state.visitForm));
+    if (!check.ok) {
+      if (!check.priceToApprove) return toast(`${check.text}. ${check.hint}`);
+      const isSent = askForPrice(customer, home, check);
+      return close(isSent ? 'Đã gửi chủ công ty duyệt. Khách chưa được báo gì.' : 'Đã gửi rồi, đang chờ chủ công ty duyệt.');
+    }
+  }
   visits.answerOffer(customer, answer, reply, CURRENT_AGENT);
   close('Đã lưu. Khách thấy câu trả lời ngay.');
 }
@@ -132,9 +147,9 @@ function saveAnswer() {
 function saveCounter() {
   const form = state.visitForm;
   const customer = book.findCustomer(form.customerId);
-  const reply = /-/.test(form.typed) ? NaN : Math.round(book.parsePrice(form.typed, customer?.line) * 1000) / 1000;
+  const reply = readPrice(form.typed, customer?.line);
   if (!customer || !(reply > 0) || !visits.isLikelyPrice(book.findHome(customer.homeId), reply))
-    return toast('Mức này lệch quá nhiều so với giá đang chào. Ghi số, ví dụ 3,35.');
+    return toast('Chưa đọc được, hoặc lệch quá nhiều so với giá đang chào. Ghi số, ví dụ 3,35.');
   if (reply <= +customer.offerPrice) return toast('Mức này không cao hơn mức khách trả. Bấm "Chủ nhà đồng ý" thì đúng hơn.');
   Object.assign(form, { kind: 'sure', answer: 'countered', reply });
   render();

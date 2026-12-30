@@ -2,6 +2,8 @@
 import { escapeHtml, icon } from '../format.js';
 import { linkPart } from '../link-part.js';
 import { linkTarget } from '../links.js';
+import { readSavedPrice } from '../../../shared/price.js';
+import { isWaitingForPrice } from '../price-approval.js';
 import { book, CURRENT_AGENT, stageOf } from '../state.js';
 
 const { visits } = book;
@@ -43,7 +45,15 @@ function offerPart(customer, canAct) {
   const answer = offerState === countered ? `Chủ nhà trả lời ${visits.formatOffer(customer, offerReply)}` : offerState;
   const shown = line('Mức giá khách trả', `${visits.formatOffer(customer, offerPrice)} · ${answer}`);
   if (offerState !== waiting || !canAct) return shown;
-  return `${shown}<p>Chủ nhà tự trả lời được trên màn của họ. Bạn hỏi hộ thì ghi ở đây, khách thấy ngay.</p>
+  const check = book.checkPrice(customer, book.findHome(customer.homeId), readSavedPrice(offerPrice, customer.line));
+  const approval = check.isApproved
+    ? 'Chủ công ty đã duyệt mức này. Bấm "Chủ nhà đồng ý" để báo khách.'
+    : check.priceToApprove
+      ? isWaitingForPrice(customer.id, customer.homeId, check.priceToApprove)
+        ? 'Dưới giá sàn. Đã gửi, chờ chủ công ty duyệt.'
+        : 'Dưới giá sàn. Chủ nhà đồng ý rồi thì chủ công ty duyệt, sau đó mới báo khách.'
+      : '';
+  return `${shown}${approval && `<p><b>${approval}</b></p>`}<p>Chủ nhà tự trả lời được trên màn của họ. Bạn hỏi hộ thì ghi ở đây, khách thấy ngay.</p>
   <div class="row">${press('acceptOffer', 'Chủ nhà đồng ý')}${press('refuseOffer', 'Không nhận')}</div>${press('counterOffer', 'Chủ nhà trả giá khác')}`;
 }
 
