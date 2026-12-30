@@ -82,7 +82,8 @@ const linesByStaff = () =>
 const lineCard = (x, i) =>
   `<button class="line-card${i ? '' : ' ch'}" data-go="line:${x.line.id}"><span class="d1"><span><b style="font-size:17px">${x.line.name}</b> <span class="lb">${x.line.description}</span></span>${i ? chevron : '<span class="pill inf">Đông người bán nhất</span>'}</span><span class="d3"><span><b>${x.staff.length}</b>người bán</span><span><b>${x.customers.filter(book.isActive).length}</b>đang chăm</span><span><b>${x.signed.length}</b>căn T${book.TODAY.getMonth() + 1}</span></span></button>`;
 
-const homestayQuestion = `<div class="cd warn"><b>Cần chủ công ty trả lời</b><br>${book.HOMESTAY_OPEN_QUESTION}</div>`;
+const homestayPlan = () =>
+  `<div class="cd" id="homestay-plan"><b>Mỗi tháng công ty làm gì cho chủ nhà</b><ul style="margin:6px 0 0;padding-left:20px;line-height:1.6">${book.HOMESTAY_PLAN.map((words) => `<li>${words}</li>`).join('')}<li>Công ty thu ${book.commissionText('HS')}${book.COMMISSION_CONFIRMED.HS ? '' : ', mức thử'}</li></ul><span class="lb">Nhóm đề xuất, chờ bạn chốt.</span></div>`;
 
 const funnel = (list, sel) => {
   const oneLine = list.length && list.every((c) => c.line === list[0].line) ? list[0].line : '';
@@ -139,7 +140,7 @@ export {
   needsAttention,
   remindAllButton,
   remindButton,
-  homestayQuestion,
+  homestayPlan,
   customerRow,
   customerStatus,
   funnel,

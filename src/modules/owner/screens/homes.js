@@ -1,6 +1,6 @@
 import { book, escapeHtml, formatDay, topBar } from '../format.js';
 import { approvalButtons } from '../handover.js';
-import { homeRow, linesByStaff, needsAttention, homestayQuestion, customerRow, funnel, staffRow, byPotential } from '../parts.js';
+import { homeRow, linesByStaff, needsAttention, homestayPlan, customerRow, funnel, staffRow, byPotential } from '../parts.js';
 import { ui } from '../state.js';
 import { rateInput } from '../../../shared/widgets/commission-rules.js';
 import { homeGridWithFilters } from '../../../shared/widgets/home-grid.js';
@@ -17,7 +17,7 @@ const homeDetailScreen = (id) => {
       .map(([t, i]) => `<div class="${i < x.step ? 'done' : i === x.step ? 'now' : ''}"><i></i>${t}</div>`)
       .join('')}</div></div>
  ${x.step === 1 ? `<div>${approvalButtons(x)}</div>` : ''}
- ${x.line === 'HS' && x.step >= 4 ? homestayQuestion : ''}
+ ${x.line === 'HS' && x.step >= 4 ? homestayPlan() : ''}
  ${book.needsAgent(x) ? `<button class="go ghost" style="text-align:center" data-go="assignHome:${x.id}">Giao căn cho người khác</button>` : ''}
  <div class="cd"><b>Hoa hồng</b><div style="display:flex;justify-content:space-between;padding:7px 0"><span class="lb">${book.commissionText(x.line)}${book.COMMISSION_CONFIRMED[x.line] ? '' : ' · mức thử'}</span><b>${x.line === 'HS' ? 'Tính khi khách ở' : book.formatMoney(book.baseCommission(x))}</b></div>${x.line === 'MB' ? `<div style="display:flex;justify-content:space-between;padding:7px 0;border-top:1px solid var(--line)"><span class="lb">Khách cần vay (tùy chọn)</span><b>${customers.filter((c) => c.loan && !/không/i.test(c.loan)).length}/${customers.length}</b></div>` : ''}</div>
  ${book
@@ -83,7 +83,7 @@ const lineDetailScreen = (id) => {
     g = needsAttention(x.customers);
   return (
     topBar(x.line.name) +
-    `<div class="body">${id === 'HS' ? '<div class="cd inf" style="border:none"><b>Khách ở mảng này là chủ nhà</b><br>Họ nhờ công ty quản lý homestay. Tên các bước là tạm.</div>' + homestayQuestion : ''}
+    `<div class="body">${id === 'HS' ? '<div class="cd inf" style="border:none"><b>Khách ở mảng này là chủ nhà</b><br>Họ nhờ công ty quản lý homestay.</div>' + homestayPlan() : ''}
  <div class="g2"><div class="cd st"><b>${x.signed.length}</b><span class="lb">căn tháng này</span></div><div class="cd st"><b style="font-size:19px">${book.formatMoney(book.totalPrice(x.signed)).replace('0 đồng', '0 tỷ')}</b><span class="lb">${{ MB: 'giá trị đã ký', CT: 'tiền thuê mỗi tháng', HS: 'tiền khách ở' }[id]}</span></div></div>
  <div class="sec">Căn nhà · ${book.HOMES.filter((k) => k.line === id).length}</div><div class="cd" style="padding:2px 12px">${book.HOMES.filter(
    (k) => k.line === id,

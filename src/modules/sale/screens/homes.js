@@ -66,7 +66,7 @@ function homeWarnings(home) {
       (home.mortgage === 'Đang thế chấp' ? 'Căn đang thế chấp ngân hàng.' : 'Chưa rõ căn có thế chấp không.') +
       '</b> Chưa chào khách, không nhận cọc.</div>';
   if (home.line === 'HS' && home.step >= 4)
-    o += '<div class="owner-question"><b>Cần hỏi chủ công ty</b><br>' + book.HOMESTAY_OPEN_QUESTION + '</div>';
+    o += '<div class="owner-question"><b>Mỗi tháng mình làm gì cho chủ nhà</b><br>' + book.HOMESTAY_PLAN.join('<br>') + '</div>';
   if (home.step === 0 && home.agent === CURRENT_AGENT)
     o += '<button class="btn y" data-act="sendForCheck">Gửi chủ công ty kiểm giấy tờ</button>';
   if (home.step === 1)
