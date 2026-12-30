@@ -6,7 +6,7 @@ var tour = { step: -1 };
 var STEPS = [
   { selector: '#call-now, .customer-row', title: 'Gọi ai trước', text: 'Sổ xếp sẵn khách cần nhất lên đầu.' },
   { selector: '#call-now [data-dial], .customer-row [data-dial]', title: 'Bấm "Gọi"', text: 'Sổ hiện số để bạn gọi.', tap: 1 },
-  { selector: '.scr [data-act=log]', title: 'Gọi xong, bấm "Ghi lại"', text: 'Hoặc nút vàng tròn ở dưới.', tap: 1 },
+  { selector: '.scr [data-act=log]', title: 'Gọi xong, bấm "Ghi lại"', text: 'Hoặc nút xanh tròn ở dưới.', tap: 1 },
   { selector: '[data-act=mic]', title: 'Nói, khỏi gõ', text: 'Bấm micro, nói câu khách nói.' },
   { selector: '[data-act=save]', title: 'Bấm "Lưu vào sổ"', text: 'Xong. Thanh hôm nay tăng lên.', end: 1 },
 ];

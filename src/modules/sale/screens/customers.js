@@ -332,7 +332,7 @@ function customerScreen() {
   var messageFirst = /^Nhắn/.test(n.text),
     chatIcon =
       '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>';
-  /* Calling is the main work of an agent, so the buttons sit right under the name. The one the next task asks for is yellow. */
+  /* Calling is the main work of an agent, so the buttons sit right under the name. The one the next task asks for is green. */
   var contactButtons =
     c.carer !== CURRENT_AGENT
       ? '<div style="font-size:14px;line-height:1.5">' +

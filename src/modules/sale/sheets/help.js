@@ -5,7 +5,7 @@ import { state } from '../state.js';
 function helpSheet() {
   var st = [
     ['Khách vào sổ', 'Sổ tự thêm khách mới.'],
-    ['Bạn gọi, rồi ghi', 'Bấm nút vàng.'],
+    ['Bạn gọi, rồi ghi', 'Bấm nút xanh.'],
     ['Sổ nhắc việc', 'Hôm nay gọi ai, làm gì.'],
     ['Khách ở lại công ty', 'Bạn nghỉ, người sau chăm tiếp.'],
   ];

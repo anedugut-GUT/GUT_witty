@@ -3,6 +3,7 @@
   --mut: #5e6573;
   --bg: #f2f3f5;
   --y: #c9a54a;
+  --go: #146c40; /* press here, the same green as on the owner screen */
   --teal: #0f766e;
   --red: #b42318;
   --line: #e1e4ea;
@@ -141,7 +142,8 @@ textarea:focus-visible {
   width: 100%;
 }
 .btn.y {
-  background: var(--y);
+  background: var(--go);
+  color: #fff;
 }
 .btn.w {
   background: #fff;
@@ -187,9 +189,9 @@ nav.tab .plus {
   padding: 0;
   margin-top: -24px;
   border-radius: 50%;
-  background: var(--y);
-  box-shadow: 0 6px 14px rgba(201, 165, 74, 0.45);
-  color: var(--ink);
+  background: var(--go);
+  box-shadow: 0 6px 14px rgba(20, 108, 64, 0.35);
+  color: #fff;
   min-width: 0;
 }
 .sheet-bg {
@@ -719,7 +721,8 @@ textarea {
   min-height: 44px;
   padding: 0 14px;
   border-radius: 999px;
-  background: var(--y);
+  background: var(--go);
+  color: #fff;
   font-weight: 700;
   font-size: 14px;
   display: inline-flex;
@@ -757,8 +760,8 @@ textarea {
   width: 48px;
   height: 48px;
   border-radius: 50%;
-  background: #f5ecd3;
-  color: #5c4300;
+  background: #e2f1e8;
+  color: var(--go);
   display: flex;
   align-items: center;
   justify-content: center;
