@@ -168,6 +168,6 @@ const overviewScreen = () => {
  <button class="srch" data-go="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></svg>Tìm sale hoặc khách</button>
  <button class="row rs" id="commission-rules" data-go="commissionRules"><span><b>Luật hoa hồng</b></span>${chevron}</button>
  ${feedCard()}
- <div class="note"><b>Dữ liệu mẫu giả định: 50 khách.</b><br>Công ty cho biết: khoảng 10 sale, 240 khách, 3 căn mỗi tháng.</div></div>`;
+ <div class="note"><b>Dữ liệu mẫu giả định: ${book.CUSTOMERS.length} khách.</b><br>Công ty cho biết: khoảng 10 sale, 240 khách, 3 căn mỗi tháng.</div></div>`;
 };
 export { overviewScreen, loginScreen };

@@ -11,8 +11,14 @@ const paperCheckScreen = () => {
   );
 };
 
+/* Who cannot wait: somebody was promised a call, then who waits longest. A signed customer has no hurry. */
+const comesFirst = (one, other) =>
+  book.stageOf(one) >= 5 !== book.stageOf(other) >= 5
+    ? book.stageOf(one) - book.stageOf(other)
+    : (one.callbackAt || '9').localeCompare(other.callbackAt || '9') || daysWithoutAgent(other.carer) - daysWithoutAgent(one.carer);
+
 const handoverScreen = () => {
-  const list = book.CUSTOMERS.filter(book.needsNewAgent),
+  const list = book.CUSTOMERS.filter(book.needsNewAgent).sort(comesFirst),
     homes = homesWithoutAgent(),
     // One person can take everyone only when all of them are in the same line.
     oneLineAgents = list.length && list.every((c) => c.line === list[0].line) ? suitableAgents(list[0]).slice(0, 4) : [];

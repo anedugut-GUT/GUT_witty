@@ -2,6 +2,8 @@ import { escapeHtml, moodFace, icon, channelIcon } from '../format.js';
 import { book, CUSTOMERS, CURRENT_AGENT, MOODS, nextTask, state, stageOf, TODAY } from '../state.js';
 import { missingCallDate } from '../next-call.js';
 import { isWaitingForPrice } from '../price-approval.js';
+import { homesFor } from '../suggest.js';
+import { needsPlanningAnswer } from '../visits.js';
 import { isListening } from '../voice.js';
 import { FAIL_ICON, PASS_ICON } from '../../../shared/widgets/potential.js';
 
@@ -42,6 +44,9 @@ function depositCheckBox(c, draft) {
         );
       })
       .join('') +
+    (needsPlanningAnswer(book.findHome(draft.homeId))
+      ? '<button class="btn w" data-act="planningClear">Tôi đã hỏi, không vướng quy hoạch</button>'
+      : '') +
     (belowFloor
       ? isWaitingForPrice(c.id, draft.homeId, belowFloor.priceToApprove)
         ? '<div class="sub"><b>Đã gửi, chờ chủ công ty duyệt.</b></div>'
@@ -221,12 +226,20 @@ function careLogSheet() {
     isHomestay = c.line === 'HS';
   if (draft.signals.indexOf('appointment') >= 0 || draft.signals.indexOf('viewed') >= 0 || isClosing) {
     var HOMES_AT_FIRST = 5;
+    // The homes that suit this customer stand first, in the same order as on the customer's page.
+    var suited = (homesFor(c)?.homes ?? []).map(({ home }) => home.id);
+    var placeOf = (home) => (suited.includes(home.id) ? suited.indexOf(home.id) : suited.length);
     var cs = book.HOMES.filter(function (x) {
       return (
         x.line === c.line && (x.id === draft.homeId || (x.step >= 2 && x.step < 4 && (!isHomestay || !book.customersOfHome(x.id).length)))
       );
     }).sort(function (a, b) {
-      return (b.id === draft.homeId) - (a.id === draft.homeId) || (b.agent === CURRENT_AGENT) - (a.agent === CURRENT_AGENT);
+      return (
+        (b.id === draft.homeId) - (a.id === draft.homeId) ||
+        !!book.depositHolder(a.id, c.id) - !!book.depositHolder(b.id, c.id) ||
+        placeOf(a) - placeOf(b) ||
+        (b.agent === CURRENT_AGENT) - (a.agent === CURRENT_AGENT)
+      );
     });
     var hiddenHomes = draft.showAllHomes ? 0 : cs.length - HOMES_AT_FIRST;
     if (hiddenHomes > 0) cs = cs.slice(0, HOMES_AT_FIRST);

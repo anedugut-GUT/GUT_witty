@@ -837,6 +837,87 @@ button.quick-more {
   text-align: left;
 }
 
+/* The name of the agent on top, as a choice while nobody signed in */
+.look-as {
+  min-height: 44px;
+  padding: 0 8px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+}
+.look-as option {
+  color: #1b2a4e;
+  background: #fff;
+}
+.look-as-card {
+  padding: 14px 16px;
+  justify-content: space-between;
+}
+.look-as-card .look-as {
+  border-color: #6b7488;
+}
+
+/* Homes that suit a customer, on the customer's page */
+.match-card {
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.match-card > b {
+  font-size: 18px;
+}
+.match-card p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.match-home {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 76px;
+  text-align: left;
+}
+.match-picture {
+  flex: none;
+  width: 92px;
+  height: 72px;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.match-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 15px;
+}
+.match-text b {
+  font-size: 17px;
+}
+.match-text small {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  font-size: 14px;
+}
+.match-text i {
+  font-style: normal;
+  font-weight: 600;
+}
+.match-text .fits {
+  color: #0f5f58;
+}
+.match-text .differs {
+  color: #8a4b00;
+}
+
 /* The first box of that sheet: the pasted message fills in the rest */
 .paste-message {
   padding: 12px;

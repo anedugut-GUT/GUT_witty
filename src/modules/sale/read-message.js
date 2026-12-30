@@ -42,7 +42,7 @@ function findLine(text) {
   return '';
 }
 
-function findKind(text, line) {
+export function readKind(text, line) {
   if (line !== 'CT' && hasWord(text, 'biệt thự')) return line === 'HS' ? 'Biệt thự' : '';
   if (line === 'CT' && hasWord(text, 'nguyên căn')) return 'Nhà nguyên căn';
   if (hasWord(text, 'căn hộ|chung cư')) return 'Căn hộ';
@@ -53,8 +53,9 @@ function findKind(text, line) {
 }
 
 /* The most the customer wants to pay, in millions. A number after the billions is a part of one: "3 tỷ 2" is 3.2 billion. */
-function findMoney(text) {
-  const billions = /(\d+(?:[.,]\d+)?) ?(?:tỷ|tỉ|ty)(?!\p{L})(?: ?(rưỡi|\d{1,3})(?![\d.,]|\p{L}| ?(?:pn|phòng|m|tháng|triệu|tr|căn)))?/giu;
+export function readAmount(text) {
+  const billions =
+    /(\d+(?:[.,]\d+)?) ?(?:tỷ|tỉ|ty)(?!\p{L})(?: ?(rưỡi|\d{1,3})(?!\d|[.,]\d|\p{L}| ?(?:pn|phòng|m|tháng|triệu|tr|căn)))?/giu;
   const found = [...text.matchAll(billions)].map(([, whole, rest]) => {
     const part = rest === 'rưỡi' ? 0.5 : rest ? Number(`0.${rest}`) : 0;
     return (amount(whole) + part) * 1000;
@@ -79,7 +80,7 @@ const RANGES = {
 };
 
 function findBudget(text, line) {
-  const money = findMoney(text);
+  const money = readAmount(text);
   if (!money || !RANGES[line]) return '';
   const [first, ...others] = RANGES[line];
   if (money < first[0] || (money === first[0] && hasWord(text, 'dưới'))) return first[1];
@@ -118,7 +119,7 @@ export function readMessage(message, { areas = [], agent = '' } = {}) {
     phone: findPhone(text),
     name: findName(text, agent),
     line,
-    kind: findKind(text, usedLine),
+    kind: readKind(text, usedLine),
     budget: findBudget(text, usedLine),
     area: findArea(text, areas),
     when: findWhen(text, usedLine),

@@ -3,12 +3,11 @@ import { cardTitle, drawHomeCard, sendHomeCard } from '../../shared/widgets/home
 import { readHomeCode } from '../../shared/home-code.js';
 import housePhoto from '../customer/photos/house.jpg';
 import roomPhoto from '../customer/photos/living.jpg';
+import { isFloorPrice } from './match-homes.js';
 import { book, state, TODAY } from './state.js';
 import { render, toast } from './view.js';
 
 const twoDigits = (number) => String(number).padStart(2, '0');
-
-const isFloorPrice = (home) => home.line === 'MB' && !(+home.ownerPrice > 0) && +home.price === +home.floorPrice;
 
 /** Never the floor price, the owner's wish or a name: this picture goes to people outside the company. */
 export function cardOf(home) {

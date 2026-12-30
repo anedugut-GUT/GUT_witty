@@ -201,7 +201,9 @@ function pressQuick(value) {
 
 /* Fills the form from the pasted message. A field the message does not name keeps what the agent put there. */
 function fillFromMessage() {
-  var found = readMessage(state.add.message, { areas: commonAreas(), agent: CURRENT_AGENT });
+  // Longer names first, so "Hòa Xuân, Cẩm Lệ" is not taken for "Cẩm Lệ".
+  var areas = [...new Set(book.HOMES.map((home) => home.district).filter(Boolean))].sort((a, b) => b.length - a.length);
+  var found = readMessage(state.add.message, { areas: areas, agent: CURRENT_AGENT });
   var isEmpty = !Object.keys(found).some(function (field) {
     return field !== 'note' && found[field];
   });

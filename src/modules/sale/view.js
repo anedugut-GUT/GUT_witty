@@ -13,6 +13,7 @@ import { homeFormSheet } from './sheets/home-form.js';
 import { visitSheet } from './sheets/visit-sheet.js';
 import { book, CURRENT_AGENT, state, currentCustomer, sheetLayer, screenEl, tabBar } from './state.js';
 import { placeTour } from './tour.js';
+import { agentChoice } from './look-as.js';
 import { stopListeningElsewhere } from './voice.js';
 import { showCalculation } from '../../shared/widgets/commission-rules.js';
 
@@ -27,7 +28,9 @@ function render() {
       escapeHtml(CURRENT_AGENT) +
       ' nghỉ từ ' +
       formatDay(me.leftOn) +
-      '</p></div><div class="card" style="padding:16px"><b>Bạn không còn quyền xem sổ này</b><div class="sub">Khách và lịch sử chăm ở lại công ty. Cần bảng hoa hồng thì liên hệ công ty.</div></div><button class="btn w" data-act="logout">' +
+      '</p></div><div class="card" style="padding:16px"><b>Bạn không còn quyền xem sổ này</b><div class="sub">Khách và lịch sử chăm ở lại công ty. Cần bảng hoa hồng thì liên hệ công ty.</div></div>' +
+      (parent.person ? '' : '<div class="card row look-as-card"><b>Xem thử màn của</b>' + agentChoice() + '</div>') +
+      '<button class="btn w" data-act="logout">' +
       (parent.person ? 'Đăng xuất' : 'Đổi vai') +
       '</button>';
     return;

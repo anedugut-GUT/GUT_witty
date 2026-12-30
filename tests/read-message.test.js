@@ -68,6 +68,8 @@ test('money lands in the right range', () => {
     'mua 3 tỷ 2 phòng ngủ': '2 đến 4 tỷ',
     'mua 4 tỷ 2 phòng': '2 đến 4 tỷ',
     'mua 10 tỷ': 'Trên 7 tỷ',
+    'mua tầm 4 tỷ 7, 3 phòng': '4 đến 7 tỷ',
+    'mua tầm 4 tỷ 7.': '4 đến 7 tỷ',
     'mua đất 800 triệu': 'Dưới 2 tỷ',
     'thuê 12 triệu': '10 đến 20 triệu',
     'mua nhà': '',

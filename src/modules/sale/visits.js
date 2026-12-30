@@ -111,6 +111,22 @@ function saveHome() {
   close('Đã lưu. Khách mở link là thấy ngay.');
 }
 
+/** Planning is the only paper open, nobody wrote an answer yet, and this agent looks after the home: it can be written right here. */
+export function needsPlanningAnswer(home) {
+  const open = visits.openPapers(home);
+  const isUnasked = ['', 'Chưa hỏi'].includes(home.planningStatus || '');
+  return home.agent === CURRENT_AGENT && home.step >= 2 && isUnasked && open.length === 1 && open[0].name === 'Quy hoạch';
+}
+
+/** The agent asked the planning office and it is clear. Written with the day and the name, like on the sheet of the home. */
+export function writePlanningClear(home) {
+  if (!needsPlanningAnswer(home)) return;
+  home.planningStatus = 'Không vướng';
+  home.planningCheckedOn = visits.dayText(book.TODAY);
+  home.history.push({ date: book.TODAY, who: CURRENT_AGENT, text: 'Cập nhật quy hoạch (Không vướng) cho khách xem' });
+  addToFeed(`${CURRENT_AGENT} cập nhật căn ${home.name}`, `Sale ${CURRENT_AGENT}`);
+}
+
 function saveViewing() {
   const at = state.visitForm.at.slice(0, 16);
   if (!isMoment(at) || visits.isPast(at)) return toast(isMoment(at) ? 'Giờ này đã qua. Chọn giờ khác nhé.' : 'Chọn một giờ trước nhé.');

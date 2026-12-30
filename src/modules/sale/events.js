@@ -3,7 +3,7 @@ import { quickReplies } from './sheets/chat.js';
 import { book, CUSTOMERS, CURRENT_AGENT, colleagues, state, TODAY, currentCustomer, isConnected, screenEl, stageOf } from './state.js';
 import { redrawCustomerCards } from './screens/customers.js';
 import { isCallable, todayPlan } from './today.js';
-import { careSuggestion, passSuggestion } from './suggest.js';
+import { careSuggestion, passHomes, passSuggestion } from './suggest.js';
 import { emptyDraft, fillFromMessage, pressQuick, storyOf } from './sheets/add-customer.js';
 import { tour, placeTour } from './tour.js';
 import { askForPrice } from './price-approval.js';
@@ -15,7 +15,7 @@ import { pressCard } from './home-card.js';
 import { missingCallDate } from './next-call.js';
 import { pressReminder } from './reminders.js';
 import { dropListening, pressMicrophone } from './voice.js';
-import { pressVisit } from './visits.js';
+import { pressVisit, writePlanningClear } from './visits.js';
 import { inbox } from '../../shared/frame.js';
 import { homeGrid } from '../../shared/widgets/home-grid.js';
 import { shrinkPhoto } from '../../shared/widgets/shrink-photo.js';
@@ -342,6 +342,12 @@ document.getElementById('phone').addEventListener('click', function (e) {
         break;
       case 'suggestMessage':
         passSuggestion(currentCustomer());
+        return;
+      case 'planningClear':
+        writePlanningClear(book.findHome(state.log.homeId));
+        break;
+      case 'sendHomes':
+        passHomes(currentCustomer());
         return;
       case 'welcomeNext':
         state.welcomeStep = (state.welcomeStep || 0) + 1;
