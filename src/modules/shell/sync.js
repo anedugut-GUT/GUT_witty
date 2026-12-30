@@ -674,7 +674,7 @@ function isSomeoneElse(answer) {
 /** True when the server wants a sign-in. Someone who was locked out loses the page at once, with everything on it. */
 function isTurnedAway(answer) {
   if (!answer.signIn) return false;
-  if (!isLoaded) signInScreen.askToSignIn(answer.signIn, answer.error);
+  if (!isLoaded) signInScreen.askToSignIn(answer.signIn, answer.error, answer.email);
   else if (answer.signIn === 'needed') {
     // What was typed stays here and is sent after signing in on the other tab.
     showStatus('', 'failed');
@@ -684,6 +684,7 @@ function isTurnedAway(answer) {
       textContent: 'Hết phiên. Bấm để đăng nhập lại, đừng đóng trang',
     });
     document.getElementById('save-status').append(link);
+    signInScreen.askAgain(link, hasUnsaved());
     retryAt = Date.now() + 5000;
   } else {
     isLoaded = false;
@@ -777,6 +778,7 @@ async function load() {
       isLoaded = true;
       document.getElementById('login').classList.remove('locked');
       if (answer.person) signInScreen.welcome(answer.person);
+      else signInScreen.onOpenBook();
       redrawFrames();
     }
     showStatus('Sổ chung · ' + clockText(), 'saved');
@@ -846,6 +848,9 @@ export async function closeLinks(target) {
 /** For someone who just pressed something as a customer: the agent's screen should know at once. */
 export const refreshBook = () => load();
 
+/** Something was typed here that the server does not have yet. */
+export const hasUnsaved = () => isLoaded && Boolean(changedRows().length || waitingPhotos().length);
+
 export function startSync(screen) {
   signInScreen = screen;
   document.body.classList.add('connected');
@@ -858,6 +863,6 @@ export function startSync(screen) {
   const box = document.getElementById('blocked');
   box.querySelector('button').onclick = () => (box.style.display = 'none');
   addEventListener('beforeunload', (event) => {
-    if (isLoaded && (changedRows().length || waitingPhotos().length)) event.preventDefault();
+    if (hasUnsaved()) event.preventDefault();
   });
 }
