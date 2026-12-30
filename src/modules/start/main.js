@@ -118,9 +118,16 @@ async function fetchHomes() {
 }
 
 /** What goes to the server for the open screen. */
+/* Where this link stood, "?from=fanpage", or whose link it is, "?agent=Minh". The server knows which words count and passes over the rest. */
+const cameFrom = new URLSearchParams(location.search);
+
 const readRequest = () => {
   const { budget, name, phone, channel, isAgreed, website, time } = state;
-  const person = { wish: screen.wish, name, phone, channel, isAgreed, website };
+  const person = {
+    ...{ wish: screen.wish, name, phone, channel, isAgreed, website },
+    source: cameFrom.get('from') ?? '',
+    agent: cameFrom.get('agent') ?? '',
+  };
   if (screen.name === 'ask') return { ...person, budget };
   return { ...person, homeId: screen.homeId, viewingAt: time === OTHER_TIME ? '' : time, pay: screen.wish === 'buy' ? state.pay : '' };
 };

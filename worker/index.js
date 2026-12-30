@@ -4,7 +4,8 @@
 import { answerSignIn, withSession } from './sign-in.js';
 
 const STAFF = '/staff';
-const PASSED_ON = /^\/(book|people|departures|photos|photos\/remove|photos\/[0-9a-f-]{36}|links|links\/lock|calls|customer-requests)$/;
+const PASSED_ON =
+  /^\/(book|people|departures|photos|photos\/remove|photos\/[0-9a-f-]{36}|links|links\/lock|calls|customer-requests|customers\/delete|copies|copies\/restore)$/;
 
 export default {
   async fetch(request, env) {

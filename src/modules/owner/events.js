@@ -2,6 +2,8 @@ import { customersToRemind } from './company-state.js';
 import { book } from './format.js';
 import { handleHandover } from './handover.js';
 import { CUSTOMER_REQUESTS } from './parts.js';
+import { pressPrivacy } from './privacy.js';
+import { copiesState } from './screens/copies.js';
 import { doneTasks, ui } from './state.js';
 import { startTour } from './tour.js';
 import { goBack, openScreen, render, switchTab, toast } from './view.js';
@@ -37,6 +39,39 @@ async function changeDeparture(button) {
   render(leave ? 'handover' : 'agent:' + name);
   toast(leave ? 'Đã khóa ' + name + '. Giờ giao khách nhé' : name + ' vào được sổ lại rồi');
 }
+
+/* The link for customers, and the nightly copies. */
+document.getElementById('shell').addEventListener('click', async ({ target }) => {
+  const { copySource, copyAsk, copyRestore } = target.closest('[data-copy-source],[data-copy-ask],[data-copy-restore]')?.dataset ?? {};
+  if (copySource) {
+    const address = `${parent.location.origin}/start?from=${copySource}`;
+    await navigator.clipboard.writeText(address).then(
+      () => toast('Đã chép link'),
+      () => toast(address),
+    );
+  }
+  if (copyAsk !== undefined) {
+    copiesState.sureAbout = copyAsk;
+    render('copies');
+  }
+  if (!copyRestore) return;
+  target.closest('button').disabled = true;
+  const { error, stillToCheck = [] } = await parent.restoreCopy(copyRestore);
+  copiesState.sureAbout = '';
+  toast(error || ['Đã khôi phục sổ', ...stillToCheck].join('. '));
+  openCopies();
+});
+
+async function openCopies() {
+  const { copies, error = '' } = await parent.listCopies();
+  Object.assign(copiesState, { copies: copies ?? null, error });
+  if (ui.view.current === 'copies') render('copies');
+}
+document.getElementById('shell').addEventListener('click', ({ target }) => {
+  if (target.closest('[data-go="copies"]')) openCopies();
+  const privacyButton = target.closest('[data-privacy]');
+  if (privacyButton) pressPrivacy(privacyButton);
+});
 
 document.getElementById('shell').addEventListener('click', (e) => {
   const b = e.target.closest(

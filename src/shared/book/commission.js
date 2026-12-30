@@ -1,6 +1,14 @@
 import { TODAY } from './clock.js';
 import { signalDate, stageOf } from './customers.js';
-import { COMMISSION_RATES, COMMISSION_UNITS, COMMISSION_CONFIRMED, CUSTOMERS, MOVED_CUSTOMERS } from './records.js';
+import {
+  AGENT_SHARES,
+  AGENT_SHARES_DECIDED,
+  COMMISSION_RATES,
+  COMMISSION_UNITS,
+  COMMISSION_CONFIRMED,
+  CUSTOMERS,
+  MOVED_CUSTOMERS,
+} from './records.js';
 
 /* The rate a signed customer keeps. It is written once into the history, so a later change of the rate never changes money already earned. */
 var LOCKED_RATE_NOTE = 'Mức hoa hồng khi ký: ';
@@ -14,6 +22,16 @@ function lockedRate(c) {
     }
   }
   return null;
+}
+
+/* "…, sale nhận 50%" in that same line. Written since the company decides its own part; a line without it follows the share of today. */
+function agentShareOf(c) {
+  for (var i = 0; i < (c.hist || []).length; i++) {
+    var note = c.hist[i].note || '';
+    var found = note.indexOf(LOCKED_RATE_NOTE) === 0 && /, sale nhận (\d{1,3}(?:,\d{1,3})?)%$/.exec(note);
+    if (found) return parseFloat(found[1].replace(',', '.'));
+  }
+  return AGENT_SHARES[c.line] != null ? AGENT_SHARES[c.line] : AGENT_SHARES.MB;
 }
 
 function rateOf(c) {
@@ -36,7 +54,10 @@ function lockRate(c) {
     said: '',
     mood: 0,
     signals: [],
-    note: LOCKED_RATE_NOTE + rateText(c.line, rateOf(c)),
+    note:
+      LOCKED_RATE_NOTE +
+      rateText(c.line, rateOf(c)) +
+      (AGENT_SHARES_DECIDED[c.line] ? ', sale nhận ' + String(agentShareOf(c)).replace('.', ',') + '%' : ''),
   });
   return true;
 }
@@ -48,6 +69,7 @@ function lockSignedRates(line) {
   }).length;
 }
 
+/* The whole fee the customer pays to the company. */
 function baseCommission(c) {
   var g = c.price || 0,
     rate = rateOf(c);
@@ -62,7 +84,12 @@ function commissionNote() {
   var open = ['MB', 'CT', 'HS'].filter(function (m) {
     return !COMMISSION_CONFIRMED[m];
   });
-  return open.length ? 'Công ty chưa chốt mức ' + open.map(commissionText).join(', ') : 'Mức do chủ công ty chốt';
+  if (open.length) return 'Công ty chưa chốt mức ' + open.map(commissionText).join(', ');
+  return Object.keys(AGENT_SHARES).every(function (line) {
+    return AGENT_SHARES_DECIDED[line];
+  })
+    ? 'Mức do chủ công ty chốt'
+    : 'Phần chia giữa công ty và sale còn là đề xuất';
 }
 
 /* A customer who moved from one agent to another: the agent who cares for them when the home is sold takes half of the agents' share,
@@ -86,7 +113,33 @@ function commissionSplit(c) {
 }
 
 function commissionOf(c, name) {
-  return baseCommission(c) * (commissionSplit(c)[name] || 0);
+  return agentsPart(c) * (commissionSplit(c)[name] || 0);
+}
+
+/* The fee in two parts: what the agents share, and what stays in the company. */
+function agentsPart(c) {
+  return (baseCommission(c) * agentShareOf(c)) / 100;
+}
+function companyPart(c) {
+  return baseCommission(c) - agentsPart(c);
+}
+
+/* What the homes signed since a day bring in: the fee, the part of the agents, and what the company keeps. */
+function companyIncome(since) {
+  return CUSTOMERS.filter(function (c) {
+    var day = signalDate(c, 'signed');
+    return c.price && day && day >= since;
+  }).reduce(
+    function (sum, c) {
+      return {
+        fee: sum.fee + baseCommission(c),
+        agents: sum.agents + agentsPart(c),
+        company: sum.company + companyPart(c),
+        homes: sum.homes + 1,
+      };
+    },
+    { fee: 0, agents: 0, company: 0, homes: 0 },
+  );
 }
 
 /* Commission is paid only after the company sold the home and received all of the money.
@@ -124,6 +177,10 @@ export {
   commissionSplit,
   commissionOf,
   baseCommission,
+  agentShareOf,
+  agentsPart,
+  companyPart,
+  companyIncome,
   commissionNote,
   commissionText,
   commissionList,

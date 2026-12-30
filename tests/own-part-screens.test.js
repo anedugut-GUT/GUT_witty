@@ -84,7 +84,7 @@ test('a customer who moved on shows half of the commission, and nothing to press
   const commission = showTab('commission');
   expect(commission).toContain('Khách đã chuyển');
   expect(commission).toContain('Phần của bạn: 50%');
-  expect(commission).toContain(book.formatMoney((4 * 1.5) / 100 / 2));
+  expect(commission).toContain(book.formatMoney((4 * 1.5) / 100 / 2 / 2));
   expect(commission).not.toMatch(/data-(open|dial|act)="K9|data-open/);
 });
 

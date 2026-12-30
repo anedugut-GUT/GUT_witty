@@ -154,6 +154,10 @@ function homeFormSheet() {
       '<div class="lbl">Giờ vào xem được</div>' +
       inp('viewingHours', 'Ví dụ: sau 17 giờ') +
       '</div>';
+  o +=
+    '<div class="lbl">Số chủ nhà (không bắt buộc)</div>' +
+    inp('ownerPhone', 'Chỉ bạn và chủ công ty thấy', 'tel') +
+    '<div class="sub">Số điện thoại chỉ ghi ở ô này.</div>';
   o += '<div class="lbl">Tên gọi căn (không bắt buộc)</div>' + inp('name', 'Ví dụ: Nhà hẻm 4m · Gò Vấp');
   if (t.length)
     o +=

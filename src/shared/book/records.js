@@ -285,6 +285,11 @@ var COMMISSION_RATES = { MB: 1.5, CT: 1, HS: 20 },
   COMMISSION_CONFIRMED = {},
   COMMISSION_UNITS = { MB: '% giá bán', CT: ' tháng tiền thuê', HS: '% tiền khách ở' };
 
+/* The customer pays the fee to the company. Of every 100 this much goes to the agents, and the company keeps the rest.
+   PROPOSED by the team until the owner decides; AGENT_SHARES_DECIDED says for which lines she did. */
+var AGENT_SHARES = { MB: 50, CT: 50, HS: 30 },
+  AGENT_SHARES_DECIDED = {};
+
 /* Homes (invented). A deposit or signature holds one home; customers who are only looking may share one. */
 var HOMES = [];
 
@@ -306,6 +311,8 @@ export {
   COMMISSION_RATES,
   COMMISSION_UNITS,
   COMMISSION_CONFIRMED,
+  AGENT_SHARES,
+  AGENT_SHARES_DECIDED,
   CUSTOMERS,
   STAFF_BY_NAME,
   STAFF,

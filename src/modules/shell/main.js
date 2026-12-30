@@ -40,6 +40,12 @@ window.saveDeparture = async (name, change) => {
   Object.assign(sharedBook.STAFF_BY_NAME[name], { leftOn: change.isBack ? null : sharedBook.TODAY, leftReason: change.reason || '' });
 };
 
+/* Only for the owner who signed in. */
+const NEEDS_SERVER = { error: 'Bản chạy thử trên máy chưa có phần này.' };
+window.deleteCustomer = async (id) => (BOOK_URL ? (await import('./sync.js')).deleteCustomer(id) : NEEDS_SERVER);
+window.listCopies = async () => (BOOK_URL ? (await import('./sync.js')).listCopies() : NEEDS_SERVER);
+window.restoreCopy = async (id) => (BOOK_URL ? (await import('./sync.js')).restoreCopy(id) : NEEDS_SERVER);
+
 /* Only for an agent who signed in: the number of one customer to dial, and asking the owner for a customer. */
 window.askPhone = async (customerId) => (await import('./sync.js')).askPhone(customerId);
 window.requestCustomer = async (phone) => (await import('./sync.js')).requestCustomer(phone);

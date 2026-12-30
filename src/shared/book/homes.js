@@ -143,6 +143,8 @@ function homeFieldGroups(x) {
         ['Nội thất', x.furniture],
         ['Sổ hồng: đã xem bản gốc?', x.papersSeen],
         ['Giờ vào xem được', x.viewingHours],
+        // Everybody else gets this cell empty from the server.
+        ['Số chủ nhà', x.ownerPhone],
       ],
     ],
     [

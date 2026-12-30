@@ -13,10 +13,11 @@ function commissionRules(editable) {
         (book.COMMISSION_CONFIRMED[m.id] ? 'Đã chốt' : 'Chưa chốt') +
         '</small></div><div class="v">' +
         (editable ? rateInput(m.id) : '<b>' + book.commissionText(m.id) + '</b>') +
-        '</div></div>'
+        '</div></div>' +
+        shareRow(m.id, editable)
       );
     }).join('') +
-    '<div id="rate-confirm"></div><p>Công ty bán được nhà và nhận đủ tiền thì mới chia hoa hồng. Khách chuyển từ sale này sang sale khác thì chia 50-50: sale chăm lúc bán được nhận một nửa, các sale trước chia nhau nửa còn lại. Căn đã ký giữ mức lúc ký.</p><p class="demo-rule">Công ty chưa trừ phần nào: cách chia giữa công ty và sale nhóm còn đang đề xuất.</p></div>' +
+    '<div id="rate-confirm"></div><p><b>Khách trả phí cho công ty. Công ty giữ phần của mình trước, còn lại mới chia cho sale.</b></p><p>Công ty bán được nhà và nhận đủ tiền thì mới chia hoa hồng. Khách chuyển từ sale này sang sale khác thì chia 50-50: sale chăm lúc bán được nhận một nửa, các sale trước chia nhau nửa còn lại. Căn đã ký giữ mức lúc ký.</p><p class="demo-rule">Dòng ghi "đề xuất" là số của nhóm, chủ công ty chưa chốt.</p></div>' +
     '<div class="score-card"><b>Tính thử</b><div class="calc-tabs" style="margin-top:8px">' +
     book.BUSINESS_LINES.map(function (m, i) {
       return '<button data-line="' + m.id + '" class="' + (i ? '' : 'on') + '" aria-pressed="' + !i + '">' + m.name + '</button>';
@@ -36,6 +37,55 @@ var CALCULATOR_LABELS = {
 var writeNumber = function (value) {
   return String(Math.round(value * 1000) / 1000).replace('.', ',');
 };
+
+/* "Sale nhận 50%, công ty giữ 50%". The owner types the first number; the second follows from it. */
+function shareRow(line, editable) {
+  var share = sharedBook.AGENT_SHARES[line],
+    isDecided = sharedBook.AGENT_SHARES_DECIDED[line];
+  return (
+    '<div class="score-row share-row"><div>Trong đó sale nhận<small>' +
+    (isDecided ? '' : 'Đề xuất. ') +
+    'Công ty giữ <b data-company-share="' +
+    line +
+    '">' +
+    writeNumber(100 - share) +
+    '%</b></small></div><div class="v">' +
+    (editable
+      ? '<span style="display:inline-flex;align-items:center;gap:6px"><input class="rate-input" data-agent-share="' +
+        line +
+        '" inputmode="decimal" aria-label="Phần của sale, ' +
+        sharedBook.lineOf(line).name +
+        '" value="' +
+        writeNumber(share) +
+        '" style="width:64px;min-height:44px;margin:0;text-align:center;border:1.5px solid #1F7A3D;border-radius:10px;font:inherit;font-weight:800;background:var(--card,#fff)"><small>%</small></span>'
+      : '<b>' + writeNumber(share) + '%</b>') +
+    '</div></div>'
+  );
+}
+
+document.addEventListener('change', function (e) {
+  var line = e.target.dataset && e.target.dataset.agentShare;
+  if (!line) return;
+  var share = readNumber(e.target.value),
+    old = sharedBook.AGENT_SHARES[line],
+    name = sharedBook.lineOf(line).name;
+  if (!(share >= 0 && share <= 100)) {
+    e.target.value = writeNumber(old);
+    if (window.onRateSaved) onRateSaved('Ghi số từ 0 đến 100');
+    return;
+  }
+  share = Math.round(share * 1000) / 1000;
+  // What agents were told at signing stands: the old share is written down for every signed customer first.
+  var kept = sharedBook.lockSignedRates(line);
+  sharedBook.AGENT_SHARES[line] = share;
+  sharedBook.AGENT_SHARES_DECIDED[line] = true;
+  var words = name + ': sale nhận ' + writeNumber(share) + '%, công ty giữ ' + writeNumber(100 - share) + '%';
+  parent.FEED.unshift({ text: 'Chốt phần chia ' + words, who: 'Chủ công ty' });
+  var company = document.querySelector('[data-company-share="' + line + '"]');
+  if (company) company.textContent = writeNumber(100 - share) + '%';
+  showCalculation();
+  if (window.onRateSaved) onRateSaved('Đã lưu. ' + words + (kept ? '. ' + kept + ' khách đã ký giữ mức cũ.' : ''), 1);
+});
 
 function rateInput(m) {
   return (
@@ -76,11 +126,16 @@ function showCalculation() {
       '</button></div>';
     return;
   }
-  var h = sharedBook.baseCommission({ line: m, price: m === 'MB' ? v : v / 1000 });
+  var example = { line: m, price: m === 'MB' ? v : v / 1000 },
+    h = sharedBook.baseCommission(example);
   k.innerHTML =
     '<div class="calc-result">' +
-    'Hoa hồng tạm tính: <b>' +
+    'Khách trả phí: <b>' +
     sharedBook.formatMoney(h) +
+    '</b><br>Công ty giữ: <b>' +
+    sharedBook.formatMoney(sharedBook.companyPart(example)) +
+    '</b><br>Sale nhận: <b>' +
+    sharedBook.formatMoney(sharedBook.agentsPart(example)) +
     '</b>' +
     '<br><small>Ví dụ ' +
     writeNumber(v) +

@@ -159,7 +159,7 @@ function messageBox(draft) {
     escapeHtml(draft.message) +
     '</textarea><div class="row"><button class="btn w" data-act="pasteMessage">Dán</button><button class="btn w" data-act="readMessage">Điền hộ tôi</button></div>' +
     (draft.isRead ? '<p role="status">Đã điền hộ bên dưới. Xem lại rồi bấm lưu.</p>' : '') +
-    '</div>'
+    '</div><button class="btn w" data-act="ownLink">Hoặc gửi link của tôi, khách tự điền</button>'
   );
 }
 

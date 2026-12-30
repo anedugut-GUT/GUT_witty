@@ -10,8 +10,9 @@ import { tour, placeTour } from './tour.js';
 import { askForPrice } from './price-approval.js';
 import { readPrice } from '../../shared/price.js';
 import { readHomePrices } from './home-prices.js';
+import { hasPhoneNumber, readPhoneNumber } from './read-message.js';
 import { addToFeed, keepText, render, toast } from './view.js';
-import { pressLink } from './links.js';
+import { pass, pressLink } from './links.js';
 import { pressCard } from './home-card.js';
 import { missingCallDate } from './next-call.js';
 import { pressReminder } from './reminders.js';
@@ -124,6 +125,17 @@ function useMessage() {
   var isFilled = fillFromMessage();
   render();
   toast(isFilled ? 'Đã điền hộ. Xem lại rồi bấm lưu' : 'Chưa đọc ra gì từ tin này. Bạn gõ giúp số và tên nhé');
+}
+
+/* Whoever leaves a number through this link becomes a customer of this agent, without a word typed here. */
+function sendOwnLink() {
+  var address = parent.location.origin + '/start?agent=' + encodeURIComponent(CURRENT_AGENT);
+  pass(
+    'Em là ' + CURRENT_AGENT + ' bên công ty. Mình xem nhà và để lại số ở đây giúp em nhé: ' + address,
+    'Đã chép tin kèm link của bạn',
+  ).then(function (reply) {
+    toast(reply || address);
+  });
 }
 
 /* The phone asks before a page may read what was copied. When it says no, the agent pastes by hand. */
@@ -256,6 +268,9 @@ document.getElementById('phone').addEventListener('click', function (e) {
         break;
       case 'pasteMessage':
         pasteMessage();
+        return;
+      case 'ownLink':
+        sendOwnLink();
         return;
       case 'readMessage':
         useMessage();
@@ -571,6 +586,19 @@ document.getElementById('phone').addEventListener('click', function (e) {
           toast('Chưa lưu được. ' + (missing.length ? 'Còn thiếu: ' + missing.join(', ') : prices.problem));
           return;
         }
+        var ownerPhone = readPhoneNumber(form.ownerPhone || '');
+        if (form.ownerPhone && !ownerPhone) {
+          toast('Số chủ nhà cần đủ 10 số, bắt đầu bằng 0');
+          return;
+        }
+        // The server refuses a number in any other box, because every agent can read those. Said here, the form stays open.
+        var boxWithPhone = ['titleHolder', 'viewingHours', 'district', 'name', 'amenities', 'deposit', 'leaseTerm'].find(function (field) {
+          return hasPhoneNumber(form[field] || '');
+        });
+        if (boxWithPhone) {
+          toast('Chưa lưu: có số điện thoại nằm sai chỗ. Ghi số vào ô "Số chủ nhà" nhé');
+          return;
+        }
         var homeId =
             form.line +
             '-' +
@@ -616,6 +644,7 @@ document.getElementById('phone').addEventListener('click', function (e) {
           beds: form.beds || '',
           nightlyPrice: prices.nightlyPrice,
           amenities: form.amenities || '',
+          ownerPhone: ownerPhone,
           history: [{ date: TODAY, who: CURRENT_AGENT, text: 'Ghi căn tại nhà, đủ 5 thông tin' }],
         };
         book.HOMES.push(newHome);

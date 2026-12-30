@@ -89,6 +89,7 @@ const HOME_VISIT_FIELDS = [
   'monthlyCosts',
   'monthlyReports',
   'closedDays',
+  'ownerPhone',
 ];
 const HOME_FIELDS = [
   'id',
@@ -106,7 +107,7 @@ const HOME_FIELDS = [
   ...HOME_VISIT_FIELDS,
 ];
 const TASK_FIELDS = ['id', 'date', 'type', 'who', 'to', 'text', 'customerId', 'kind', 'state'];
-const COMMISSION_FIELDS = ['line', 'rate', 'status'];
+const COMMISSION_FIELDS = ['line', 'rate', 'status', 'agentShare'];
 const STAFF_FIELDS = ['id', 'name', 'team', 'joinedOn', 'leftOn', 'line', 'leftReason'];
 
 /* Words saved in the book, next to the codes used on screen. */
@@ -222,7 +223,12 @@ function taskCells(task, type) {
 }
 
 const commissionCells = ({ id }) =>
-  toCells(COMMISSION_FIELDS, { line: id, rate: book.COMMISSION_RATES[id], status: book.COMMISSION_CONFIRMED[id] ? CONFIRMED : 'Mức thử' });
+  toCells(COMMISSION_FIELDS, {
+    line: id,
+    rate: book.COMMISSION_RATES[id],
+    status: book.COMMISSION_CONFIRMED[id] ? CONFIRMED : 'Mức thử',
+    agentShare: book.AGENT_SHARES_DECIDED[id] ? book.AGENT_SHARES[id] : '',
+  });
 
 function rowsOnScreen() {
   const oldestFirst = (list) => list.slice().reverse();
@@ -443,6 +449,9 @@ function showCommission(rows) {
     if (book.COMMISSION_RATES[saved.line] == null) continue;
     book.COMMISSION_RATES[saved.line] = +saved.rate;
     book.COMMISSION_CONFIRMED[saved.line] = saved.status === CONFIRMED;
+    // Empty: the owner has not decided, so the share the team proposes stays on screen.
+    book.AGENT_SHARES_DECIDED[saved.line] = String(saved.agentShare ?? '') !== '';
+    if (book.AGENT_SHARES_DECIDED[saved.line]) book.AGENT_SHARES[saved.line] = +saved.agentShare;
   }
 }
 
@@ -967,6 +976,29 @@ export async function askPhone(customerId) {
 export async function requestCustomer(phone) {
   const answer = await callServer({ phone }, `${API}/customer-requests`).catch(noAnswer);
   if (!answer.ok) return isTurnedAway(answer) ? 'Đăng nhập lại nhé.' : answer.error;
+}
+
+/** Deletes one customer everywhere. Returns { homesToCheck } or { error }. */
+export async function deleteCustomer(id) {
+  const answer = await callServer({ id, confirm: true }, `${API}/customers/delete`).catch(noAnswer);
+  if (!answer.ok) return { error: isTurnedAway(answer) ? 'Đăng nhập lại nhé.' : answer.error };
+  await load();
+  return { homesToCheck: answer.homesToCheck };
+}
+
+/** The nightly copies: { copies } or { error }. */
+export async function listCopies() {
+  const answer = await callServer(undefined, `${API}/copies`).catch(noAnswer);
+  return answer.ok ? { copies: answer.copies } : { error: isTurnedAway(answer) ? 'Đăng nhập lại nhé.' : answer.error };
+}
+
+/** Puts the book back to one copy. Returns { stillToCheck } or { error }. */
+export async function restoreCopy(id) {
+  if (hasUnsaved()) return { error: 'Còn phần chưa lưu. Chờ vài giây rồi bấm lại.' };
+  const answer = await callServer({ id, confirm: true }, `${API}/copies/restore`).catch(noAnswer);
+  if (!answer.ok) return { error: isTurnedAway(answer) ? 'Đăng nhập lại nhé.' : answer.error };
+  await load();
+  return { stillToCheck: answer.stillToCheck ?? [] };
 }
 
 /** For someone who just pressed something as a customer: the agent's screen should know at once. */

@@ -19,7 +19,7 @@ const homeDetailScreen = (id) => {
  ${x.step === 1 ? `<div>${approvalButtons(x)}</div>` : ''}
  ${x.line === 'HS' && x.step >= 4 ? homestayQuestion : ''}
  ${book.needsAgent(x) ? `<button class="go ghost" style="text-align:center" data-go="assignHome:${x.id}">Giao căn cho người khác</button>` : ''}
- <div class="cd"><b>Hoa hồng</b><div style="display:flex;justify-content:space-between;padding:7px 0"><span class="lb">${book.commissionText(x.line)}${book.COMMISSION_CONFIRMED[x.line] ? '' : ' · mức thử'}</span><b>${x.line === 'HS' ? 'Tính khi khách ở' : book.formatMoney(book.baseCommission(x))}</b></div>${x.line === 'MB' ? `<div style="display:flex;justify-content:space-between;padding:7px 0;border-top:1px solid var(--line)"><span class="lb">Khách cần vay (tùy chọn)</span><b>${customers.filter((c) => c.loan && !/không/i.test(c.loan)).length}/${customers.length}</b></div>` : ''}</div>
+ <div class="cd"><b>Phí môi giới</b><div style="display:flex;justify-content:space-between;padding:7px 0"><span class="lb">${book.commissionText(x.line)}${book.COMMISSION_CONFIRMED[x.line] ? '' : ' · mức thử'}</span><b>${x.line === 'HS' ? 'Tính khi khách ở' : book.formatMoney(book.baseCommission(x))}</b></div>${x.line === 'HS' ? '' : `<div style="display:flex;justify-content:space-between;padding:7px 0;border-top:1px solid var(--line)"><span class="lb">Công ty giữ</span><b>${book.formatMoney(book.companyPart(x))}</b></div>`}${x.line === 'MB' ? `<div style="display:flex;justify-content:space-between;padding:7px 0;border-top:1px solid var(--line)"><span class="lb">Khách cần vay (tùy chọn)</span><b>${customers.filter((c) => c.loan && !/không/i.test(c.loan)).length}/${customers.length}</b></div>` : ''}</div>
  ${book
    .homeFieldGroups(x)
    .map(
