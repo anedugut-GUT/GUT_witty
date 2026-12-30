@@ -5,6 +5,7 @@ import { overviewScreen, loginScreen } from './home.js';
 import { homeDetailScreen, lineDetailScreen, homesScreen, assignHomeScreen } from './homes.js';
 import { copiesScreen } from './copies.js';
 import { measuresScreen } from './measures.js';
+import { morningScreen } from './morning.js';
 import { settingsScreen } from './settings.js';
 import { sourcesScreen } from './sources.js';
 import { wordsScreen } from './words.js';
@@ -17,6 +18,7 @@ const SCREENS = {
   home: homeDetailScreen,
   login: loginScreen,
   overview: overviewScreen,
+  morning: morningScreen,
   homes: homesScreen,
   assignHome: assignHomeScreen,
   line: lineDetailScreen,

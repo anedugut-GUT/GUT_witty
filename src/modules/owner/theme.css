@@ -573,3 +573,11 @@ html {
   flex-direction: column;
   gap: 8px;
 }
+/* Good to know, nothing is wrong */
+.task-text small.calm {
+  color: var(--sub);
+}
+/* A heading that lies on the dark picture at the top */
+.sec.on-picture {
+  color: #fff;
+}
