@@ -4,11 +4,11 @@ import { escapeHtml, topBar } from '../format.js';
 const state = { places: null, error: '', isBusy: false };
 export const wordsState = state;
 
-const placeCard = ({ id, title, text, canWipe, isByHand }) =>
+const placeCard = ({ id, title, text, canWipe }) =>
   `<div class="cd word-place"><span class="lb">${escapeHtml(title)}</span><b>“${escapeHtml(text)}”</b>${
     canWipe
       ? `<button class="go danger" data-word="${id}" data-same="yes" ${state.isBusy ? 'disabled' : ''}>Đúng người đó, xóa lời này</button>`
-      : `<span class="lb">${isByHand ? 'Nếu đúng người đó, mở chỗ này ra sửa tay. Sửa xong nó tự hết ở đây.' : 'Sổ đang dùng dòng này nên chưa xóa được. Nếu đúng người đó thì báo nhóm IT.'}</span>`
+      : '<span class="lb">Sổ đang dùng dòng này nên chưa xóa được. Nếu đúng người đó thì báo nhóm IT.</span>'
   }<button class="go ghost" data-word="${id}" data-same="no" ${state.isBusy ? 'disabled' : ''}>Đây là người khác, giữ lại</button></div>`;
 
 const explain = (count) =>
