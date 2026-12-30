@@ -17,7 +17,7 @@ const changeAgentScreen = (id) => {
   const c = book.findCustomer(id);
   return (
     topBar('Đổi người chăm') +
-    `<div class="body">${undoBar()}<div class="cd"><b style="font-size:18px">${escapeHtml(c.name)}</b><br><span class="lb">${escapeHtml(c.carer)} đang chăm</span>${book.stageOf(c) < 5 ? agentChoices(c) : '<div class="lb" style="margin-top:8px">Khách đã ký, không cần đổi.</div>'}</div></div>`
+    `<div class="body">${undoBar()}<div class="cd"><b style="font-size:18px">${escapeHtml(c.name)}</b><br><span class="lb">${escapeHtml(c.carer)} đang chăm</span>${book.stageOf(c) < 5 || book.needsNewAgent(c) ? agentChoices(c) : '<div class="lb" style="margin-top:8px">Khách đã ký, không cần đổi.</div>'}</div></div>`
   );
 };
 
@@ -61,7 +61,7 @@ const customerDetailScreen = (id) => {
    .map(([x, i]) => `<div class="${i < s ? 'done' : i === s ? (z[0] === 'sos' ? 'stuck' : 'now') : ''}"><i></i>${x}</div>`)
    .join('')}</div></div>
  ${c.line === 'HS' && s >= 5 ? homestayQuestion : ''}
- ${s < 5 ? `<div class="cd ${z[0]}" style="border:none"><div style="font-size:14px">Việc tiếp theo</div><b>${book.needsNewAgent(c) ? 'Giao cho người mới' : escapeHtml(n.text)}</b></div>${book.needsNewAgent(c) ? `<button class="go" data-go="handover">Chọn người nhận khách</button>` : remindButton(c, 'Nhắc ' + c.carer + ' làm hôm nay')}` : ''}
+ ${s < 5 || book.needsNewAgent(c) ? `<div class="cd ${z[0]}" style="border:none"><div style="font-size:14px">Việc tiếp theo</div><b>${book.needsNewAgent(c) ? 'Giao cho người mới' : escapeHtml(n.text)}</b></div>${book.needsNewAgent(c) ? `<button class="go" data-go="handover">Chọn người nhận khách</button>` : remindButton(c, 'Nhắc ' + c.carer + ' làm hôm nay')}` : ''}
  <div class="cd"><div class="lb">Hoa hồng tạm tính${s < 5 ? ' nếu khách ký' : ''}${book.COMMISSION_CONFIRMED[c.line] ? '' : ' · chưa chốt mức'}</div>${c.price ? sharers.map((x) => `<div style="display:flex;justify-content:space-between;padding:4px 0"><span>${x} · ${Math.round(split[x] * 100)}%</span><b>${book.formatMoney(book.commissionOf(c, x))}</b></div>`).join('') + (sharers.length > 1 ? '<span class="lb">Chia như đã chốt lúc ký.</span>' : '') : 'Chưa có giá căn'}</div>
  <div class="cd"><div class="lb">Chuyện đã xảy ra</div>${c.hist
    .slice(-6)
@@ -77,7 +77,7 @@ const customerDetailScreen = (id) => {
      .map((a) => `<div style="padding:3px 0">${formatDay(a.date)} · ${escapeHtml(a.who)}</div>`)
      .join('') || '<div style="padding:3px 0">Chưa ai xem.</div>'
  }<div class="lb" style="margin-top:6px">Khách yêu cầu</div><div class="chips" style="margin-top:4px">${CUSTOMER_REQUESTS.map((y, i) => `<button data-request="${c.id}|${i}">${y}</button>`).join('')}</div></div>
- ${s < 5 ? `<button class="go ghost" style="text-align:center" data-go="changeAgent:${c.id}">Đổi người chăm</button>` : ''}
+ ${s < 5 || book.needsNewAgent(c) ? `<button class="go ghost" style="text-align:center" data-go="changeAgent:${c.id}">Đổi người chăm</button>` : ''}
  <button class="row rs" data-go="agent:${c.carer}"><span>Người chăm: <b>${c.carer}</b></span>${chevron}</button></div>`
   );
 };

@@ -1,3 +1,4 @@
+import { runInNewContext } from 'node:vm';
 import { expect, test } from 'vitest';
 import { newHomeBook, typeHomeBook, typedDetails } from '../src/modules/customer/after-deposit.js';
 import { escapeAll } from '../src/modules/customer/link.js';
@@ -113,4 +114,12 @@ test('steps are written the way the server reads them, and empty ones are left o
   const text = 'contract|done|2027-01-04|notary\nloan|skipped||';
   expect(writeDeal(readDeal({ line: 'MB', dealSteps: text }))).toBe(text);
   expect(readDeal({ line: 'MB', dealSteps: undefined })).toHaveLength(5);
+});
+
+test('once the agent wrote "Đã ký" the contract step is done, also with a date made in another frame', () => {
+  for (const date of [new Date(2026, 11, 21), runInNewContext('new Date(2026, 11, 21)')]) {
+    const [contract, loan] = readDeal({ line: 'MB', dealSteps: '', hist: [{ date, signals: ['signed'] }] });
+    expect(contract).toMatchObject({ id: 'contract', state: 'done', day: '2026-12-21' });
+    expect(loan.state).toBe('waiting');
+  }
 });

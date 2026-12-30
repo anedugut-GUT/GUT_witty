@@ -18,7 +18,7 @@ const homeDetailScreen = (id) => {
       .join('')}</div></div>
  ${x.step === 1 ? `<div>${approvalButtons(x)}</div>` : ''}
  ${x.line === 'HS' && x.step >= 4 ? homestayQuestion : ''}
- ${x.step < 4 ? `<button class="go ghost" style="text-align:center" data-go="assignHome:${x.id}">Giao căn cho người khác</button>` : ''}
+ ${book.needsAgent(x) ? `<button class="go ghost" style="text-align:center" data-go="assignHome:${x.id}">Giao căn cho người khác</button>` : ''}
  <div class="cd"><b>Hoa hồng</b><div style="display:flex;justify-content:space-between;padding:7px 0"><span class="lb">${book.commissionText(x.line)}${book.COMMISSION_CONFIRMED[x.line] ? '' : ' · mức thử'}</span><b>${x.line === 'HS' ? 'Tính khi khách ở' : book.formatMoney(book.baseCommission(x))}</b></div>${x.line === 'MB' ? `<div style="display:flex;justify-content:space-between;padding:7px 0;border-top:1px solid var(--line)"><span class="lb">Khách cần vay (tùy chọn)</span><b>${customers.filter((c) => c.loan && !/không/i.test(c.loan)).length}/${customers.length}</b></div>` : ''}</div>
  ${book
    .homeFieldGroups(x)
@@ -45,7 +45,7 @@ const homesScreen = () => {
     withLoan = bought.filter((c) => c.loan && !/không/i.test(c.loan)).length,
     dayOffset = book
       .activeStaff()
-      .map((p) => [p.name, lineHomes.filter((k) => k.agent === p.name && k.step < 4).length])
+      .map((p) => [p.name, lineHomes.filter((k) => k.agent === p.name && book.needsAgent(k)).length])
       .filter((a) => a[1])
       .sort((a, b) => b[1] - a[1]);
   const levelButton = (t, s, r) =>

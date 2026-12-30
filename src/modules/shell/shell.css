@@ -250,6 +250,9 @@ h1 {
 }
 #blocked p {
   margin: 8px 0 16px;
+  max-height: 50vh;
+  overflow-y: auto;
+  white-space: pre-line;
 }
 #blocked button {
   width: 100%;

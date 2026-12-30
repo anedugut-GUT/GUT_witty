@@ -1,5 +1,20 @@
 import { escapeHtml, icon } from '../format.js';
+import { readBack } from '../home-prices.js';
 import { book, isConnected, state } from '../state.js';
+
+/* What the book understood stands under the box while the agent types. */
+function readBackLine(field) {
+  var read = readBack(state.homeForm, field);
+  return '<span style="font-weight:700;color:' + (read.isClear ? '#0f5f58' : '#B42318') + '">' + escapeHtml(read.text) + '</span>';
+}
+
+document.addEventListener('input', function (e) {
+  var field = e.target.dataset && e.target.dataset.field,
+    line = field && document.getElementById('read-' + field);
+  if (!line || !state.homeForm) return;
+  state.homeForm[field] = e.target.value;
+  line.innerHTML = readBackLine(field);
+});
 
 function homeFormSheet() {
   var form = state.homeForm,
@@ -21,6 +36,9 @@ function homeFormSheet() {
         escapeHtml(form[k] || '') +
         '">'
       );
+    },
+    price = function (k, ph, mode) {
+      return inp(k, ph, mode) + '<div class="sub" id="read-' + k + '" role="status">' + readBackLine(k) + '</div>';
     },
     seg = function (k, arr) {
       return (
@@ -98,15 +116,15 @@ function homeFormSheet() {
       '<div class="lbl">Sổ đứng tên ai</div>' +
       inp('titleHolder', 'Ví dụ: chủ nhà đứng tên') +
       '<div class="lbl">Giá bán (tỷ), khách sẽ thấy giá này</div>' +
-      inp('ownerPrice', 'Ví dụ: 4,2', 'decimal') +
+      price('ownerPrice', 'Ví dụ: 4,2', 'decimal') +
       '<div class="lbl">Giá sàn (tỷ), khách không thấy</div>' +
-      inp('floorPrice', 'Giá thấp nhất chủ chịu bán', 'decimal') +
+      price('floorPrice', 'Giá thấp nhất chủ chịu bán', 'decimal') +
       '<div class="lbl">Có thế chấp không</div>' +
       seg('mortgage', ['Không', 'Đang thế chấp', 'Chưa rõ']);
   else if (form.line === 'CT')
     o +=
       '<div class="lbl">Giá thuê (triệu một tháng)</div>' +
-      inp('rent', 'Ví dụ: 9', 'decimal') +
+      price('rent', 'Ví dụ: 9', 'decimal') +
       '<div class="lbl">Thời hạn thuê tối thiểu</div>' +
       seg('leaseTerm', ['3 tháng', '6 tháng', '12 tháng']) +
       '<div class="lbl">Tiền cọc</div>' +
@@ -116,7 +134,7 @@ function homeFormSheet() {
       '<div class="lbl">Số giường</div>' +
       inp('beds', 'Ví dụ: 6', 'numeric') +
       '<div class="lbl">Giá một đêm chủ muốn (nghìn)</div>' +
-      inp('nightlyPriceInput', 'Ví dụ: 900', 'numeric') +
+      price('nightlyPriceInput', 'Ví dụ: 900', 'numeric') +
       '<div class="lbl">Tiện nghi</div>' +
       inp('amenities', 'Ví dụ: wifi, máy lạnh, bếp');
   o += '</div><button class="btn w" data-act="moreFields">' + (form.more ? 'Ẩn bớt' : 'Ghi thêm (không bắt buộc)') + '</button>';
@@ -128,7 +146,7 @@ function homeFormSheet() {
       inp('floors', 'Ví dụ: 3', 'numeric') +
       '</div></div><div class="lbl">Mặt tiền hay hẻm</div>' +
       seg('frontage', ['Mặt tiền', 'Hẻm xe hơi', 'Hẻm xe máy']) +
-      (form.line === 'MB' ? '' : '<div class="lbl">Giá sàn</div>' + inp('floorPrice', 'Giá thấp nhất chủ chịu')) +
+      (form.line === 'MB' ? '' : '<div class="lbl">Giá sàn</div>' + price('floorPrice', 'Giá thấp nhất chủ chịu')) +
       '<div class="lbl">Nội thất</div>' +
       seg('furniture', ['Không có', 'Cơ bản', 'Đầy đủ']) +
       '<div class="lbl">Sổ hồng đã xem bản gốc?</div>' +

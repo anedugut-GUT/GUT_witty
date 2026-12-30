@@ -6,8 +6,9 @@ import { isCallable, todayPlan } from './today.js';
 import { careSuggestion, passSuggestion } from './suggest.js';
 import { emptyDraft, pressQuick, storyOf } from './sheets/add-customer.js';
 import { tour, placeTour } from './tour.js';
-import { isWaitingForPrice } from './sheets/care-log.js';
-import { priceRequestText } from '../../shared/price-request.js';
+import { askForPrice } from './price-approval.js';
+import { readPrice } from '../../shared/price.js';
+import { readHomePrices } from './home-prices.js';
 import { addToFeed, keepText, render, toast } from './view.js';
 import { pressLink } from './links.js';
 import { pressCard } from './home-card.js';
@@ -381,18 +382,7 @@ document.getElementById('phone').addEventListener('click', function (e) {
           askedCheck = book.depositChecks(askedCustomer, askedHome.id, state.log.offer).find(function (x) {
             return x.priceToApprove;
           });
-        if (!askedCheck || isWaitingForPrice(inbox.lead, askedCustomer.id, askedHome.id, askedCheck.priceToApprove)) return;
-        inbox.lead.push({
-          by: CURRENT_AGENT,
-          priceFor: askedCustomer.id,
-          to: askedHome.id,
-          text: priceRequestText(CURRENT_AGENT, askedHome, askedCustomer, {
-            priceText: askedCheck.priceText,
-            floorText: askedCheck.text.replace(/^.* thấp hơn g/, 'G') + '.',
-          }),
-        });
-        addToFeed(CURRENT_AGENT + ' xin duyệt giá ' + askedCheck.priceText + ' căn ' + askedHome.id, 'Sale ' + CURRENT_AGENT);
-        render();
+        if (!askForPrice(askedCustomer, askedHome, askedCheck)) return;
         toast('Đã gửi chủ công ty duyệt. Chưa nhận cọc.');
         return;
       case 'miss':
@@ -487,11 +477,10 @@ document.getElementById('phone').addEventListener('click', function (e) {
         }
         form.tried = true;
         var missing = book.missingFields(form);
-        // Without it a customer sees no price and cannot make an offer.
-        if (form.line === 'MB' && !(parseFloat(String(form.ownerPrice || '').replace(',', '.')) > 0)) missing.push('Giá bán');
-        if (missing.length) {
+        var prices = readHomePrices(form);
+        if (missing.length || prices.problem) {
           render();
-          toast('Chưa lưu được. Còn thiếu: ' + missing.join(', '));
+          toast('Chưa lưu được. ' + (missing.length ? 'Còn thiếu: ' + missing.join(', ') : prices.problem));
           return;
         }
         var homeId =
@@ -511,7 +500,7 @@ document.getElementById('phone').addEventListener('click', function (e) {
         var newHome = {
           id: homeId,
           line: form.line,
-          price: form.line === 'MB' ? num(form.ownerPrice) || 0 : form.line === 'CT' ? (num(form.rent) || 0) / 1000 : 0,
+          price: form.line === 'MB' ? prices.ownerPrice : form.line === 'CT' ? (prices.rent || 0) / 1000 : 0,
           name: homeName,
           district: (form.district || '').trim(),
           step: 0,
@@ -526,18 +515,18 @@ document.getElementById('phone').addEventListener('click', function (e) {
           area: num(form.area),
           floors: form.floors || '',
           frontage: form.frontage || '',
-          ownerPrice: num(form.ownerPrice),
-          floorPrice: form.line === 'MB' ? num(form.floorPrice) : form.floorPrice || '',
+          ownerPrice: prices.ownerPrice,
+          floorPrice: prices.floorPrice,
           furniture: form.furniture || '',
           papersSeen: form.papersSeen || 'Chưa',
           viewingHours: form.viewingHours || '',
           titleHolder: form.titleHolder || '',
           mortgage: form.mortgage || '',
-          rent: num(form.rent),
+          rent: prices.rent,
           leaseTerm: form.leaseTerm || '',
           deposit: form.deposit || '',
           beds: form.beds || '',
-          nightlyPrice: num(form.nightlyPriceInput) ? num(form.nightlyPriceInput) / 1000 : '',
+          nightlyPrice: prices.nightlyPrice,
           amenities: form.amenities || '',
           history: [{ date: TODAY, who: CURRENT_AGENT, text: 'Ghi căn tại nhà, đủ 5 thông tin' }],
         };
@@ -669,12 +658,13 @@ document.getElementById('phone').addEventListener('click', function (e) {
         customer.callbackAt = draft.callbackAt || '';
         if (draft.homeId && !customer.price && !draft.price) customer.price = book.findHome(draft.homeId).price || 0;
         if (!customer.price && (draft.signals.indexOf('deposit') >= 0 || draft.signals.indexOf('signed') >= 0)) {
-          var price = parseFloat(String(draft.price || '').replace(',', '.'));
-          if (!(price > 0)) {
-            toast('Ghi giá căn để sổ tính hoa hồng');
+          // Only a homestay gets here. The others took the price that was checked against the floor.
+          var price = readPrice(draft.price, 'CT');
+          if (!price) {
+            toast('Ghi tiền khách trả một kỳ ở, ví dụ 8 triệu');
             return;
           }
-          customer.price = customer.line === 'MB' ? price : price / 1000;
+          customer.price = price / 1000;
         }
         if (customer.story === 'Khách mới, chưa nói chuyện lần nào.')
           customer.story = 'Vào sổ hôm nay, ' + CURRENT_AGENT + ' đã nói chuyện.';

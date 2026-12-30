@@ -2,7 +2,7 @@
 import { dealList, dealNow, fullDay, isRental, keepDays, nextWishes, repairLines } from './after-deposit.js';
 import { greet, priceStepper } from './customer-page.js';
 import { addDays, formatDate, formatTime } from './moments.js';
-import { exactMoney } from './rules.js';
+import { exactMoney, exactPrice } from './rules.js';
 import { addressPart, myDataParts, peopleParts } from './shared-parts.js';
 import {
   askTwice,
@@ -53,7 +53,7 @@ function offerNow(state, view, { key: offerId, price }) {
     card: nowCard({
       kind: 'gold',
       label: tone('needed', 'Bạn cần trả lời'),
-      title: `Khách trả ${exactMoney(price)}`,
+      title: `Khách trả ${exactPrice(price)}`,
       text: `Đang chào ${priceText(view.home.price, isRental(view))}. Đồng ý ở đây chưa phải nhận cọc.`,
       more: isAnswering ? counter() : isSure ? refuse : pair(second('counter', 'Trả mức khác', { ask: 'counter' }), refuse),
     }),
@@ -147,8 +147,8 @@ const offersPart = ({ offers }) =>
           value: `${offers.length} mức`,
           body: bill(
             offers.map(({ price, state, reply }) => [
-              exactMoney(price),
-              state === 'countered' ? `Bạn trả lời ${exactMoney(reply)}` : OFFER_NAMES[state],
+              exactPrice(price),
+              state === 'countered' ? `Bạn trả lời ${exactPrice(reply)}` : OFFER_NAMES[state],
             ]),
           ),
         },
