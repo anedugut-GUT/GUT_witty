@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import worker from '../worker/index.js';
 
@@ -62,4 +63,11 @@ test('after signing in the first page opens, and other addresses are plain files
   const signedIn = await call('/staff/sign-in');
   expect([signedIn.status, signedIn.headers.get('location')]).toEqual([302, '/']);
   expect(await (await call('/staffing')).text()).toBe('file /staffing');
+});
+
+test('every address our own screens ask for gets through to the server of the book', async () => {
+  const asked = [...readFileSync('src/modules/shell/sync.js', 'utf8').matchAll(/\$\{API\}(\/[a-z/-]+[a-z])`/g)].map(([, path]) => path);
+  expect(asked.length).toBeGreaterThan(8);
+  const env = { BOOK: { fetch: async () => Response.json({ ok: true }) } };
+  for (const path of asked) expect((await worker.fetch(new Request(`https://site.example/staff${path}`), env)).status, path).toBe(200);
 });

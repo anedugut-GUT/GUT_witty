@@ -1,6 +1,7 @@
 /* What a customer asked about their own data, on the owner's screen: call again, or delete everything. Only the company owner decides it. */
 import { book, escapeHtml, formatDay } from './format.js';
-import { goBack, render, toast } from './view.js';
+import { wordsState } from './screens/words.js';
+import { goBack, openScreen, render, toast } from './view.js';
 
 const DELETE_WORDS = /tự bấm: xin xóa thông tin|^Khách yêu cầu: Xóa dữ liệu/;
 export const DAYS_TO_DELETE = 20; // the law gives this many days from the request
@@ -32,7 +33,7 @@ export function privacyCard(customer) {
     );
   if (isSure)
     parts.push(
-      `<b>Xóa hẳn ${escapeHtml(customer.name)}?</b><span class="lb">Xóa khỏi sổ, khỏi bản sao mỗi đêm, và khóa link đã gửi. Không lấy lại được. Bản dự phòng của nhà cung cấp máy chủ tự hết trong 30 ngày.</span><button class="go danger" data-privacy="delete">Xóa hẳn</button><button class="go ghost" data-privacy="keep">Thôi, giữ lại</button>`,
+      `<b>Xóa hẳn ${escapeHtml(customer.name)}?</b><span class="lb">Xóa khỏi sổ, khỏi bản sao mỗi đêm, và khóa link đã gửi. Các bản cất trước lần khôi phục cũng bị xóa. Không lấy lại được. Bản dự phòng của nhà cung cấp máy chủ tự hết trong 30 ngày.</span><button class="go danger" data-privacy="delete">Xóa hẳn</button><button class="go ghost" data-privacy="keep">Thôi, giữ lại</button>`,
     );
   else {
     if (request) parts.push('<button class="go ghost" data-privacy="mistake">Khách bấm nhầm, giữ thông tin</button>');
@@ -58,20 +59,18 @@ export async function pressPrivacy(button) {
   } else if (action === 'ask' || action === 'keep') sureAbout = action === 'ask' ? customer.id : '';
   else {
     button.disabled = true;
-    const { error, homesToCheck = [], customersToCheck = [], messagesToCheck = 0 } = await parent.deleteCustomer(customer.id);
+    const { error, places = [] } = await parent.deleteCustomer(customer.id);
     if (error) {
       button.disabled = false;
       return toast(error);
     }
     sureAbout = '';
     goBack();
+    if (!places.length) return toast('Đã xóa hẳn khách này');
     // A program cannot know whether "Chị An" in somebody else's words is the same person, so the owner reads those places.
-    const places = [
-      homesToCheck.length && `căn ${homesToCheck.join(', ')}`,
-      customersToCheck.length && `hồ sơ ${customersToCheck.join(', ')}`,
-      messagesToCheck && `${messagesToCheck} lời nhắn`,
-    ].filter(Boolean);
-    return toast(places.length ? `Đã xóa hồ sơ. Còn nhắc tên này ở: ${places.join('; ')}. Mở ra sửa giúp` : 'Đã xóa hẳn khách này');
+    Object.assign(wordsState, { places, error: '' });
+    openScreen('words');
+    return toast(`Đã xóa hồ sơ. Còn ${places.length} chỗ cần bạn xem`);
   }
   render(`customer:${customer.id}`);
 }

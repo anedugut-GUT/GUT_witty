@@ -4,6 +4,7 @@ import { handleHandover } from './handover.js';
 import { CUSTOMER_REQUESTS } from './parts.js';
 import { pressPrivacy } from './privacy.js';
 import { copiesState } from './screens/copies.js';
+import { wordsState } from './screens/words.js';
 import { doneTasks, ui } from './state.js';
 import { startTour } from './tour.js';
 import { goBack, openScreen, render, switchTab, toast } from './view.js';
@@ -67,8 +68,28 @@ async function openCopies() {
   Object.assign(copiesState, { copies: copies ?? null, error });
   if (ui.view.current === 'copies') render('copies');
 }
+/** Where a deleted person may still be named. Opened by the owner, or right after a customer was deleted. */
+async function openWords() {
+  const { places, error = '' } = await parent.listWords();
+  Object.assign(wordsState, { places: places ?? null, error });
+  if (ui.view.current === 'words') render('words');
+}
+async function decideWord({ word, same }) {
+  if (wordsState.isBusy) return;
+  wordsState.isBusy = true;
+  render('words');
+  const { places, error } = await parent.decideWord(Number(word), same === 'yes');
+  wordsState.isBusy = false;
+  if (places) wordsState.places = places;
+  if (ui.view.current === 'words') render('words');
+  toast(error || (same === 'yes' ? 'Đã xóa lời này' : 'Đã giữ lại'));
+  if (error) openWords();
+}
 document.getElementById('shell').addEventListener('click', ({ target }) => {
   if (target.closest('[data-go="copies"]')) openCopies();
+  if (target.closest('[data-go="words"]')) openWords();
+  const wordButton = target.closest('[data-word]');
+  if (wordButton) decideWord(wordButton.dataset);
   const privacyButton = target.closest('[data-privacy]');
   if (privacyButton) pressPrivacy(privacyButton);
 });

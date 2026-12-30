@@ -43,6 +43,8 @@ window.saveDeparture = async (name, change) => {
 /* Only for the owner who signed in. */
 const NEEDS_SERVER = { error: 'Bản chạy thử trên máy chưa có phần này.' };
 window.deleteCustomer = async (id) => (BOOK_URL ? (await import('./sync.js')).deleteCustomer(id) : NEEDS_SERVER);
+window.listWords = async () => (BOOK_URL ? (await import('./sync.js')).listWords() : NEEDS_SERVER);
+window.decideWord = async (id, isSamePerson) => (BOOK_URL ? (await import('./sync.js')).decideWord(id, isSamePerson) : NEEDS_SERVER);
 window.listCopies = async () => (BOOK_URL ? (await import('./sync.js')).listCopies() : NEEDS_SERVER);
 window.restoreCopy = async (id) => (BOOK_URL ? (await import('./sync.js')).restoreCopy(id) : NEEDS_SERVER);
 

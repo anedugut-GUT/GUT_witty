@@ -541,6 +541,7 @@ html {
 }
 
 /* What a customer asked about their data, and the nightly copies */
+.word-place,
 .privacy-card {
   display: flex;
   flex-direction: column;

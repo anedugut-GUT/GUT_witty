@@ -7,6 +7,7 @@ import { copiesScreen } from './copies.js';
 import { measuresScreen } from './measures.js';
 import { settingsScreen } from './settings.js';
 import { sourcesScreen } from './sources.js';
+import { wordsScreen } from './words.js';
 import { coachingScreen, commissionRulesScreen, leavingScreen, staffScreen, staffDetailScreen } from './staff.js';
 
 const SCREENS = {
@@ -32,5 +33,6 @@ const SCREENS = {
   copies: copiesScreen,
   measures: measuresScreen,
   sources: sourcesScreen,
+  words: wordsScreen,
 };
 export { SCREENS };

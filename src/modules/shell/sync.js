@@ -978,12 +978,25 @@ export async function requestCustomer(phone) {
   if (!answer.ok) return isTurnedAway(answer) ? 'Đăng nhập lại nhé.' : answer.error;
 }
 
-/** Deletes one customer everywhere. Returns where the name still stands, or { error }. */
+/** Deletes one customer everywhere. Returns the places where the name may still stand, or { error }. */
 export async function deleteCustomer(id) {
   const answer = await callServer({ id, confirm: true }, `${API}/customers/delete`).catch(noAnswer);
   if (!answer.ok) return { error: isTurnedAway(answer) ? 'Đăng nhập lại nhé.' : answer.error };
   await load();
-  return { homesToCheck: answer.homesToCheck, customersToCheck: answer.customersToCheck, messagesToCheck: answer.messagesToCheck };
+  return { places: answer.wordsToCheck };
+}
+
+const placesOf = (answer) =>
+  answer.ok ? { places: answer.wordsToCheck } : { error: isTurnedAway(answer) ? 'Đăng nhập lại nhé.' : answer.error };
+
+/** Where a deleted person may still be named: { places } or { error }. */
+export const listWords = async () => placesOf(await callServer(undefined, `${API}/customers/words`).catch(noAnswer));
+
+/** The owner read one place. isSamePerson: the words go. Returns the places that are left, or { error }. */
+export async function decideWord(id, isSamePerson) {
+  const answer = await callServer({ id, isSamePerson }, `${API}/customers/words`).catch(noAnswer);
+  if (answer.ok && isSamePerson) await load();
+  return placesOf(answer);
 }
 
 /** The nightly copies: { copies } or { error }. */
