@@ -118,6 +118,7 @@ const CONFIRMED = 'Đã chốt';
 let savedRows = {}; // cells last saved, by "table|id"
 let versions = {};
 let lastAnswer = { ...Object.fromEntries(TABLES.map((table) => [table, []])), moved: [], photos: {} };
+let mark = ''; // which book this page holds, in the words of the server. Empty: ask for all of it
 let isBusy = false;
 let isLoaded = false;
 let failures = 0;
@@ -877,19 +878,22 @@ async function load() {
   if (isBusy || (isLoaded && changedRows().length)) return;
   isBusy = true;
   try {
-    const answer = await callServer();
+    // Asked every half minute. With the mark the server mostly answers "the same", instead of sending the whole book over mobile data.
+    const answer = await callServer(undefined, isLoaded && mark ? `${BOOK_URL}?mark=${encodeURIComponent(mark)}` : BOOK_URL);
     if (isTurnedAway(answer)) {
       if (!isLoaded) showStatus('', '');
       return;
     }
     if (!answer.ok) throw new Error(answer.error);
     if (isSomeoneElse(answer)) return;
+    if (answer.isSame) return showStatus('Sổ chung · ' + clockText(), 'saved');
     if (isLoaded && changedRows().length) return;
     const newDay = answer.data.today !== toIsoDay(book.TODAY) && toIsoDay(new Date()) !== toIsoDay(book.TODAY);
     if (isLoaded && newDay) {
       location.reload();
       return;
     }
+    mark = answer.mark ?? '';
     if (isLoaded) showIfNew(answer.data);
     else {
       showBook(answer.data);

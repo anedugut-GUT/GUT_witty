@@ -28,7 +28,7 @@ const bookOf = (customers, more = {}) => ({
 const copy = (value) => JSON.parse(JSON.stringify(value));
 const LAN = { email: 'lan@mail.example', name: 'Lan', role: 'sale' };
 
-let book, sync, sale, elements, sent, answers, server;
+let book, sync, sale, elements, sent, answers, server, asked, serverMark;
 const reply = (answer) => answers.push(answer);
 const second = () => vi.advanceTimersByTimeAsync(1000);
 const names = () => book.CUSTOMERS.map(({ name }) => name);
@@ -47,6 +47,8 @@ beforeEach(async () => {
   vi.resetModules();
   openingPerson = LAN;
   sent = [];
+  asked = [];
+  serverMark = '';
   answers = [];
   elements = fakePage(['save-status', 'blocked', 'login', 'f-sale', 'f-owner', 'toastL']);
   elements.blocked.parts = { p: { textContent: '' }, button: {} };
@@ -57,7 +59,12 @@ beforeEach(async () => {
   vi.stubGlobal('FEED', []);
   vi.stubGlobal('location', { reload: vi.fn() });
   vi.stubGlobal('fetch', async (url, { method, body }) => {
-    if (method !== 'POST') return Response.json({ ok: true, person: openingPerson, photos: {}, data: copy(server) });
+    if (method !== 'POST') {
+      asked.push(url);
+      if (serverMark && url.endsWith(`?mark=${serverMark}`))
+        return Response.json({ ok: true, person: openingPerson, mark: serverMark, isSame: true });
+      return Response.json({ ok: true, person: openingPerson, photos: {}, mark: serverMark, data: copy(server) });
+    }
     sent.push({ url, ...JSON.parse(body) });
     const answer = answers.shift() ?? { ok: true };
     return Response.json(url === '/staff/book' ? { data: copy(server), ...answer } : answer);
@@ -245,4 +252,24 @@ test('the number to dial and the wish for a customer have their own addresses', 
     throw new Error('offline');
   });
   expect((await sync.askPhone('K1')).error).toContain('Mất mạng');
+});
+
+test('the whole book is sent once, and again only when something changed', async () => {
+  serverMark = '7.0.2026-12-30.abc';
+  await open(bookOf([customer('KH-1', 'Anh Một')]));
+  await vi.advanceTimersByTimeAsync(60_000);
+  expect(asked).toEqual(['/staff/book', ...Array(2).fill('/staff/book?mark=7.0.2026-12-30.abc')]);
+  expect(names()).toEqual(['Anh Một']);
+  serverMark = '8.0.2026-12-30.abc';
+  server = bookOf([customer('KH-1', 'Anh Một'), customer('KH-2', 'Chị Hai')]);
+  await vi.advanceTimersByTimeAsync(30_000);
+  expect(names()).toEqual(['Anh Một', 'Chị Hai']);
+  await vi.advanceTimersByTimeAsync(30_000);
+  expect(asked.at(-1)).toBe('/staff/book?mark=8.0.2026-12-30.abc');
+});
+
+test('a server that knows no marks is asked for the whole book, as before', async () => {
+  await open(bookOf([customer('KH-1', 'Anh Một')]));
+  await vi.advanceTimersByTimeAsync(30_000);
+  expect(asked).toEqual(['/staff/book', '/staff/book']);
 });
