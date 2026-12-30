@@ -1,4 +1,4 @@
-import { book, MOODS, PHASE_COLORS, phaseOf } from './state.js';
+import { book, MOODS } from './state.js';
 
 function escapeHtml(s) {
   return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
@@ -42,6 +42,8 @@ var ICONS = {
   up: '<path d="M6 15l6-6 6 6"/>',
   next: '<path d="M9 5l7 7-7 7"/>',
   close: '<path d="M6 6l12 12M18 6L6 18"/>',
+  image: '<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 16l5-5 4 4 3-3 4 4"/>',
+  link: '<path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/>',
   bell: '<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15zM10 21h4"/>',
   chat: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',
   pen: '<path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/>',
@@ -118,33 +120,13 @@ function moodFace(m, s) {
   );
 }
 
-function stageBar(st, lbl, kh) {
-  kh = kh || {};
-  var o = '<div aria-label="Chặng ' + book.stageName(kh, st) + '"><div style="display:flex;gap:6px">';
-  for (var p = 0; p < 3; p++) {
-    o += '<div style="flex:1 1 0;display:flex;gap:2px">';
-    for (var i = p * 3; i < Math.min(p * 3 + 3, 8); i++) {
-      var c = i < st ? PHASE_COLORS[phaseOf(i)] : i === st ? '#C9A54A' : '#DDE1E7';
-      o += '<span style="flex:1 1 0;height:7px;border-radius:4px;background:' + c + '"></span>';
-    }
-    o += '</div>';
-  }
-  o += '</div>';
-  if (lbl) {
-    o += '<div style="display:flex;gap:6px;margin-top:5px">';
-    ['Trước', 'Trong', 'Sau'].forEach(function (t, p) {
-      o +=
-        '<span style="flex:1 1 0;font-size:13px;font-weight:' +
-        (phaseOf(st) === p ? 800 : 600) +
-        ';color:' +
-        (phaseOf(st) === p ? '#1B2A4E' : '#5E6573') +
-        '">' +
-        t +
-        (phaseOf(st) === p ? ' · ' + book.stageName(kh, st) : '') +
-        '</span>';
-    });
-    o += '</div>';
-  }
+/* Where the customer stands on the whole way, and what comes next. */
+function stageBar(stage, customer) {
+  var STAGES = 8,
+    o = '<div class="stage-names"><b>' + book.stageName(customer, stage) + '</b>';
+  if (stage + 1 < STAGES) o += '<span>Tiếp: ' + book.stageName(customer, stage + 1) + '</span>';
+  o += '</div><div class="stage-line" role="img" aria-label="Bước ' + (stage + 1) + ' trên ' + STAGES + '">';
+  for (var i = 0; i < STAGES; i++) o += '<i class="' + (i < stage ? 'done' : i === stage ? 'now' : '') + '"></i>';
   return o + '</div>';
 }
 

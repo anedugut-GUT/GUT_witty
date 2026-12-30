@@ -135,10 +135,3 @@ export function careSuggestion(customer) {
     message: `${hello} Em chọn được căn hợp với ${title}. ${capital(title)} rảnh hôm nào để em hẹn đi xem ạ?`,
   };
 }
-
-/** Sends the ready message to Zalo or copies it. Nothing is sent by itself. */
-export async function passSuggestion(customer) {
-  if (!isCallable(customer)) return;
-  const reply = await pass(careSuggestion(customer).message, 'Đã chép tin mẫu. Dán vào Zalo của khách, sửa cho hợp rồi gửi');
-  toast(reply || 'Máy này không chép tự động được. Giữ vào tin để chép');
-}

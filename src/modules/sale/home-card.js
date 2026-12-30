@@ -63,11 +63,16 @@ export async function pressCard(action) {
   if (reply) toast(reply);
 }
 
-export const cardPart = (home) =>
-  home.step < 2 || home.step >= 4
-    ? ''
-    : `<div class="card visit-card"><h2>Thiệp căn nhà</h2>${
-        state.card?.facts === factsOf(home)
-          ? `<img class="home-card" src="${state.card.address}" alt="Thiệp căn nhà"><button class="btn y" data-card="send">Gửi qua Zalo hoặc lưu ảnh</button>`
-          : '<p>Một tấm ảnh có hình, giá, giấy tờ. Không có giá sàn và tên chủ nhà.</p><button class="btn y" data-card="make">Tạo thiệp gửi khách</button>'
-      }</div>`;
+/** The folded row on the page of a home that is on offer. */
+export const cardRow = (home) =>
+  home.step >= 2 &&
+  home.step < 4 && {
+    id: 'card',
+    picture: 'image',
+    title: 'Thiệp gửi khách',
+    content: `<div class="card visit-card">${
+      state.card?.facts === factsOf(home)
+        ? `<img class="home-card" src="${state.card.address}" alt="Thiệp căn nhà"><button class="btn y" data-card="send">Gửi qua Zalo hoặc lưu ảnh</button>`
+        : '<p>Một tấm ảnh có hình, giá, giấy tờ. Không có giá sàn và tên chủ nhà.</p><button class="btn y" data-card="make">Tạo thiệp gửi khách</button>'
+    }</div>`,
+  };

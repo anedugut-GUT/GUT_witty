@@ -23,7 +23,7 @@ function commissionCard() {
   );
   return `<h2 class="section-title">Hoa hồng tháng ${month.getMonth() + 1}${ESTIMATE}</h2><div id="signed-homes" class="card money-card">
   <b class="money-total">${book.formatMoney(sum(signed.map(({ amount }) => amount)))}</b>
-  <p>${signed.length ? `${signed.length} căn đã ký. Công ty nhận đủ tiền thì mới chia.` : 'Tháng này chưa có căn nào ký.'} ${escapeHtml(book.commissionNote())}</p>${rows.join('')}</div>`;
+  <p>${signed.length ? `${signed.length} căn đã ký. Công ty nhận đủ tiền thì mới chia.` : 'Tháng này chưa có căn nào ký.'}</p>${rows.join('')}</div>`;
 }
 
 /* They went to see a home, or put down money. Those with money down come first. */
@@ -54,7 +54,7 @@ export function meScreen() {
   const isRulesOpen = state.section === 'rules';
   return `${screenHead('Của tôi', agentChoice() || escapeHtml(CURRENT_AGENT))}${commissionCard()}${closeToDeal()}${goodHabits()}
   <div class="card more-list"><button class="more-row" data-section="rules" aria-expanded="${isRulesOpen}">${icon('coin', 20)}<span class="more-name"><b>Luật hoa hồng và tính thử</b></span><span class="more-arrow">${icon(isRulesOpen ? 'up' : 'down', 18)}</span></button></div>
-  ${isRulesOpen ? commissionRules() : ''}
+  ${isRulesOpen ? `${commissionRules()}<p class="sub">${escapeHtml(book.commissionNote())}</p>` : ''}
   <div class="card more-list"><button class="more-row" data-tab="overview">${icon('chart', 20)}<span class="more-name"><b>Xem cả sổ</b></span>${icon('next', 18)}</button>
   <button class="more-row" data-act="help">${icon('help', 20)}<span class="more-name"><b>Sổ này hoạt động thế nào</b></span>${icon('next', 18)}</button>
   <button class="more-row" data-act="logout">${icon('swap', 20)}<span class="more-name"><b>${parent.person ? 'Đăng xuất' : 'Đổi vai'}</b></span>${icon('next', 18)}</button></div>`;

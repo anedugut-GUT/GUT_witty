@@ -53,7 +53,7 @@ function laterViewings(customers) {
     .filter((customer) => stageOf(customer) < 4 && visits.hasViewing(customer) && customer.viewingAt.slice(0, 10) > lastDay)
     .sort((a, b) => a.viewingAt.localeCompare(b.viewingAt));
   if (!later.length) return '';
-  return `<h2 class="section-title">Lịch xem sắp tới</h2><div class="card plain-rows">${later
+  return `<h2 class="section-title">Lịch xem nhà sắp tới</h2><div class="card plain-rows">${later
     .map((customer) => {
       const [hour, day] = visits.formatMoment(customer.viewingAt).split(', ');
       return `<button class="plain-row" data-open="${customer.id}"><span class="row-time"><b>${hour}</b><small>${day.slice(-5)}</small></span>

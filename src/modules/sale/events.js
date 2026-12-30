@@ -3,7 +3,7 @@ import { quickReplies } from './sheets/chat.js';
 import { book, CUSTOMERS, CURRENT_AGENT, colleagues, state, TODAY, currentCustomer, isConnected, screenEl, stageOf } from './state.js';
 import { redrawCustomerCards } from './screens/customers.js';
 import { isCallable, todayPlan } from './today.js';
-import { passHomes, passSuggestion } from './suggest.js';
+import { careSuggestion, passHomes } from './suggest.js';
 import { emptyDraft, fillFromMessage, findByPhone, wholeNumber, pressQuick, storyOf } from './sheets/add-customer.js';
 import { tour, placeTour } from './tour.js';
 import { askForPrice } from './price-approval.js';
@@ -18,7 +18,7 @@ import { startSave, undoSave } from './undo.js';
 import { dropListening, pressMicrophone } from './voice.js';
 import { pressVisit, writePlanningClear } from './visits.js';
 import { inbox } from '../../shared/frame.js';
-import { homeGrid } from '../../shared/widgets/home-grid.js';
+import { redrawHomes } from './home-list.js';
 import { shrinkPhoto } from '../../shared/widgets/shrink-photo.js';
 
 var MAX_PHOTOS = 12; // the server refuses more
@@ -33,6 +33,8 @@ document.addEventListener('keydown', function (e) {
   if (state.log || state.hand || state.help || state.chat || state.add || state.visitForm || state.sheet) {
     keepText();
     state.chat = false;
+    if (state.isChatOnly) state.current = null;
+    state.isChatOnly = false;
     state.add = null;
     state.log = null;
     state.hand = false;
@@ -52,6 +54,12 @@ document.addEventListener('input', function (e) {
     render();
     return;
   }
+  if (e.target.id === 'home-search') {
+    state.homeQuery = e.target.value;
+    state.wholeHomeList = '';
+    redrawHomes();
+    return;
+  }
   if (e.target.id !== 'customer-search') return;
   state.query = e.target.value;
   state.showAll = false;
@@ -59,6 +67,14 @@ document.addEventListener('input', function (e) {
 });
 
 document.getElementById('phone').addEventListener('change', function (e) {
+  var filter = e.target.dataset.homeFilter;
+  if (filter) {
+    if (e.target.value) state.homeFilters[filter] = e.target.value;
+    else delete state.homeFilters[filter];
+    state.wholeHomeList = '';
+    render();
+    return;
+  }
   if (e.target.id !== 'photo-input' && e.target.id !== 'more-photos-input') return;
   keepText();
   // Kept here because the person may already be on another screen when the last photo is ready.
@@ -155,6 +171,8 @@ function useMessage() {
 /* The phone asks before a page may read what was copied. When it says no, the agent pastes by hand. */
 function pasteMessage() {
   var draft = state.add;
+  draft.isPasteOpen = true;
+  render();
   var pasteByHand = function () {
     if (state.add !== draft) return;
     document.getElementById('add-message').focus();
@@ -180,7 +198,7 @@ document.getElementById('phone').addEventListener('input', function (e) {
 
 document.getElementById('phone').addEventListener('click', function (e) {
   var t = e.target.closest(
-    '[data-open],[data-tab],[data-group],[data-result],[data-write],[data-act],[data-pick],[data-channel],[data-mood],[data-signal],[data-to],[data-ease],[data-quick-reply],[data-home],[data-sale-home-line],[data-call],[data-callback],[data-dial],[data-section],[data-log-home],[data-choice],[data-consent],[data-quick],[data-visit],[data-link],[data-remind],[data-card]',
+    '[data-open],[data-tab],[data-group],[data-result],[data-write],[data-act],[data-pick],[data-channel],[data-mood],[data-signal],[data-to],[data-ease],[data-quick-reply],[data-home],[data-more-homes],[data-callback],[data-dial],[data-section],[data-log-home],[data-choice],[data-consent],[data-quick],[data-visit],[data-link],[data-remind],[data-card]',
   );
   if (!t) return;
   var d = t.dataset;
@@ -223,8 +241,10 @@ document.getElementById('phone').addEventListener('click', function (e) {
     state.add = null;
     state.section = '';
     state.current = d.open || d.write;
+    state.isChatOnly = Boolean(d.write);
     if (d.write) {
       state.chat = true;
+      state.isExamplesOpen = false;
       state.chatText = '';
     }
   } else if (d.tab) {
@@ -234,14 +254,12 @@ document.getElementById('phone').addEventListener('click', function (e) {
     state.homeId = null;
   } else if (d.home) {
     state.homeFrom = { tab: state.tab, current: state.current };
+    state.section = '';
     state.homeId = d.home;
     state.tab = 'homes';
     state.current = null;
     screenEl.scrollTop = 0;
-  } else if ('saleHomeLine' in d) {
-    state.homeLine = d.saleHomeLine;
-    homeGrid.showAll = false;
-  } else if ('call' in d) state.showCompanyHomes = d.call === '1';
+  } else if (d.moreHomes) state.wholeHomeList = state.wholeHomeList === d.moreHomes ? '' : d.moreHomes;
   else if (d.callback) {
     state.log.callbackAt = state.log.callbackAt === d.callback && !state.log.isOtherDay ? '' : d.callback;
     state.log.isOtherDay = false;
@@ -282,8 +300,10 @@ document.getElementById('phone').addEventListener('click', function (e) {
     suggestDay();
   } else if (d.to) state.to = d.to;
   else if (d.ease) state.log.ces = +d.ease;
-  else if (d.quickReply != null) state.chatText = quickReplies(currentCustomer())[+d.quickReply];
-  else
+  else if (d.quickReply != null) {
+    state.chatText = quickReplies(currentCustomer())[+d.quickReply];
+    state.isExamplesOpen = false;
+  } else
     switch (d.act) {
       case 'back':
         state.current = null;
@@ -373,6 +393,7 @@ document.getElementById('phone').addEventListener('click', function (e) {
         CUSTOMERS.push(newCustomer);
         state.add = null;
         state.current = newCustomer.id;
+        state.isChatOnly = false;
         screenEl.scrollTop = 0;
         addToFeed(CURRENT_AGENT + ' thêm khách mới ' + newCustomer.name, 'Sale ' + CURRENT_AGENT);
         toast('Đã thêm. Khách này ghi tên bạn chăm.');
@@ -427,9 +448,17 @@ document.getElementById('phone').addEventListener('click', function (e) {
       case 'go':
         state.welcome = false;
         break;
-      case 'suggestMessage':
-        passSuggestion(currentCustomer());
-        return;
+      case 'useMessage':
+        state.chat = true;
+        state.isExamplesOpen = false;
+        state.chatText = careSuggestion(currentCustomer()).message;
+        break;
+      case 'chatExamples':
+        state.isExamplesOpen = !state.isExamplesOpen;
+        break;
+      case 'clearHomeFilters':
+        state.homeFilters = {};
+        break;
       case 'planningClear':
         writePlanningClear(book.findHome(state.log.homeId));
         break;
@@ -461,6 +490,7 @@ document.getElementById('phone').addEventListener('click', function (e) {
         break;
       case 'chat':
         state.chat = true;
+        state.isExamplesOpen = false;
         state.chatText = '';
         break;
       case 'send':
@@ -483,6 +513,8 @@ document.getElementById('phone').addEventListener('click', function (e) {
         }
         state.add = null;
         state.chat = false;
+        if (state.isChatOnly) state.current = null;
+        state.isChatOnly = false;
         state.log = null;
         state.hand = false;
         state.help = false;

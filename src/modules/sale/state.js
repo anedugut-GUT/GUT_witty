@@ -52,6 +52,10 @@ var state = {
   card: null,
   log: null,
   sheet: '', // 'plus' or 'inbox'
+  homeQuery: '',
+  homeFilters: {}, // line, step, area, sort: only what the agent chose
+  wholeHomeList: '', // 'mine' or 'others': the list that is shown to the end
+  isChatOnly: false, // the chat was opened from a list, so closing it leads back there
   homeFrom: null, // where the open home was opened, so going back leads there
   toast: '',
   welcome: true,
