@@ -41,6 +41,12 @@ function render() {
     state.chat = false;
     state.hand = false;
   }
+  if (state.call && state.call.id !== state.current) state.call = null;
+  if (
+    state.refusedDrafts.length &&
+    !(state.add || state.log || state.homeForm || state.visitForm || state.chat || state.hand || state.help || state.welcome)
+  )
+    state.add = state.refusedDrafts.shift();
   var sheet = sheetLayer.querySelector('.sheet'),
     sheetScroll = sheet ? sheet.scrollTop : 0,
     sheetKey = state.log ? 'log' : state.hand ? 'hand' : state.help ? 'help' : state.welcome ? 'w' : state.visitForm ? 'visit' : '',

@@ -64,6 +64,8 @@ import {
   homeStatus,
 } from './homes.js';
 import {
+  SCOPE,
+  MOVED_CUSTOMERS,
   PHONE_VIEWS,
   HOMES,
   BUSINESS_LINES,
@@ -141,6 +143,8 @@ export const sharedBook = {
   SIGNAL_STAGE: SIGNAL_STAGE,
   MOODS: MOODS,
   CUSTOMERS: CUSTOMERS,
+  MOVED_CUSTOMERS: MOVED_CUSTOMERS,
+  scope: SCOPE,
   BUSINESS_LINES: BUSINESS_LINES,
   STAFF: STAFF,
   STAFF_BY_NAME: STAFF_BY_NAME,

@@ -5,6 +5,7 @@ import { sharedBook as book } from '../../shared/book/index.js';
 import { API, BOOK_URL, needsSignIn } from '../../shared/config.js';
 import { sendNextPhoto, showPhotos, waitingPhotos } from './home-photos.js';
 import { refusedRows } from './refused-rows.js';
+import { isAbout, ownPart } from './own-part.js';
 
 const EDITABLE_TABLES = ['customers', 'care', 'homes', 'tasks', 'commission'];
 const TABLES = [...EDITABLE_TABLES, 'staff'];
@@ -115,12 +116,13 @@ const CONFIRMED = 'Đã chốt';
 
 let savedRows = {}; // cells last saved, by "table|id"
 let versions = {};
-let lastAnswer = { ...Object.fromEntries(TABLES.map((table) => [table, []])), photos: {} };
+let lastAnswer = { ...Object.fromEntries(TABLES.map((table) => [table, []])), moved: [], photos: {} };
 let isBusy = false;
 let isLoaded = false;
 let failures = 0;
 let isSendingApart = false; // a save was refused, so the parts go one by one until the refused one is found
 let retryAt = 0;
+let agent = ''; // the agent who signed in and gets only their own part of the book. Empty: the whole book
 let signInScreen; // what the first page does once someone signed in, or has to
 
 const rowKey = (table, id) => `${table}|${id}`;
@@ -304,6 +306,30 @@ function parseSplit(text) {
   );
 }
 
+/** Customers who went to another agent after a deposit. Only what the commission needs is kept, whatever the server sends. */
+function showMovedCustomers(rows, careEntries) {
+  replaceAll(
+    book.MOVED_CUSTOMERS,
+    rows.map(({ cells }) => {
+      const saved = toRecord(CUSTOMER_FIELDS, cells);
+      return {
+        id: saved.id,
+        name: 'Khách đã chuyển',
+        phone: '',
+        story: '',
+        line: keyOf(LINE_NAMES, saved.line) || 'MB',
+        carer: saved.carer,
+        previousAgents: saved.previousAgents ? String(saved.previousAgents).split(', ') : [],
+        price: +saved.price || 0,
+        homeId: saved.homeId,
+        agreedPrice: +saved.agreedPrice || 0,
+        finalSplit: parseSplit(saved.finalSplit),
+        hist: careEntries[saved.id] || [],
+      };
+    }),
+  );
+}
+
 function showCustomers(rows, careEntries) {
   const known = Object.fromEntries(book.CUSTOMERS.map((customer) => [customer.id, customer]));
   replaceAll(
@@ -420,9 +446,26 @@ function showCommission(rows) {
   }
 }
 
+const saleScreen = () => document.getElementById('f-sale').contentWindow;
+const LEFT = 'Khách này không còn do bạn chăm, nên phần đang ghi về khách đã đóng và chưa được lưu. Cần hỏi thì nhắn chủ công ty.';
+
+/** Customers of this agent who are not in the answer any more: the owner gave them to somebody else. */
+function findGone(answer) {
+  if (!agent) return [];
+  const here = new Set(answer.customers.map(({ cells }) => cells[0]));
+  return Object.keys(savedRows)
+    .filter((key) => key.startsWith('customers|'))
+    .map((key) => key.slice('customers|'.length))
+    .filter((id) => !here.has(id));
+}
+
 function showBook(answer) {
+  const gone = findGone(answer);
+  book.scope.isOwnOnly = Boolean(agent);
+  const careEntries = careByCustomer(answer.care);
   showStaff(answer.staff);
-  showCustomers(answer.customers, careByCustomer(answer.care));
+  showCustomers(answer.customers, careEntries);
+  showMovedCustomers(answer.moved, careEntries);
   showHomes(answer.homes, answer.photos);
   showTasks(answer.tasks);
   showCommission(answer.commission);
@@ -430,6 +473,7 @@ function showBook(answer) {
   for (const table of EDITABLE_TABLES) for (const { cells, version } of answer[table]) versions[rowKey(table, cells[0])] = version;
   savedRows = Object.fromEntries(rowsOnScreen().map(({ table, cells }) => [rowKey(table, cells[0]), cells]));
   lastAnswer = answer;
+  if (gone.length && saleScreen().leaveCustomers(gone)) showBlocked(LEFT);
 }
 
 /* ---- What changed, and what to do when someone else changed it too ---- */
@@ -448,6 +492,31 @@ function changedRows() {
     if (!onScreen.has(key) && (table === 'care' || table === 'tasks')) changed.push({ table, cells, undo: true });
   }
   return changed;
+}
+
+/** Rows about customers who may not be sent: gone to another agent, or refused as new. A step that a gone customer gave a home goes too. */
+function leaveOutCustomers(mine, answer, ids) {
+  const customers = ids.map((id) => ({ id, name: book.findCustomer(id)?.name, homeId: book.findCustomer(id)?.homeId }));
+  const isNew = ({ table, cells }) => !savedRows[rowKey(table, cells[0])];
+  const isKept = (change) => {
+    if (customers.some((customer) => isAbout(change, customer, isNew(change)))) return false;
+    // A line of mine that the server took out of my part of the book never comes back as a new one.
+    if (change.table === 'care' || change.table === 'tasks')
+      return isNew(change) || answer[change.table].some((row) => row.cells[0] === change.cells[0]);
+    if (change.table !== 'homes' || !customers.some(({ homeId }) => homeId === change.cells[0]) || isNew(change)) return true;
+    const before = savedRows[rowKey('homes', change.cells[0])];
+    putBack(change.cells, before, [homeCell('step'), homeCell('history')]);
+    return !sameCells(change.cells, before);
+  };
+  return mine.filter(isKept);
+}
+
+/** The server refuses a number that is in the book already, but does not say which. So new customers go one at a time. */
+function sendOneNewCustomer(changed) {
+  if (!agent) return changed;
+  const isNewCustomer = ({ table, cells }) => table === 'customers' && !savedRows[rowKey(table, cells[0])];
+  const later = changed.filter(isNewCustomer).slice(1);
+  return changed.filter((change) => !later.some(({ cells: [id, name] }) => isAbout(change, { id, name }, true)));
 }
 
 const visitCells = VISIT_FIELDS.map((field) => CUSTOMER_FIELDS.indexOf(field));
@@ -579,8 +648,12 @@ function mergeRows(mine, answer, refusedId) {
   return lost;
 }
 
-/** Shows the merged book. My rows are compared with what the server holds now, so the next round sends what is still different. */
-function applyMerged(answer, mine, refusedId) {
+/** Shows the merged book. My rows are compared with what the server holds now, so the next round sends what is still different.
+    sameId: a new customer whose number was in the book already. */
+function applyMerged(answer, changed, refusedId, sameId) {
+  const gone = findGone(answer);
+  const mine = agent ? leaveOutCustomers(changed, answer, sameId ? [...gone, sameId] : gone) : changed;
+  const isLeftOut = gone.some((id) => changed.some((change) => isAbout(change, { id })));
   const cellsByRow = () =>
     Object.fromEntries(EDITABLE_TABLES.flatMap((table) => answer[table].map(({ cells }) => [rowKey(table, cells[0]), cells.slice()])));
   const onServer = cellsByRow();
@@ -599,7 +672,8 @@ function applyMerged(answer, mine, refusedId) {
   }
   versions = mergedVersions;
   redrawFrames();
-  if (refusedId) return;
+  if (isLeftOut) showBlocked(LEFT);
+  if (refusedId || isLeftOut) return;
   const names = [...book.CUSTOMERS, ...book.HOMES].filter(({ id }) => lost.has(id)).map(({ name }) => name);
   if (names.length) showBlocked(`${names.join(', ')} vừa có người khác đổi cùng lúc với bạn. Phần đó chưa lưu. Xem lại rồi làm lại nhé.`);
 }
@@ -608,13 +682,17 @@ function applyMerged(answer, mine, refusedId) {
 function onlyMyChanges(answer, mine) {
   const sentCells = Object.fromEntries(mine.map((change) => [rowKey(change.table, change.cells[0]), change.cells]));
   const known = new Set(TABLES.flatMap((table) => lastAnswer[table].map((row) => table + JSON.stringify(row))));
+  const here = new Set(TABLES.flatMap((table) => answer[table].map((row) => rowKey(table, row.cells[0]))));
+  // A row that is missing now was taken away by somebody else, such as a customer who went to another agent.
+  if (TABLES.some((table) => lastAnswer[table].some((row) => !here.has(rowKey(table, row.cells[0]))))) return false;
+  if (JSON.stringify(answer.moved) !== JSON.stringify(lastAnswer.moved)) return false;
   return TABLES.every((table) =>
     answer[table].every((row) => known.has(table + JSON.stringify(row)) || sameCells(sentCells[rowKey(table, row.cells[0])], row.cells)),
   );
 }
 
 function showIfNew(answer) {
-  const content = (a) => JSON.stringify([...TABLES, 'photos'].map((part) => a[part]));
+  const content = (a) => JSON.stringify([...TABLES, 'moved', 'photos'].map((part) => a[part]));
   if (content(answer) === content(lastAnswer)) return;
   showBook(answer);
   redrawFrames();
@@ -659,6 +737,9 @@ async function callServer(body, url = BOOK_URL) {
   for (const table of TABLES) answer.data?.[table]?.forEach((row) => (row.cells = row.cells.map(cleanCell)));
   // Only opening the book lists the photos. Other answers carry the rows alone.
   if (answer.data) answer.data.photos = answer.photos ?? lastAnswer.photos;
+  // Only opening the book says who is asking.
+  if (answer.data && 'person' in answer) agent = answer.person?.role === 'sale' ? answer.person.name : '';
+  if (answer.data?.customers) Object.assign(answer.data, ownPart(answer.data.customers, agent, CUSTOMER_FIELDS.indexOf('carer')));
   return answer;
 }
 
@@ -693,6 +774,20 @@ function isTurnedAway(answer) {
   return true;
 }
 
+const PHONE_CELL = CUSTOMER_FIELDS.indexOf('phone');
+
+/** A new number is sent whole, once. From the answer on, the phone of the agent holds the half hidden one, and that is no change to send. */
+function takeHiddenPhones(answer) {
+  if (!agent) return;
+  for (const { cells } of answer.customers) {
+    const customer = book.findCustomer(cells[0]);
+    const saved = savedRows[rowKey('customers', cells[0])];
+    if (!customer || !saved) continue;
+    customer.phone = saved[PHONE_CELL] = String(cells[PHONE_CELL]);
+    saleScreen().forgetDraft(customer.id);
+  }
+}
+
 function markSaved(sent, answer) {
   const sentKeys = new Set();
   for (const change of sent) {
@@ -706,11 +801,14 @@ function markSaved(sent, answer) {
   }
 }
 
-const IS_FULL = /đã đầy/; // nothing is wrong with the rows then, so they stay here and are tried again
+const IS_FULL = /đã đầy|gần đầy|quá nhiều dòng/; // nothing is wrong with the rows then, so they stay here and are tried again
+
+const findNewCustomer = (sent) =>
+  agent && sent.find(({ table, cells }) => table === 'customers' && !savedRows[rowKey(table, cells[0])])?.cells[0];
 
 async function save() {
   if (!isLoaded || isBusy || Date.now() < retryAt) return;
-  const changed = changedRows();
+  const changed = sendOneNewCustomer(changedRows());
   if (!changed.length) isSendingApart = false;
   const sent = (isSendingApart ? splitRows(changed)[0] : changed).slice(0, 300);
   if (!sent.length) return;
@@ -722,7 +820,9 @@ async function save() {
     if (isTurnedAway(answer)) return;
     if (answer.ok) {
       markSaved(sent, answer.data);
-      if (!changedRows().length) {
+      takeHiddenPhones(answer.data);
+      if (findGone(answer.data).length) applyMerged(answer.data, changedRows());
+      else if (!changedRows().length) {
         if (onlyMyChanges(answer.data, sent)) lastAnswer = answer.data;
         else showIfNew(answer.data);
       }
@@ -732,6 +832,15 @@ async function save() {
     } else if (answer.blocked && answer.viewingOf) {
       applyMerged(answer.data, changedRows(), answer.viewingOf);
       showBlocked(answer.error);
+    } else if (answer.blocked && answer.samePhone && answer.data && findNewCustomer(sent)) {
+      const id = findNewCustomer(sent);
+      applyMerged(answer.data, changedRows(), '', id);
+      showStatus('Khách mới chưa lưu', 'failed');
+      saleScreen().showSamePhone(id, answer.error);
+    } else if (answer.blocked && answer.data && findGone(answer.data).length) {
+      // A customer went to another agent while this was on its way. The rest that was typed is still good.
+      applyMerged(answer.data, changedRows());
+      showStatus('Lần vừa rồi chưa lưu', 'failed');
     } else if (answer.blocked && answer.data && !IS_FULL.test(answer.error)) {
       if (!isSendingApart && splitRows(sent).length > 1) isSendingApart = true;
       else {
@@ -842,6 +951,21 @@ export async function makeLink(target) {
 /** Closes every link of one customer or home owner. Returns what went wrong, or nothing. */
 export async function closeLinks(target) {
   const answer = await callServer(target, `${API}/links/lock`).catch(() => ({ error: 'Mất mạng. Thử lại nhé.' }));
+  if (!answer.ok) return isTurnedAway(answer) ? 'Đăng nhập lại nhé.' : answer.error;
+}
+
+const noAnswer = () => ({ error: 'Mất mạng. Thử lại nhé.' });
+
+/** The whole number of one customer, to dial at once. The server notes who asked. Returns { phone } or { error }. */
+export async function askPhone(customerId) {
+  const answer = await callServer({ customerId }, `${API}/calls`).catch(noAnswer);
+  if (answer.ok) return { phone: String(answer.phone ?? '') };
+  return { error: isTurnedAway(answer) ? 'Đăng nhập lại nhé.' : answer.error };
+}
+
+/** Asks the owner for a customer whose number is in the book already. Returns what went wrong, or nothing. */
+export async function requestCustomer(phone) {
+  const answer = await callServer({ phone }, `${API}/customer-requests`).catch(noAnswer);
   if (!answer.ok) return isTurnedAway(answer) ? 'Đăng nhập lại nhé.' : answer.error;
 }
 

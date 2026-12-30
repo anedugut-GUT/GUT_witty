@@ -2,6 +2,7 @@ import { avatar, ring, stageBar, escapeHtml, moodFace, formatDay, icon, channelI
 import { findCustomers } from '../find-customers.js';
 import { customerDealCard } from '../after-deposit.js';
 import { readDeal } from '../../../shared/book/after-deposit.js';
+import { callButton } from '../call.js';
 import { calendarLink, hasCallAhead } from '../next-call.js';
 import { remindersCard } from '../reminders.js';
 import { commissionInReach, isCallable, needsToday, shortLabel, todayPlan } from '../today.js';
@@ -211,11 +212,12 @@ function customerListScreen() {
     (state.filter === 'bought' ? 'on' : '') +
     '">Đã ký · ' +
     bought.length +
-    '</button><button data-filter="others" class="' +
-    (state.filter === 'others' ? 'on' : '') +
-    '">Bạn khác · ' +
-    others.length +
-    '</button></div>';
+    '</button>' +
+    // The customers of other agents are not in this part of the book, so there is nothing to count.
+    (book.scope.isOwnOnly
+      ? ''
+      : '<button data-filter="others" class="' + (state.filter === 'others' ? 'on' : '') + '">Bạn khác · ' + others.length + '</button>') +
+    '</div>';
   if (state.filter === 'others') {
     var countByAgent = {};
     others.forEach(function (c) {
@@ -248,7 +250,11 @@ function customerListScreen() {
       escapeHtml(state.query) +
       '">';
   o += '<div id="customer-list" style="display:flex;flex-direction:column;gap:12px">' + customerCards(show) + '</div>';
-  o += '<button class="link-button" data-tab="overview">' + icon('chart', 18) + ' Xem cả sổ</button>';
+  o +=
+    '<button class="link-button" data-tab="overview">' +
+    icon('chart', 18) +
+    (book.scope.isOwnOnly ? ' Tổng quan khách của tôi' : ' Xem cả sổ') +
+    '</button>';
   return o;
 }
 
@@ -392,11 +398,9 @@ function customerScreen() {
           ? '<div class="visit-card"><b>Khách xin đừng gọi và nhắn</b><p>Khách vẫn tự xem và tự bấm trên màn của họ. Muốn nói chuyện lại thì chờ khách mở liên hệ.</p></div><button class="btn w" data-act="log">Ghi lại</button>'
           : (messageFirst
               ? '<button class="btn y big" data-act="chat">' + chatIcon + 'Nhắn cho khách</button>'
-              : '<button class="btn y big" data-act="call">' + icon('phone', 20) + 'Gọi khách</button>') +
+              : callButton(c, 'y big', 'Gọi khách')) +
             '<div class="row contact-row">' +
-            (messageFirst
-              ? '<button class="btn w" data-act="call">' + icon('phone', 18) + 'Gọi</button>'
-              : '<button class="btn w" data-act="chat">' + chatIcon + 'Nhắn</button>') +
+            (messageFirst ? callButton(c, 'w', 'Gọi') : '<button class="btn w" data-act="chat">' + chatIcon + 'Nhắn</button>') +
             '<button class="btn w" data-act="log">' +
             icon('plus', 18) +
             'Ghi lại</button></div>';

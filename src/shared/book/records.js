@@ -290,4 +290,23 @@ var HOMES = [];
 
 /* Who looked at which phone number */
 var PHONE_VIEWS = [{ date: sampleDate(18, 12), who: 'Minh', customerId: 'KH-0148', text: 'Xem số để gọi' }];
-export { PHONE_VIEWS, HOMES, BUSINESS_LINES, COMMISSION_RATES, COMMISSION_UNITS, COMMISSION_CONFIRMED, CUSTOMERS, STAFF_BY_NAME, STAFF };
+
+/* Someone who signed in as an agent gets only their own part of the book. isOwnOnly is true then, and nothing here may be read as the whole company. */
+var SCOPE = { isOwnOnly: false };
+
+/* Customers who moved to another agent and put down money. They have no name, phone or story. Only the commission of the earlier agent
+   and the question whether a home is held read them. They stand apart from CUSTOMERS, so no list, count or search meets them and none is ever sent. */
+var MOVED_CUSTOMERS = [];
+export {
+  SCOPE,
+  MOVED_CUSTOMERS,
+  PHONE_VIEWS,
+  HOMES,
+  BUSINESS_LINES,
+  COMMISSION_RATES,
+  COMMISSION_UNITS,
+  COMMISSION_CONFIRMED,
+  CUSTOMERS,
+  STAFF_BY_NAME,
+  STAFF,
+};

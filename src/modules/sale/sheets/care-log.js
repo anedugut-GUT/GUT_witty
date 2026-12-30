@@ -61,7 +61,8 @@ document.addEventListener('input', function (e) {
   var k = document.getElementById('deposit-checks');
   if (e.target.id !== 'offer-input' || !k || !state.log) return;
   state.log.offer = e.target.value;
-  k.innerHTML = depositCheckBox(book.findCustomer(state.log.id), state.log);
+  var customer = book.findCustomer(state.log.id);
+  if (customer) k.innerHTML = depositCheckBox(customer, state.log);
 });
 
 /* When to call again: three quick choices, or any day and hour. */
@@ -231,7 +232,13 @@ function careLogSheet() {
     var placeOf = (home) => (suited.includes(home.id) ? suited.indexOf(home.id) : suited.length);
     var cs = book.HOMES.filter(function (x) {
       return (
-        x.line === c.line && (x.id === draft.homeId || (x.step >= 2 && x.step < 4 && (!isHomestay || !book.customersOfHome(x.id).length)))
+        x.line === c.line &&
+        (x.id === draft.homeId ||
+          (x.step >= 2 &&
+            x.step < 4 &&
+            (!isHomestay || !book.customersOfHome(x.id).length) &&
+            // Who owns the homestay of another agent is not in this part of the book, so it is not offered as free.
+            (!isHomestay || !book.scope.isOwnOnly || x.agent === CURRENT_AGENT)))
       );
     }).sort(function (a, b) {
       return (

@@ -1,6 +1,6 @@
 import { TODAY } from './clock.js';
 import { signalDate, stageOf } from './customers.js';
-import { COMMISSION_RATES, COMMISSION_UNITS, COMMISSION_CONFIRMED, CUSTOMERS } from './records.js';
+import { COMMISSION_RATES, COMMISSION_UNITS, COMMISSION_CONFIRMED, CUSTOMERS, MOVED_CUSTOMERS } from './records.js';
 
 /* The rate a signed customer keeps. It is written once into the history, so a later change of the rate never changes money already earned. */
 var LOCKED_RATE_NOTE = 'Mức hoa hồng khi ký: ';
@@ -99,10 +99,11 @@ function moneyStepOf(c) {
 }
 
 function commissionList(name, since, until) {
-  return CUSTOMERS.filter(function (c) {
-    var d = signalDate(c, 'signed');
-    return d && d >= since && (!until || d < until) && commissionSplit(c)[name];
-  })
+  return CUSTOMERS.concat(MOVED_CUSTOMERS)
+    .filter(function (c) {
+      var d = signalDate(c, 'signed');
+      return d && d >= since && (!until || d < until) && commissionSplit(c)[name];
+    })
     .map(function (c) {
       return { customer: c, share: commissionSplit(c)[name], amount: commissionOf(c, name), date: signalDate(c, 'signed') };
     })

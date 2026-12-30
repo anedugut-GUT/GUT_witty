@@ -1,5 +1,6 @@
 import { escapeHtml, formatDay } from '../format.js';
 import { readMessage } from '../read-message.js';
+import { findByMaskedPhone } from '../find-customers.js';
 import { book, CURRENT_AGENT, state, lastContact } from '../state.js';
 
 var LINES = [
@@ -71,10 +72,37 @@ function storyOf(draft) {
   return [parts.length ? parts.join(' · ') + '.' : '', note].filter(Boolean).join(' ');
 }
 
+/* The server found the number in the book. It does not say whose customer it is, and neither does this. Only the agent's own customers are named. */
+function samePhonePart(draft) {
+  var mine = findByMaskedPhone(book.CUSTOMERS, draft.phone);
+  return (
+    '<div class="card" style="padding:16px;display:flex;flex-direction:column;gap:6px;border:2px solid #B42318"><b style="font-size:18px">Chưa lưu khách này</b><div style="font-size:15px;line-height:1.5">' +
+    escapeHtml(draft.samePhone) +
+    '<br>Số vừa nhập: ' +
+    escapeHtml(draft.phone) +
+    '</div></div>' +
+    (mine
+      ? '<button class="btn w" data-open="' + mine.id + '">Có thể là khách của bạn: ' + escapeHtml(mine.name) + '. Mở xem</button>'
+      : '') +
+    // The agent's own customer: there is nobody to ask for them.
+    (/bạn đang chăm/.test(draft.samePhone)
+      ? ''
+      : draft.isAsked
+        ? '<div class="done-note">Đã gửi lời xin tới chủ công ty</div>'
+        : '<button class="btn y" data-act="askForCustomer"' +
+          (draft.isAsking ? ' disabled' : '') +
+          '>' +
+          (draft.isAsking ? 'Đang gửi…' : 'Xin chủ công ty giao khách này') +
+          '</button>') +
+    '<button class="btn w" data-act="backToForm">Quay lại phần đã ghi để sửa số</button>'
+  );
+}
+
 function addCustomerSheet() {
   var A = state.add,
     o =
       '<div class="sheet-bg" data-act="closebg"><div class="sheet" role="dialog" aria-label="Thêm khách mới"><div class="grab"></div><div class="row" style="justify-content:space-between"><b style="font-size:20px">Thêm khách mới</b><button data-act="close" style="min-height:44px;padding:0 6px;font-weight:600;color:#5E6573">Huỷ</button></div>';
+  if (A.samePhone) return o + samePhonePart(A) + '</div></div>';
   if (A.dup) {
     var d = A.dup,
       l = lastContact(d);
@@ -116,7 +144,10 @@ function addCustomerSheet() {
     '</div>' +
     moreButton(A) +
     (A.isMoreOpen ? moreFields(A, areas, typedArea) : '') +
-    '<button class="btn y" data-act="check">Lưu khách vào sổ</button><button data-act="demo" style="min-height:44px;font-size:14px;font-weight:600;color:#6B5110;text-decoration:underline">Thử một số đã có người chăm</button>';
+    '<button class="btn y" data-act="check">Lưu khách vào sổ</button>' +
+    (book.scope.isOwnOnly
+      ? ''
+      : '<button data-act="demo" style="min-height:44px;font-size:14px;font-weight:600;color:#6B5110;text-decoration:underline">Thử một số đã có người chăm</button>');
   return o + '</div></div>';
 }
 

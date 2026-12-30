@@ -152,7 +152,7 @@ function homeDetailScreen() {
   });
   o +=
     '<div class="card" style="padding:14px 16px"><b>' +
-    (x.line === 'HS' ? 'Chủ nhà' : 'Khách đã xem căn') +
+    (x.line === 'HS' ? 'Chủ nhà' : book.scope.isOwnOnly ? 'Khách của bạn xem căn' : 'Khách đã xem căn') +
     ' · ' +
     customers.length +
     '</b>' +
@@ -177,7 +177,15 @@ function homeDetailScreen() {
         );
       })
       .join('') ||
-      '<div class="sub" style="padding-top:6px">' + (x.line === 'HS' ? 'Chưa ghi chủ nhà.' : 'Chưa có khách xem căn này.') + '</div>') +
+      '<div class="sub" style="padding-top:6px">' +
+        (x.line === 'HS'
+          ? book.scope.isOwnOnly
+            ? 'Chưa ghi, hoặc do bạn khác chăm.'
+            : 'Chưa ghi chủ nhà.'
+          : book.scope.isOwnOnly
+            ? 'Bạn chưa có khách xem căn này.'
+            : 'Chưa có khách xem căn này.') +
+        '</div>') +
     '</div>';
   o +=
     '<div class="card" style="padding:14px 16px"><b>Lịch sử căn</b>' +

@@ -40,6 +40,10 @@ window.saveDeparture = async (name, change) => {
   Object.assign(sharedBook.STAFF_BY_NAME[name], { leftOn: change.isBack ? null : sharedBook.TODAY, leftReason: change.reason || '' });
 };
 
+/* Only for an agent who signed in: the number of one customer to dial, and asking the owner for a customer. */
+window.askPhone = async (customerId) => (await import('./sync.js')).askPhone(customerId);
+window.requestCustomer = async (phone) => (await import('./sync.js')).requestCustomer(phone);
+
 /** The button in the corner: back to the choice of screens, or out when someone signed in. */
 function showLogin(isCustomerScreen = false) {
   if (window.person && !isCustomerScreen) signOut();

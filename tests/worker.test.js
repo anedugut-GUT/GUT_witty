@@ -35,6 +35,13 @@ test('photos and an agent who leaves are passed on too', async () => {
   }
 });
 
+test('asking for a number to dial and for a customer is passed on', async () => {
+  for (const path of ['/calls', '/customer-requests']) {
+    expect((await call(`/staff${path}`, { method: 'POST', body: '{}', headers: { origin: SITE } })).status).toBe(200);
+    expect(new URL(asked.at(-1).url).pathname).toBe(path);
+  }
+});
+
 test('nothing else can be reached', async () => {
   const before = asked.length;
   for (const path of [

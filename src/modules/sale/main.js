@@ -3,6 +3,7 @@ import '../../shared/shared.css';
 import './homes.css';
 import '../../shared/widgets/home-photos.js';
 import './events.js';
+import { leaveCustomers, showSamePhone } from './left-customers.js';
 import { book, state, screenEl, workAs } from './state.js';
 import { tour } from './tour.js';
 import { render } from './view.js';
@@ -27,6 +28,11 @@ window.redraw = function () {
   if (q && /^(INPUT|SELECT)$/.test(q.tagName)) return;
   render();
 };
+
+/* Called by shell/sync.js. */
+window.leaveCustomers = leaveCustomers;
+window.showSamePhone = showSamePhone;
+window.forgetDraft = (id) => delete state.drafts[id];
 
 window.signInAs = function (name) {
   workAs(name);

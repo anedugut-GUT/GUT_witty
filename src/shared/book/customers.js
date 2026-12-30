@@ -3,7 +3,7 @@ import { commissionSplit } from './commission.js';
 import { findHome } from './homes.js';
 import { findUnanswered, isFromCustomer } from './messages.js';
 import { isMortgageClear, openPapers } from './papers.js';
-import { PHONE_VIEWS, BUSINESS_LINES, CUSTOMERS, STAFF_BY_NAME } from './records.js';
+import { PHONE_VIEWS, BUSINESS_LINES, CUSTOMERS, MOVED_CUSTOMERS, SCOPE, STAFF_BY_NAME } from './records.js';
 import { SIGNAL_STAGE } from './steps.js';
 import { formatPriceNumber, isAtLeast, readPrice, readSavedPrice } from '../price.js';
 
@@ -295,7 +295,7 @@ function viewPhone(c, who) {
 /* Safety checks: stop on paper problems, one deposit per home, never below the floor price */
 function depositHolder(id, exceptId) {
   return (
-    CUSTOMERS.filter(function (c) {
+    CUSTOMERS.concat(MOVED_CUSTOMERS).filter(function (c) {
       return c.homeId === id && c.id !== exceptId && stageOf(c) >= 4;
     })[0] || null
   );
@@ -390,7 +390,12 @@ function depositChecks(c, id, offer) {
   var isHomestay = x.line === 'HS',
     g = depositHolder(id, c.id),
     o = [],
-    freeText = isHomestay ? 'Nhà này đã có chủ khác trong sổ' : 'Căn chưa có ai cọc';
+    freeText = isHomestay
+      ? 'Nhà này đã có chủ khác trong sổ'
+      : // The deposits of other agents are not in this part of the book. The server knows them all, and refuses a second one.
+        SCOPE.isOwnOnly
+        ? 'Bạn chưa thấy ai cọc. Bấm lưu thì sổ kiểm lại'
+        : 'Căn chưa có ai cọc';
   o.push(
     g
       ? { kind: 'held', ok: false, text: isHomestay ? freeText : 'Căn này đã có khách khác cọc', hint: 'Chọn căn khác cho khách.' }

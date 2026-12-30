@@ -1,4 +1,5 @@
 import { formatDay, formatCallback } from './format.js';
+import { dialCustomer } from './call.js';
 import { quickReplies } from './sheets/chat.js';
 import { book, CUSTOMERS, CURRENT_AGENT, colleagues, state, TODAY, currentCustomer, isConnected, screenEl, stageOf } from './state.js';
 import { redrawCustomerCards } from './screens/customers.js';
@@ -59,6 +60,10 @@ document.getElementById('phone').addEventListener('change', function (e) {
 /* Shows the number to call and writes down who looked at it. */
 function callCustomer(customer) {
   if (!customer || customer.carer !== CURRENT_AGENT || !isCallable(customer)) return render();
+  if (book.scope.isOwnOnly) {
+    dialCustomer(customer);
+    return;
+  }
   book.viewPhone(customer, CURRENT_AGENT);
   addToFeed(CURRENT_AGENT + ' gọi ' + customer.name, 'Sale ' + CURRENT_AGENT);
   // The full number never shows on the screen: the phone's own dialer gets it. On sample data nothing is dialled.
@@ -68,6 +73,18 @@ function callCustomer(customer) {
     dialler.click();
     toast('Đang mở cuộc gọi. Gọi xong, bấm "Ghi lại".');
   } else toast('Bản mẫu: trên máy thật, nút này mở cuộc gọi luôn. Gọi xong, bấm "Ghi lại".');
+}
+
+/* The number is in the book already. The owner is asked, and the answer never says whose customer it is. */
+async function askForCustomer(draft) {
+  if (draft.isAsking || draft.isAsked) return;
+  draft.isAsking = true;
+  render();
+  var problem = await parent.requestCustomer(draft.phone.replace(/[^0-9]/g, ''));
+  draft.isAsking = false;
+  draft.isAsked = !problem;
+  keepText();
+  toast(problem || 'Đã gửi lời xin tới chủ công ty');
 }
 
 /* place: the form of a new home, or a home that is already in the book */
@@ -246,6 +263,21 @@ document.getElementById('phone').addEventListener('click', function (e) {
       case 'moreAboutCustomer':
         state.add.isMoreOpen = !state.add.isMoreOpen;
         break;
+      case 'backToForm':
+        state.add.samePhone = '';
+        state.add.isAsked = false;
+        state.add.isMoreOpen = true; // everything that was typed is there to see
+        break;
+      case 'askForCustomer':
+        askForCustomer(state.add);
+        return;
+      case 'dialled':
+        // The phone opens its dialler from this very press. After that the number has no reason to stay.
+        setTimeout(function () {
+          state.call = null;
+          render();
+        }, 500);
+        return;
       case 'check':
         var phoneDigits = state.add.phone.replace(/[^0-9]/g, '');
         if (!/^0[0-9]{9}$/.test(phoneDigits)) {
@@ -266,7 +298,10 @@ document.getElementById('phone').addEventListener('click', function (e) {
           return;
         }
         var newCustomer = {
-          id: isConnected() ? 'KH-2' + String(Math.random()).slice(2, 7) : 'KH-2' + ('00' + CUSTOMERS.length).slice(-3),
+          // Ids of other agents' customers are not known here, so it takes more digits to never meet one.
+          id: isConnected()
+            ? 'KH-2' + String(Math.random()).slice(2, book.scope.isOwnOnly ? 14 : 7)
+            : 'KH-2' + ('00' + CUSTOMERS.length).slice(-3),
           line: state.add.line || 'MB',
           price: 0,
           previousAgents: [],
@@ -284,11 +319,13 @@ document.getElementById('phone').addEventListener('click', function (e) {
           ],
         };
         CUSTOMERS.push(newCustomer);
+        // The server alone knows every number. Until it says yes, what was typed is kept.
+        if (book.scope.isOwnOnly) state.drafts[newCustomer.id] = state.add;
         state.add = null;
         state.current = newCustomer.id;
         screenEl.scrollTop = 0;
         addToFeed(CURRENT_AGENT + ' thêm khách mới ' + newCustomer.name, 'Sale ' + CURRENT_AGENT);
-        toast('Đã thêm. Khách này ghi tên bạn chăm.');
+        toast(book.scope.isOwnOnly ? 'Đang lưu khách mới…' : 'Đã thêm. Khách này ghi tên bạn chăm.');
         return;
       case 'requestCustomer':
         var wanted = state.add ? state.add.dup : currentCustomer();

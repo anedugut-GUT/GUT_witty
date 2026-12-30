@@ -53,6 +53,9 @@ var state = {
   log: null,
   toast: '',
   welcome: true,
+  call: null, // { id, phone }: the number of one customer, only between asking for it and dialling
+  drafts: {}, // forms of new customers the server has not answered about yet, by id
+  refusedDrafts: [], // forms whose number was in the book already, waiting until no other sheet is open
 };
 
 var screenEl = document.getElementById('scr'),
