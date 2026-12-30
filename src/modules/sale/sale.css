@@ -1202,3 +1202,13 @@ textarea {
 .more-list .more-row + .more-row {
   border-top: 1px solid var(--line);
 }
+
+/* Shown while nobody has to sign in. */
+.no-lock {
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #fff1d6;
+  color: #6b4400;
+  font-size: 14px;
+  line-height: 1.45;
+}

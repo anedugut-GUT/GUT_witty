@@ -116,7 +116,7 @@ function feedCard() {
           .slice(0, 4)
           .map(
             (x) =>
-              `<div style="padding:6px 0;border-bottom:1px solid var(--line)">${String(x.text).replace(/[&<>]/g, '')} <span class="lb">· ${x.who}</span></div>`,
+              `<div style="padding:6px 0;border-bottom:1px solid var(--line)">${String(x.text).replace(/[&<>]/g, '')} <span class="lb">· ${escapeHtml(x.who)}</span></div>`,
           )
           .join('')
       : '<div class="lb">Chưa có gì mới</div>'

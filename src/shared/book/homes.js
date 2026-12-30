@@ -1,3 +1,4 @@
+import { escapeHtml } from '../escape-html.js';
 import { TODAY } from './clock.js';
 import { formatMoney } from './commission.js';
 import { lineOf, stageOf } from './customers.js';
@@ -57,7 +58,7 @@ function homeSummary(x) {
     .map(function (a) {
       return (
         '<span style="flex:1;min-width:0;text-align:center"><b style="display:block;font-size:15px">' +
-        a[0] +
+        escapeHtml(a[0]) +
         '</b><span style="font-size:12px;color:var(--sub,#5E6573)">' +
         a[1] +
         '</span></span>'

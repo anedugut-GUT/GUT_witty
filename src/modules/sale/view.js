@@ -32,7 +32,9 @@ function render() {
       '</button>';
     return;
   }
-  if (!currentCustomer()) {
+  // The company owner may give this customer to somebody else while the page is open.
+  if (!currentCustomer() || currentCustomer().carer !== CURRENT_AGENT) {
+    state.current = null;
     state.chat = false;
     state.hand = false;
   }

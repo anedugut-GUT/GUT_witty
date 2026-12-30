@@ -139,7 +139,13 @@ function parseDay(text) {
   return +date === +book.TODAY ? book.TODAY : date; // screens compare with === TODAY
 }
 
-const cleanCell = (value) => (typeof value === 'number' ? value : String(value ?? '').replace(/[<>]/g, ''));
+/* No cell can open a tag, or step out of an attribute such as data-go. A straight quote becomes a curly one. */
+const cleanCell = (value) =>
+  typeof value === 'number'
+    ? value
+    : String(value ?? '')
+        .replace(/[<>]/g, '')
+        .replaceAll('"', '”');
 const toCells = (fields, record) => fields.map((field) => cleanCell(record[field]));
 const toRecord = (fields, cells) => Object.fromEntries(fields.map((field, i) => [field, cells[i] ?? '']));
 
@@ -638,6 +644,8 @@ async function callServer(body, url = BOOK_URL) {
   const response = await fetch(url, body ? { ...options, method: 'POST', body: JSON.stringify(body) } : options);
   if (response.type === 'opaqueredirect' || response.status === 401) return { ok: false, signIn: 'needed', error: 'Đăng nhập để mở sổ.' };
   const answer = { ...(await response.json()), status: response.status };
+  // Whoever reached the server could have written tags there. The screens never get them.
+  for (const table of TABLES) answer.data?.[table]?.forEach((row) => (row.cells = row.cells.map(cleanCell)));
   // Only opening the book lists the photos. Other answers carry the rows alone.
   if (answer.data) answer.data.photos = answer.photos ?? lastAnswer.photos;
   return answer;

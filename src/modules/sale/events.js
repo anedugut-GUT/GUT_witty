@@ -57,7 +57,7 @@ document.getElementById('phone').addEventListener('change', function (e) {
 
 /* Shows the number to call and writes down who looked at it. */
 function callCustomer(customer) {
-  if (!customer || !isCallable(customer)) return render();
+  if (!customer || customer.carer !== CURRENT_AGENT || !isCallable(customer)) return render();
   book.viewPhone(customer, CURRENT_AGENT);
   addToFeed(CURRENT_AGENT + ' gọi ' + customer.name, 'Sale ' + CURRENT_AGENT);
   // The full number never shows on the screen: the phone's own dialer gets it. On sample data nothing is dialled.
@@ -589,6 +589,10 @@ document.getElementById('phone').addEventListener('click', function (e) {
         var callbackText = draft.callbackAt ? formatCallback(draft.callbackAt) : '';
         if (!customer) {
           toast('Chọn khách trước rồi mới ghi');
+          return;
+        }
+        if (customer.carer !== CURRENT_AGENT) {
+          toast('Khách này đã giao cho ' + customer.carer + ', bạn không ghi thay được.');
           return;
         }
         if (draft.miss) {

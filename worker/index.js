@@ -17,6 +17,11 @@ export default {
     const path = url.pathname.slice(STAFF.length);
     if (!PASSED_ON.test(path)) return Response.json({ ok: false, error: 'Không có trang này.' }, { status: 404 });
     url.pathname = path;
-    return env.BOOK.fetch(new Request(url, request));
+    const answer = await env.BOOK.fetch(new Request(url, request));
+    if (path.startsWith('/photos/')) return answer;
+    // The book holds names and phone numbers. The browser must not keep a copy of it on the phone.
+    const unsaved = new Response(answer.body, answer);
+    unsaved.headers.set('cache-control', 'no-store');
+    return unsaved;
   },
 };

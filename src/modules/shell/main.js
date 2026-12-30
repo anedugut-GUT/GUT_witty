@@ -51,6 +51,7 @@ const roleButton = (role) => login.querySelector(`[data-role=${role}]`);
 
 /* Someone who signed in sees only their own screen. A sale works under their own name. */
 function welcome(person) {
+  el('no-lock').hidden = true;
   window.person = person;
   roleButton('owner').hidden = person.role !== 'owner';
   roleButton('sale').hidden = person.role !== 'sale';
@@ -60,6 +61,7 @@ function welcome(person) {
 
 /* Nobody signed in, or this person may not come in. The customer sample stays open to all. */
 function askToSignIn(reason, message) {
+  el('no-lock').hidden = true;
   for (const role of ['owner', 'sale']) roleButton(role).hidden = true;
   el('sign-in-reason').textContent = message;
   // Locked or not on the list: signing in again with the same email would not help, so offer another one.

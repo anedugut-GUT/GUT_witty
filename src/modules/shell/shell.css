@@ -256,6 +256,13 @@ footer p {
   color: #5e6573;
   font-size: 14px;
 }
+#no-lock {
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #fff1d6;
+  color: #6b4400;
+  line-height: 1.45;
+}
 footer a {
   display: inline-block;
   padding: 12px 4px;

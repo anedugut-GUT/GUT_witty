@@ -95,6 +95,7 @@ function addCustomerSheet() {
   }
   var areas = commonAreas(),
     typedArea = areas.indexOf(A.area) < 0 ? A.area : '';
+  if (!parent.person) o += '<div class="no-lock" role="note"><b>Chưa có khóa đăng nhập.</b> Đừng nhập tên hay số điện thoại thật.</div>';
   o +=
     '<label class="lbl" for="add-phone">Số điện thoại</label><input id="add-phone" class="inp" inputmode="tel" placeholder="10 số" value="' +
     escapeHtml(A.phone) +
