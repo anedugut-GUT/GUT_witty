@@ -15,8 +15,6 @@ const login = el('login');
 let ownerSeen = false;
 
 function show(id) {
-  // All three roles are shown in the same phone. Only the choice of roles uses the width of a computer.
-  document.querySelector('.phone').classList.toggle('wide', id === 'login');
   el('customer-bar').hidden = id !== 'f-customer' || !el('customer-bar').textContent.trim();
   if (id !== 'f-sale') el('f-sale').contentWindow?.dropListening?.();
   for (const x of ['login', 'f-owner', 'f-sale', 'f-customer']) el(x).style.display = x !== id ? 'none' : x === 'login' ? 'flex' : 'block';
