@@ -50,6 +50,7 @@ function warmth(c) {
   if (st >= 6) return [isHomestay ? 'Đã nhận quản lý' : isRental ? 'Đang ở' : 'Đã nhận nhà', 'done'];
   if (st === 5) return [isHomestay ? 'Đã ký' : isRental ? 'Đã ký hợp đồng' : 'Đã ký công chứng', 'done'];
   if (st === 4) return [isHomestay ? 'Đã đồng ý' : isRental ? 'Đã giữ chỗ' : 'Đã cọc', 'hot'];
+  if (careStateOf(c) !== 'active') return ['Đã thôi chăm', 'cold'];
   var last = lastContact(c);
   if (!last) return ['Chưa gọi', 'cold'];
   var p =

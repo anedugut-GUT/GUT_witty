@@ -31,6 +31,7 @@ test('a stopped customer leaves every list of calls and keeps the step they reac
   expect([book.isActive(customer), book.isOverdue(customer), book.stageOf(customer)]).toEqual([false, false, stage]);
   expect(lateCustomers()).not.toContain(customer);
   expect(stoppedCustomers()).toContain(customer);
+  expect(book.warmth(customer)[0]).toBe('Đã thôi chăm');
   expect(book.nextTask(customer)).toEqual({ text: 'Đã thôi chăm', why: 'Hết nhu cầu' });
 });
 
