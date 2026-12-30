@@ -5,7 +5,8 @@ import { readDeal } from '../../../shared/book/after-deposit.js';
 import { calendarLink, hasCallAhead } from '../next-call.js';
 import { remindersCard } from '../reminders.js';
 import { commissionInReach, isCallable, needsToday, shortLabel, todayPlan } from '../today.js';
-import { careSuggestion } from '../suggest.js';
+import { agentChoice } from '../look-as.js';
+import { careSuggestion, homesFor } from '../suggest.js';
 import { homeStepChip } from './homes.js';
 import {
   book,
@@ -89,8 +90,7 @@ function todayHero(plan, callCard) {
     left = plan.waiting.length;
   return (
     '<div class="hero"><div class="hl"><span class="who">Sale · ' +
-    escapeHtml(CURRENT_AGENT) +
-    (parent.person ? '' : ' (ví dụ)') +
+    (agentChoice() || escapeHtml(CURRENT_AGENT)) +
     '</span><span class="row" style="gap:8px"><button aria-label="Sổ này hoạt động thế nào" data-act="help" class="hbtn" style="padding:0">' +
     icon('help') +
     '</button><button data-act="logout" class="hbtn">' +
@@ -318,6 +318,51 @@ function rememberCard(c, st) {
   );
 }
 
+/* Up to three homes of the company for this customer, each with the reason, and one press to send them. */
+function matchCard(customer) {
+  var match = homesFor(customer);
+  if (!match) return '';
+  if (!match.isKnown)
+    return '<div id="match" class="card match-card"><b>Căn hợp với khách</b><p>Hỏi thêm ngân sách hoặc khu vực, bấm "Ghi lại", app chọn căn giúp.</p></div>';
+  if (!match.homes.length)
+    return '<div id="match" class="card match-card"><b>Căn hợp với khách</b><p>Kho của công ty chưa có căn vừa ngân sách và khu khách muốn.</p></div>';
+  // A home in another area or with fewer rooms is a second best, and the agent has to know before sending it.
+  var full = match.homes.filter(function (found) {
+      return found.isFull;
+    }).length,
+    near = match.homes.length - full,
+    title = [full && full + ' căn hợp', near && near + ' căn gần đúng'].filter(Boolean).join(', ');
+  return (
+    '<div id="match" class="card match-card"><b>' +
+    title +
+    '</b>' +
+    match.homes
+      .map(function (found) {
+        return (
+          '<button data-home="' +
+          escapeHtml(found.home.id) +
+          '" class="match-home"><span class="match-picture">' +
+          book.homePicture(found.home, 0) +
+          '</span><span class="match-text"><b>' +
+          escapeHtml(book.homePrice(found.home)) +
+          '</b><span>' +
+          escapeHtml(found.home.name) +
+          '</span><small>' +
+          found.reasons
+            .map(function (reason) {
+              return '<i class="' + (reason.isGood ? 'fits' : 'differs') + '">' + escapeHtml(reason.text) + '</i>';
+            })
+            .join('') +
+          '</small></span></button>'
+        );
+      })
+      .join('') +
+    '<button class="btn y" data-act="sendHomes">Gửi ' +
+    (match.homes.length > 1 ? 'các căn này' : 'căn này') +
+    ' cho khách</button></div>'
+  );
+}
+
 /* A picture for each folded row of a customer's page */
 var SECTION_ICONS = { visit: 'calendar', deal: 'key', signs: 'star', money: 'coin', history: 'clock', more: 'people' };
 
@@ -398,7 +443,7 @@ function customerScreen() {
       : '') +
     contactButtons +
     '</div>';
-  o += rememberCard(c, st) + '<!--money-->';
+  o += matchCard(c) + rememberCard(c, st) + '<!--money-->';
   /* The rest folds away: one short row each, opened one at a time, so the page fits on one screen. */
   var sections = [];
   var visitCard = customerVisitCard(c);

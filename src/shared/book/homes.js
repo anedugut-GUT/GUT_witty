@@ -10,7 +10,8 @@ function formatPrice(c) {
   if (!c.price) return '';
   if (c.line === 'CT') return formatMoney(c.price) + '/tháng';
   if (c.line === 'HS') return formatMoney(c.price) + '/kỳ ở';
-  return formatMoney(c.price);
+  // A price of a home is told in full. formatMoney rounds, which is fine for a commission.
+  return c.price >= 1 ? c.price.toLocaleString('vi-VN', { maximumFractionDigits: 6 }) + ' tỷ' : formatMoney(c.price);
 }
 
 function missingFields(x) {
@@ -167,6 +168,11 @@ function homeFieldGroups(x) {
   ];
 }
 
+/* An agent works for this home. A sold or rented one is done, a homestay is looked after as long as the company manages it. */
+function needsAgent(x) {
+  return x.step < 4 || x.line === 'HS';
+}
+
 function advanceHome(x, st, who, t) {
   if (!x || !x.id || x.step >= st) return;
   x.step = st;
@@ -194,6 +200,7 @@ export {
   findHome,
   missingFields,
   advanceHome,
+  needsAgent,
   formatPrice,
   homePrice,
   customersOfHome,

@@ -45,13 +45,13 @@ function assignCustomers(list, chooseAgent, t) {
   toast('Đã ' + t);
 }
 
-/* Homes whose agent left and that are not closed yet */
-const homesWithoutAgent = () => book.HOMES.filter((home) => home.step < 4 && book.STAFF_BY_NAME[home.agent]?.leftOn);
+/* Homes whose agent left while there is still work to do */
+const homesWithoutAgent = () => book.HOMES.filter((home) => book.needsAgent(home) && book.STAFF_BY_NAME[home.agent]?.leftOn);
 
 /* Each home goes to the agent of the same line who holds the fewest. */
 function assignAllHomes() {
   const homes = homesWithoutAgent(),
-    held = (name) => book.HOMES.filter((home) => home.agent === name && home.step < 4).length;
+    held = (name) => book.HOMES.filter((home) => home.agent === name && book.needsAgent(home)).length;
   for (const home of homes) {
     const staff = book.activeStaff(),
       sameLine = staff.filter((person) => person.line === home.line),

@@ -2,8 +2,10 @@ import { TODAY } from './clock.js';
 import { commissionSplit } from './commission.js';
 import { findHome } from './homes.js';
 import { findUnanswered, isFromCustomer } from './messages.js';
+import { isMortgageClear, openPapers } from './papers.js';
 import { PHONE_VIEWS, BUSINESS_LINES, CUSTOMERS, STAFF_BY_NAME } from './records.js';
 import { SIGNAL_STAGE } from './steps.js';
+import { formatPriceNumber, isAtLeast, readPrice, readSavedPrice } from '../price.js';
 
 /* Everything about a customer is worked out from the care history. Nothing is stored twice. */
 function daysBetween(a, b) {
@@ -245,8 +247,9 @@ function isOverdue(c) {
   return isActive(c) && !wantsNoContact(c) && (lastContact(c) || handedOverOn(c) ? quietDays(c) > callbackLimit(c) : quietDays(c) >= 1);
 }
 
+/* Also after signing: the papers, the keys and a homestay still need somebody. */
 function needsNewAgent(c) {
-  return isActive(c) && !!(STAFF_BY_NAME[c.carer] && STAFF_BY_NAME[c.carer].leftOn);
+  return !!(STAFF_BY_NAME[c.carer] && STAFF_BY_NAME[c.carer].leftOn);
 }
 
 function signalDate(c, s) {
@@ -290,10 +293,6 @@ function viewPhone(c, who) {
 }
 
 /* Safety checks: stop on paper problems, one deposit per home, never below the floor price */
-function isMortgageClear(x) {
-  return x.line !== 'MB' || /^(Không|Đã giải chấp)$/.test(x.mortgage || '');
-}
-
 function depositHolder(id, exceptId) {
   return (
     CUSTOMERS.filter(function (c) {
@@ -302,40 +301,86 @@ function depositHolder(id, exceptId) {
   );
 }
 
-/* Reads a typed price in the unit of the floor price: billions for sales, millions a month for rentals. 0 = not readable */
-function parsePrice(t, line) {
-  var s = String(t || '')
-      .toLowerCase()
-      .replace(/(\d)[.,](\d{3})[.,](\d{3})(?:[.,](\d{3}))?/g, '$1$2$3$4')
-      .replace(/(\d)[.,](\d{3})(?=\D|$)(?!\s*t[yỷ])/g, '$1$2'),
-    m;
-  if ((m = /(\d+(?:[.,]\d+)?)\s*t[yỷ]\s*(\d+)?/.exec(s))) {
-    var a = parseFloat(m[1].replace(',', '.')) + (m[2] ? +m[2] / Math.pow(10, m[2].length) : 0);
-    return line === 'MB' ? a : a * 1000;
-  }
-  if ((m = /(\d+(?:[.,]\d+)?)\s*(?:tri[eệ]u|tr)\s*(\d+)?/.exec(s))) {
-    var b = parseFloat(m[1].replace(',', '.')) + (m[2] ? +m[2] / Math.pow(10, m[2].length) : 0);
-    return line === 'MB' ? b / 1000 : b;
-  }
-  if ((m = /(\d+(?:[.,]\d+)?)/.exec(s))) {
-    var v = parseFloat(m[1].replace(',', '.'));
-    if (line === 'MB') return v >= 1e6 ? v / 1e9 : v >= 100 ? v / 1000 : v;
-    return v >= 1e5 ? v / 1e6 : v >= 1000 ? v / 1000 : v;
-  }
-  return 0;
-}
-
 /* The owner of the company said yes to a price below the floor. It is one line in the history of the home, so it is saved with the home
    and needs no new cell. It counts for this customer only, at that price or higher. */
 function approvePrice(home, customerId, price) {
-  home.history.push({ date: TODAY, who: 'Chủ công ty', text: 'Duyệt giá ' + String(price).replace('.', ',') + ' cho ' + customerId });
+  home.history.push({ date: TODAY, who: 'Chủ công ty', text: 'Duyệt giá ' + formatPriceNumber(price) + ' cho ' + customerId });
 }
 
 function isPriceApproved(home, customerId, price) {
   return (home.history || []).some(function (line) {
     var approved = line.who === 'Chủ công ty' && /^Duyệt giá ([\d,]+) cho (\S+)$/.exec(line.text);
-    return Boolean(approved) && approved[2] === customerId && price + 1e-9 >= parseFloat(approved[1].replace(',', '.'));
+    return Boolean(approved) && approved[2] === customerId && isAtLeast(price, +approved[1].replace(',', '.'), home.line);
   });
+}
+
+/* What a home is offered at, in the unit of the floor price. */
+function askingPriceOf(home) {
+  return readSavedPrice(home.line === 'MB' ? home.ownerPrice : home.rent, home.line) || (home.price || 0) * (home.line === 'MB' ? 1 : 1000);
+}
+
+/* The price of a deposit when the agent typed none. A price the home owner said yes to comes before the asking price.
+   0 while an offer still waits for an answer: then nobody knows the price yet. */
+function settledPrice(c, home) {
+  if (c.homeId === home.id) {
+    if (c.agreedPrice) return c.agreedPrice;
+    if (c.offerState === 'Chủ nhà đồng ý') return readSavedPrice(c.offerPrice, home.line);
+    if (c.offerState === 'Chờ chủ nhà' || c.offerState === 'Chủ nhà trả giá khác') return 0;
+  }
+  return askingPriceOf(home);
+}
+
+/* One price against the floor of one home, for one customer. Every screen that takes a price asks here.
+   priceToApprove: only the owner of the company can let this price through. */
+function checkPrice(c, home, price) {
+  var unit = home.line === 'MB' ? ' tỷ' : ' triệu/tháng',
+    askingPrice = askingPriceOf(home),
+    floorPrice = readSavedPrice(home.floorPrice, home.line) || askingPrice,
+    priceText = formatPriceNumber(price || 0) + unit,
+    floorText = formatPriceNumber(floorPrice) + unit;
+  if (!price || (askingPrice && price > askingPrice * 3))
+    return {
+      kind: 'priceText',
+      ok: false,
+      text: 'Chưa đọc được giá khách trả',
+      hint: 'Ghi số, ví dụ ' + (home.line === 'MB' ? '3,3 tỷ' : '8 triệu') + '.',
+    };
+  if (!(floorPrice > 0)) return { kind: 'floorPrice', ok: false, text: 'Căn chưa ghi giá sàn', hint: 'Hỏi chủ nhà giá thấp nhất.' };
+  if (isAtLeast(price, floorPrice, home.line))
+    return { ok: true, text: 'Giá ' + priceText + ', không dưới giá sàn ' + floorText, value: price };
+  if (isPriceApproved(home, c.id, price))
+    return { ok: true, text: 'Giá ' + priceText + ' dưới giá sàn, chủ công ty đã duyệt', value: price, isApproved: true };
+  return {
+    kind: 'floorPrice',
+    ok: false,
+    text: 'Giá ' + priceText + ' thấp hơn giá sàn ' + floorText,
+    hint: (home.agent || 'Sale phụ trách căn') + ' gọi chủ nhà hỏi trước, rồi gửi chủ công ty duyệt.',
+    priceToApprove: price,
+    priceText: priceText,
+    floorText: 'Giá sàn ' + floorText + '.',
+  };
+}
+
+/* The customer reads "Chưa nên đặt cọc" while a paper is open, so the agent is stopped by the same papers. */
+function checkPapers(home) {
+  var open = openPapers(home),
+    problems = open.filter(function (paper) {
+      return paper.isProblem;
+    }),
+    names = (problems.length ? problems : open)
+      .map(function (paper) {
+        return paper.name.toLowerCase();
+      })
+      .join(', ');
+  if (!open.length) return null;
+  return {
+    kind: 'papers',
+    ok: false,
+    text: problems.length ? 'Căn đang vướng ' + names : 'Còn chờ giấy: ' + names,
+    hint:
+      'Khách cũng đang đọc là chưa nên đặt cọc. ' +
+      (problems.length ? 'Gỡ xong mới nhận cọc.' : 'Có kết quả thì ' + (home.agent || 'sale phụ trách căn') + ' ghi vào căn nhà.'),
+  };
 }
 
 /* The three checks before a deposit. offer = what the customer pays, as typed by the agent */
@@ -361,40 +406,21 @@ function depositChecks(c, id, offer) {
         }
       : x.step < 2
         ? { kind: 'papers', ok: false, text: 'Giấy tờ chưa kiểm xong', hint: 'Chờ chủ công ty xem bản gốc.' }
-        : { ok: true, text: 'Giấy tờ đã kiểm' },
+        : (!isHomestay && checkPapers(x)) || { ok: true, text: 'Giấy tờ đã kiểm' },
   );
   if (!isHomestay) {
-    var unit = x.line === 'MB' ? ' tỷ' : ' triệu/tháng',
-      offerText = String(offer || '').trim(),
-      askingPrice = (x.line === 'MB' ? +x.ownerPrice : +x.rent) || (x.price || 0) * (x.line === 'MB' ? 1 : 1000),
-      v = offerText ? parsePrice(offerText, x.line) : (c.homeId === id && c.agreedPrice) || askingPrice,
-      floorPrice = parseFloat(String(x.floorPrice || '').replace(',', '.')) || askingPrice,
-      f = function (n) {
-        return String(Math.round(n * 1000) / 1000).replace('.', ',') + unit;
-      };
-    if (!v || (askingPrice && v > askingPrice * 3))
-      o.push({
-        kind: 'priceText',
-        ok: false,
-        text: 'Chưa đọc được giá khách trả',
-        hint: 'Ghi số, ví dụ ' + (x.line === 'MB' ? '3,3 tỷ' : '8 triệu') + '.',
-      });
-    else if (!(floorPrice > 0)) o.push({ kind: 'floorPrice', ok: false, text: 'Căn chưa ghi giá sàn', hint: 'Hỏi chủ nhà giá thấp nhất.' });
-    else
-      o.push(
-        v + 1e-9 >= floorPrice
-          ? { ok: true, text: 'Giá ' + f(v) + ', không dưới giá sàn ' + f(floorPrice), value: v }
-          : isPriceApproved(x, c.id, v)
-            ? { ok: true, text: 'Giá ' + f(v) + ' dưới giá sàn, chủ công ty đã duyệt', value: v }
-            : {
-                kind: 'floorPrice',
-                ok: false,
-                text: 'Giá ' + f(v) + ' thấp hơn giá sàn ' + f(floorPrice),
-                hint: (x.agent || 'Sale phụ trách căn') + ' gọi chủ nhà hỏi trước, rồi gửi chủ công ty duyệt.',
-                priceToApprove: v,
-                priceText: f(v),
-              },
-      );
+    var offerText = String(offer || '').trim(),
+      price = offerText ? readPrice(offerText, x.line) : settledPrice(c, x);
+    o.push(
+      price || offerText || !askingPriceOf(x)
+        ? checkPrice(c, x, price)
+        : {
+            kind: 'priceText',
+            ok: false,
+            text: 'Khách và chủ nhà chưa chốt giá',
+            hint: 'Ghi giá hai bên đã đồng ý vào ô "Khách trả giá".',
+          },
+    );
   }
   return o;
 }
@@ -409,7 +435,7 @@ function handOver(c, to) {
     })
     .concat(from);
   c.carer = to;
-  if (c.homeId && stageOf(c) < 5) {
+  if (c.homeId) {
     var home = findHome(c.homeId);
     if (home.agent === from) {
       home.agent = to;
@@ -427,7 +453,10 @@ function handOver(c, to) {
       from +
       ' giao lại cho ' +
       to +
-      '. Lịch sử giữ nguyên. Bán được thì người bán nhận một nửa phần của sale, các sale trước nhận nửa còn lại.',
+      '. Lịch sử giữ nguyên. ' +
+      (stageOf(c) >= 5
+        ? 'Hoa hồng giữ như lúc ký.'
+        : 'Bán được thì người bán nhận một nửa phần của sale, các sale trước nhận nửa còn lại.'),
   });
 }
 
@@ -443,7 +472,7 @@ export {
   customersOf,
   isActive,
   daysBetween,
-  parsePrice,
+  checkPrice,
   lineOf,
   handOver,
   depositHolder,
@@ -462,7 +491,6 @@ export {
   askedToDelete,
   maskPhone,
   stageOf,
-  isMortgageClear,
   findCustomer,
   totalPrice,
   contactCount,

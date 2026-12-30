@@ -1,6 +1,7 @@
 import { TODAY } from './clock.js';
 import { stageOf } from './customers.js';
 import { findHome } from './homes.js';
+import { dayText } from './visits.js';
 import { HOMES, BUSINESS_LINES, CUSTOMERS, STAFF_BY_NAME, STAFF } from './records.js';
 
 /* Adds invented customers up to 50. The result is always the same. */
@@ -228,6 +229,9 @@ addSampleCustomer(STAFF_BY_NAME['Khang'], 30, 2, 9);
     x.papersSeen = 'Có';
     x.titleHolder = line === 'MB' ? 'Chủ nhà đứng tên' : '';
     x.mortgage = line === 'MB' ? (k % 5 === 4 ? 'Đang thế chấp' : 'Không') : '';
+    // The first home waits for the planning office, as in the sample of the server.
+    x.planningStatus = line === 'MB' ? (x.id === 'MB-01' ? 'Đang chờ kết quả' : 'Không vướng') : '';
+    x.planningCheckedOn = x.planningStatus === 'Không vướng' ? dayText(x.recordedOn) : '';
     x.floorPrice = line === 'MB' ? Math.round(price * 9.6) / 10 : '';
     x.leaseTerm = line === 'CT' ? ['6 tháng', '12 tháng'][k % 2] : '';
     x.deposit = line === 'CT' ? ['1 tháng', '2 tháng'][k % 2] : '';
@@ -272,6 +276,8 @@ addSampleCustomer(STAFF_BY_NAME['Khang'], 30, 2, 9);
   [addHome('MB', 3.1), addHome('HS', 0.003)].forEach(function (x, i) {
     x.step = 1;
     x.papersSeen = 'Chưa';
+    x.planningStatus = i ? '' : 'Đang chờ kết quả';
+    x.planningCheckedOn = '';
     x.agent = i ? 'Châu' : 'Minh';
     x.history = [
       { date: x.recordedOn, who: x.agent, text: 'Ghi căn tại nhà, đủ 5 thông tin' },

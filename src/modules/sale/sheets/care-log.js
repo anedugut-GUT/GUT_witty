@@ -1,16 +1,11 @@
 import { escapeHtml, moodFace, icon, channelIcon } from '../format.js';
 import { book, CUSTOMERS, CURRENT_AGENT, MOODS, nextTask, state, stageOf, TODAY } from '../state.js';
-import { inbox } from '../../../shared/frame.js';
 import { missingCallDate } from '../next-call.js';
+import { isWaitingForPrice } from '../price-approval.js';
+import { homesFor } from '../suggest.js';
+import { needsPlanningAnswer } from '../visits.js';
 import { isListening } from '../voice.js';
-import { readAskedPrice } from '../../../shared/price-request.js';
 import { FAIL_ICON, PASS_ICON } from '../../../shared/widgets/potential.js';
-
-/* The same price for the same customer and home is asked once. */
-export const isWaitingForPrice = (requests, customerId, homeId, price) =>
-  requests.some(
-    (request) => !request.done && request.priceFor === customerId && request.to === homeId && readAskedPrice(request.text) === price,
-  );
 
 /* What the book checks before a deposit is taken. Green = fine, red = stop. */
 function depositCheckBox(c, draft) {
@@ -49,8 +44,11 @@ function depositCheckBox(c, draft) {
         );
       })
       .join('') +
+    (needsPlanningAnswer(book.findHome(draft.homeId))
+      ? '<button class="btn w" data-act="planningClear">Tôi đã hỏi, không vướng quy hoạch</button>'
+      : '') +
     (belowFloor
-      ? isWaitingForPrice(inbox.lead, c.id, draft.homeId, belowFloor.priceToApprove)
+      ? isWaitingForPrice(c.id, draft.homeId, belowFloor.priceToApprove)
         ? '<div class="sub"><b>Đã gửi, chờ chủ công ty duyệt.</b></div>'
         : '<button class="btn w" data-act="askPrice">Chủ nhà đồng ý, gửi chủ công ty duyệt</button>'
       : '') +
@@ -228,12 +226,20 @@ function careLogSheet() {
     isHomestay = c.line === 'HS';
   if (draft.signals.indexOf('appointment') >= 0 || draft.signals.indexOf('viewed') >= 0 || isClosing) {
     var HOMES_AT_FIRST = 5;
+    // The homes that suit this customer stand first, in the same order as on the customer's page.
+    var suited = (homesFor(c)?.homes ?? []).map(({ home }) => home.id);
+    var placeOf = (home) => (suited.includes(home.id) ? suited.indexOf(home.id) : suited.length);
     var cs = book.HOMES.filter(function (x) {
       return (
         x.line === c.line && (x.id === draft.homeId || (x.step >= 2 && x.step < 4 && (!isHomestay || !book.customersOfHome(x.id).length)))
       );
     }).sort(function (a, b) {
-      return (b.id === draft.homeId) - (a.id === draft.homeId) || (b.agent === CURRENT_AGENT) - (a.agent === CURRENT_AGENT);
+      return (
+        (b.id === draft.homeId) - (a.id === draft.homeId) ||
+        !!book.depositHolder(a.id, c.id) - !!book.depositHolder(b.id, c.id) ||
+        placeOf(a) - placeOf(b) ||
+        (b.agent === CURRENT_AGENT) - (a.agent === CURRENT_AGENT)
+      );
     });
     var hiddenHomes = draft.showAllHomes ? 0 : cs.length - HOMES_AT_FIRST;
     if (hiddenHomes > 0) cs = cs.slice(0, HOMES_AT_FIRST);
@@ -273,15 +279,10 @@ function careLogSheet() {
           '">') +
       (isClosing ? '<div id="deposit-checks">' + depositCheckBox(c, draft) + '</div>' : '');
   }
-  if (!c.price && (draft.signals.indexOf('deposit') >= 0 || draft.signals.indexOf('signed') >= 0))
+  // A home for sale or for rent has one place for the price: "Khách trả giá" above, checked against the floor price.
+  if (!c.price && isClosing && isHomestay)
     o +=
-      '<label class="lbl" for="price-input">' +
-      (isHomestay ? 'Tiền khách trả một kỳ ở' : 'Giá căn khách chọn') +
-      ' (' +
-      (c.line === 'MB' ? 'tỷ' : 'triệu') +
-      ')</label><input id="price-input" class="inp" inputmode="decimal" placeholder="' +
-      (c.line === 'MB' ? 'Ví dụ: 3,5' : 'Ví dụ: 8') +
-      '" value="' +
+      '<label class="lbl" for="price-input">Tiền khách trả một kỳ ở (triệu)</label><input id="price-input" class="inp" placeholder="Ví dụ: 8 triệu" value="' +
       escapeHtml(draft.price || '') +
       '">';
   if (draft.signals.indexOf('viewed') >= 0 && !isHomestay) {

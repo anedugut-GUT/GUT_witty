@@ -3,6 +3,7 @@
 import { book, CURRENT_AGENT, stageOf, hasSignal, blockerOf, lastContact } from './state.js';
 import { isCallable } from './today.js';
 import { pass } from './links.js';
+import { homesMessage, matchHomes } from './match-homes.js';
 import { toast } from './view.js';
 
 const TITLE = /^(Anh|Chị|Cô|Chú|Bác|Ông|Bà|Em)(?=\s)/;
@@ -17,6 +18,25 @@ function lastQuote(customer) {
   return null;
 }
 
+/** The homes to offer now, or null when this is not the moment: a homestay owner, a deposit, a customer of somebody else. */
+export const homesFor = (customer) =>
+  customer.line !== 'HS' && stageOf(customer) < 4 && customer.carer === CURRENT_AGENT && isCallable(customer)
+    ? matchHomes(customer, book.HOMES, book.visits.isOnOffer)
+    : null;
+
+/** Sends the chosen homes to Zalo or copies them. Nothing is sent by itself. */
+export async function passHomes(customer) {
+  const homes = homesFor(customer)?.homes;
+  if (!homes?.length) return;
+  const title = titleOf(customer);
+  const greeting = `Chào ${title}, em là ${CURRENT_AGENT} bên công ty.`;
+  const reply = await pass(
+    homesMessage({ greeting, title, homes, priceText: book.homePrice }),
+    'Đã chép tin. Dán vào Zalo của khách rồi gửi',
+  );
+  toast(reply || 'Máy này không chép tự động được');
+}
+
 /** { advice, message }. advice says what to aim for this time; message is ready for Zalo. */
 export function careSuggestion(customer) {
   const title = titleOf(customer);
@@ -27,6 +47,11 @@ export function careSuggestion(customer) {
   const isHomestay = customer.line === 'HS';
   const hello = `Chào ${title}, em là ${CURRENT_AGENT} bên công ty.`;
 
+  if (!lastContact(customer) && homesFor(customer)?.homes.length)
+    return {
+      advice: 'Khách đã nói muốn gì. Gửi căn ở trên, rồi hẹn giờ đi xem.',
+      message: `${hello} Em đã xem điều ${title} cần và chọn được căn trong kho. ${capital(title)} rảnh lúc nào để em gọi 5 phút, rồi hẹn đi xem ạ?`,
+    };
   if (!lastContact(customer))
     return {
       advice: 'Giới thiệu mình, rồi hỏi 2 câu: cần nhà khi nào, ngân sách bao nhiêu.',
@@ -106,8 +131,8 @@ export function careSuggestion(customer) {
       message: `${hello} Em nhắc ${title} lịch xem nhà đã hẹn. Em đón ${title} ở căn nhà nhé.`,
     };
   return {
-    advice: 'Khách đã nói nhu cầu. Gửi 2 căn hợp nhất và hẹn đi xem.',
-    message: `${hello} Em chọn được 2 căn hợp với ${title}. ${capital(title)} rảnh hôm nào để em hẹn đi xem ạ?`,
+    advice: 'Khách đã nói nhu cầu. Gửi căn hợp nhất và hẹn đi xem.',
+    message: `${hello} Em chọn được căn hợp với ${title}. ${capital(title)} rảnh hôm nào để em hẹn đi xem ạ?`,
   };
 }
 

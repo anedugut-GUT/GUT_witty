@@ -22,7 +22,7 @@ import {
   customersOf,
   isActive,
   daysBetween,
-  parsePrice,
+  checkPrice,
   lineOf,
   handOver,
   depositHolder,
@@ -41,7 +41,6 @@ import {
   askedToDelete,
   maskPhone,
   stageOf,
-  isMortgageClear,
   findCustomer,
   totalPrice,
   contactCount,
@@ -55,6 +54,7 @@ import {
   findHome,
   missingFields,
   advanceHome,
+  needsAgent,
   formatPrice,
   homePrice,
   customersOfHome,
@@ -94,6 +94,7 @@ import {
   signalName,
 } from './steps.js';
 import { isFromCustomer, messagesOf, newMessage } from './messages.js';
+import { isMortgageClear } from './papers.js';
 import { visits } from './visits.js';
 
 /* Every screen reads the book through this one object. */
@@ -108,7 +109,7 @@ export const sharedBook = {
   HOMESTAY_OPEN_QUESTION: HOMESTAY_OPEN_QUESTION,
   isMortgageClear: isMortgageClear,
   depositHolder: depositHolder,
-  parsePrice: parsePrice,
+  checkPrice: checkPrice,
   depositChecks: depositChecks,
   approvePrice: approvePrice,
   areaOf: areaOf,
@@ -124,6 +125,7 @@ export const sharedBook = {
   findHome: findHome,
   homePrice: homePrice,
   advanceHome: advanceHome,
+  needsAgent: needsAgent,
   CALLBACK_DAYS: CALLBACK_DAYS,
   callbackLimit: callbackLimit,
   PHONE_VIEWS: PHONE_VIEWS,

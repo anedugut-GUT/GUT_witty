@@ -27,3 +27,7 @@ export const exactMoney = (millions) =>
   millions >= 1000
     ? `${(millions / 1000).toLocaleString('vi-VN', { maximumFractionDigits: 3 })} tỷ`
     : `${millions.toLocaleString('vi-VN', { maximumFractionDigits: 3 })} triệu`;
+
+/** A price somebody offers or accepts, to the last thousand dong: 3,2995 billion must never read as 3,3. */
+export const exactPrice = (millions) =>
+  millions >= 1000 ? `${(millions / 1000).toLocaleString('vi-VN', { maximumFractionDigits: 6 })} tỷ` : exactMoney(millions);

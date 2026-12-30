@@ -18,11 +18,18 @@ export const isCaredToday = (customer) =>
 /** The customer wrote and waits for an answer. That comes before a call promised for later, also after a talk earlier today. */
 const isWaitingForAnswer = (customer) => nextTask(customer).text === 'Nhắn lại khách';
 
+/* Handed over, and the new agent has not talked with them yet. */
+const isJustReceived = (customer) => customer.hist.at(-1)?.channel === 'Bàn giao';
+
+/** Nobody called yet, or not this agent: the customer waits for a first call, so they stand on top of the list of today. */
+const isNew = (customer) => (!lastContact(customer) && !customer.callbackAt) || isJustReceived(customer);
+
 /** True when this customer needs the agent today. A call promised for a later day waits for that day. */
 export function needsToday(customer) {
   if (customer.carer !== CURRENT_AGENT || book.wantsNoContact(customer)) return false;
   if (isWaitingForAnswer(customer)) return true;
   const isLooking = stageOf(customer) < 5;
+  if (isNew(customer)) return isLooking;
   if (customer.callbackAt && isLooking) return customer.callbackAt.slice(0, 10) <= todayText();
   return Boolean(nextTask(customer).urgent) || (stageOf(customer) >= 4 && afterDepositTasks(customer, todayText()).length > 0);
 }
@@ -33,7 +40,7 @@ export function todayPlan(customers) {
   const done = mine.filter(isCaredToday);
   const waiting = mine
     .filter((customer) => !isCaredToday(customer) && needsToday(customer))
-    .sort((a, b) => book.priority(a) - book.priority(b));
+    .sort((a, b) => isNew(b) - isNew(a) || book.priority(a) - book.priority(b));
   return { done, waiting, total: done.length + waiting.length };
 }
 
@@ -60,6 +67,7 @@ export function shortLabel(customer) {
   const [warmthWords, warmthKind] = warmth(customer);
   if (book.askedToDelete(customer)) return ['Xin xóa thông tin', RED];
   if (book.wantsNoContact(customer)) return ['Xin đừng gọi', GREY];
+  if (isJustReceived(customer) && stage < 5) return ['Mới nhận, đọc rồi gọi', RED];
   if (task.afterDeposit) return [`${warmthWords} · ${daysBetween(lastContact(customer), TODAY)} ngày chưa gọi`, RED];
   const dealTasks = stage >= 4 ? afterDepositTasks(customer, todayText()) : [];
   if (dealTasks.length) {

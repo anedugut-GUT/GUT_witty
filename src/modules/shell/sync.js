@@ -4,6 +4,7 @@
 import { sharedBook as book } from '../../shared/book/index.js';
 import { API, BOOK_URL, needsSignIn } from '../../shared/config.js';
 import { sendNextPhoto, showPhotos, waitingPhotos } from './home-photos.js';
+import { refusedRows } from './refused-rows.js';
 
 const EDITABLE_TABLES = ['customers', 'care', 'homes', 'tasks', 'commission'];
 const TABLES = [...EDITABLE_TABLES, 'staff'];
@@ -118,11 +119,17 @@ let lastAnswer = { ...Object.fromEntries(TABLES.map((table) => [table, []])), ph
 let isBusy = false;
 let isLoaded = false;
 let failures = 0;
+let isSendingApart = false; // a save was refused, so the parts go one by one until the refused one is found
 let retryAt = 0;
 let signInScreen; // what the first page does once someone signed in, or has to
 
 const rowKey = (table, id) => `${table}|${id}`;
 const sameCells = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const { splitRows, setAside } = refusedRows({
+  fields: { customers: CUSTOMER_FIELDS, care: CARE_FIELDS, homes: HOME_FIELDS, tasks: TASK_FIELDS },
+  depositNames: [book.SIGNALS.deposit, book.SIGNALS.signed],
+  getSaved: (table, id) => savedRows[rowKey(table, id)],
+});
 const keyOf = (names, value) => Object.keys(names).find((key) => names[key] === value) || '';
 const newRowId = (prefix) => prefix + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
@@ -621,11 +628,15 @@ function showStatus(text, look) {
   bar.className = look;
 }
 
+const blockedReasons = new Set();
 function showBlocked(reason) {
   const saleScreen = document.getElementById('f-sale').contentDocument;
   saleScreen.getElementById('toastL').innerHTML = '';
   const box = document.getElementById('blocked');
-  box.querySelector('p').textContent = reason;
+  // More than one part can be refused. Each stays to be read until the person closes the box.
+  if (box.style.display !== 'flex') blockedReasons.clear();
+  blockedReasons.add(reason);
+  box.querySelector('p').textContent = [...blockedReasons].join('\n');
   box.style.display = 'flex';
 }
 
@@ -694,9 +705,13 @@ function markSaved(sent, answer) {
   }
 }
 
+const IS_FULL = /đã đầy/; // nothing is wrong with the rows then, so they stay here and are tried again
+
 async function save() {
   if (!isLoaded || isBusy || Date.now() < retryAt) return;
-  const sent = changedRows().slice(0, 300);
+  const changed = changedRows();
+  if (!changed.length) isSendingApart = false;
+  const sent = (isSendingApart ? splitRows(changed)[0] : changed).slice(0, 300);
   if (!sent.length) return;
   isBusy = true;
   showStatus('Đang lưu…', 'busy');
@@ -716,11 +731,14 @@ async function save() {
     } else if (answer.blocked && answer.viewingOf) {
       applyMerged(answer.data, changedRows(), answer.viewingOf);
       showBlocked(answer.error);
-    } else if (answer.blocked && answer.data) {
-      showBook(answer.data);
-      redrawFrames();
-      showStatus('Lần vừa rồi chưa lưu', 'failed');
-      showBlocked(answer.error);
+    } else if (answer.blocked && answer.data && !IS_FULL.test(answer.error)) {
+      if (!isSendingApart && splitRows(sent).length > 1) isSendingApart = true;
+      else {
+        const { kept, what } = setAside(sent, changedRows());
+        applyMerged(answer.data, kept);
+        showStatus('Có phần chưa lưu', 'failed');
+        showBlocked(`${answer.error} Chưa lưu: ${what}`);
+      }
     } else {
       showStatus(answer.error || 'Chưa lưu được, máy sẽ thử lại', 'failed');
       retryAt = Date.now() + 5000;
@@ -732,6 +750,7 @@ async function save() {
     showStatus('Mất mạng, chưa lưu. Đừng đóng trang', 'failed');
   } finally {
     isBusy = false;
+    if (isSendingApart) setTimeout(save);
   }
 }
 

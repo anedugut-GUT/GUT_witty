@@ -3,18 +3,19 @@ import { quickReplies } from './sheets/chat.js';
 import { book, CUSTOMERS, CURRENT_AGENT, colleagues, state, TODAY, currentCustomer, isConnected, screenEl, stageOf } from './state.js';
 import { redrawCustomerCards } from './screens/customers.js';
 import { isCallable, todayPlan } from './today.js';
-import { careSuggestion, passSuggestion } from './suggest.js';
-import { emptyDraft, pressQuick, storyOf } from './sheets/add-customer.js';
+import { careSuggestion, passHomes, passSuggestion } from './suggest.js';
+import { emptyDraft, fillFromMessage, pressQuick, storyOf } from './sheets/add-customer.js';
 import { tour, placeTour } from './tour.js';
-import { isWaitingForPrice } from './sheets/care-log.js';
-import { priceRequestText } from '../../shared/price-request.js';
+import { askForPrice } from './price-approval.js';
+import { readPrice } from '../../shared/price.js';
+import { readHomePrices } from './home-prices.js';
 import { addToFeed, keepText, render, toast } from './view.js';
 import { pressLink } from './links.js';
 import { pressCard } from './home-card.js';
 import { missingCallDate } from './next-call.js';
 import { pressReminder } from './reminders.js';
 import { dropListening, pressMicrophone } from './voice.js';
-import { pressVisit } from './visits.js';
+import { pressVisit, writePlanningClear } from './visits.js';
 import { inbox } from '../../shared/frame.js';
 import { homeGrid } from '../../shared/widgets/home-grid.js';
 import { shrinkPhoto } from '../../shared/widgets/shrink-photo.js';
@@ -97,6 +98,42 @@ async function addPhotos(place, files) {
   if (unreadable) toast('Có ' + unreadable + ' ảnh không đọc được. Chụp lại nhé');
   else if (files.length > room) toast('Mỗi căn tối đa ' + MAX_PHOTOS + ' ảnh');
 }
+
+function useMessage() {
+  if (!state.add.message.trim()) {
+    toast('Dán tin nhắn của khách vào ô trước đã');
+    return;
+  }
+  var isFilled = fillFromMessage();
+  render();
+  toast(isFilled ? 'Đã điền hộ. Xem lại rồi bấm lưu' : 'Chưa đọc ra gì từ tin này. Bạn gõ giúp số và tên nhé');
+}
+
+/* The phone asks before a page may read what was copied. When it says no, the agent pastes by hand. */
+function pasteMessage() {
+  var draft = state.add;
+  var pasteByHand = function () {
+    if (state.add !== draft) return;
+    document.getElementById('add-message').focus();
+    toast('Giữ ngón tay vào ô rồi chọn Dán');
+  };
+  if (!navigator.clipboard || !navigator.clipboard.readText) {
+    pasteByHand();
+    return;
+  }
+  navigator.clipboard.readText().then(function (copied) {
+    if (state.add !== draft) return;
+    keepText();
+    draft.message = copied.slice(0, 2000);
+    useMessage();
+  }, pasteByHand);
+}
+
+document.getElementById('phone').addEventListener('input', function (e) {
+  if (e.target.id !== 'add-message' || e.inputType !== 'insertFromPaste') return;
+  keepText();
+  useMessage();
+});
 
 document.getElementById('phone').addEventListener('click', function (e) {
   var t = e.target.closest(
@@ -200,6 +237,15 @@ document.getElementById('phone').addEventListener('click', function (e) {
       case 'again':
         state.add = emptyDraft();
         break;
+      case 'pasteMessage':
+        pasteMessage();
+        return;
+      case 'readMessage':
+        useMessage();
+        return;
+      case 'moreAboutCustomer':
+        state.add.isMoreOpen = !state.add.isMoreOpen;
+        break;
       case 'check':
         var phoneDigits = state.add.phone.replace(/[^0-9]/g, '');
         if (!/^0[0-9]{9}$/.test(phoneDigits)) {
@@ -297,6 +343,12 @@ document.getElementById('phone').addEventListener('click', function (e) {
       case 'suggestMessage':
         passSuggestion(currentCustomer());
         return;
+      case 'planningClear':
+        writePlanningClear(book.findHome(state.log.homeId));
+        break;
+      case 'sendHomes':
+        passHomes(currentCustomer());
+        return;
       case 'welcomeNext':
         state.welcomeStep = (state.welcomeStep || 0) + 1;
         break;
@@ -381,18 +433,7 @@ document.getElementById('phone').addEventListener('click', function (e) {
           askedCheck = book.depositChecks(askedCustomer, askedHome.id, state.log.offer).find(function (x) {
             return x.priceToApprove;
           });
-        if (!askedCheck || isWaitingForPrice(inbox.lead, askedCustomer.id, askedHome.id, askedCheck.priceToApprove)) return;
-        inbox.lead.push({
-          by: CURRENT_AGENT,
-          priceFor: askedCustomer.id,
-          to: askedHome.id,
-          text: priceRequestText(CURRENT_AGENT, askedHome, askedCustomer, {
-            priceText: askedCheck.priceText,
-            floorText: askedCheck.text.replace(/^.* thấp hơn g/, 'G') + '.',
-          }),
-        });
-        addToFeed(CURRENT_AGENT + ' xin duyệt giá ' + askedCheck.priceText + ' căn ' + askedHome.id, 'Sale ' + CURRENT_AGENT);
-        render();
+        if (!askForPrice(askedCustomer, askedHome, askedCheck)) return;
         toast('Đã gửi chủ công ty duyệt. Chưa nhận cọc.');
         return;
       case 'miss':
@@ -487,11 +528,10 @@ document.getElementById('phone').addEventListener('click', function (e) {
         }
         form.tried = true;
         var missing = book.missingFields(form);
-        // Without it a customer sees no price and cannot make an offer.
-        if (form.line === 'MB' && !(parseFloat(String(form.ownerPrice || '').replace(',', '.')) > 0)) missing.push('Giá bán');
-        if (missing.length) {
+        var prices = readHomePrices(form);
+        if (missing.length || prices.problem) {
           render();
-          toast('Chưa lưu được. Còn thiếu: ' + missing.join(', '));
+          toast('Chưa lưu được. ' + (missing.length ? 'Còn thiếu: ' + missing.join(', ') : prices.problem));
           return;
         }
         var homeId =
@@ -511,7 +551,7 @@ document.getElementById('phone').addEventListener('click', function (e) {
         var newHome = {
           id: homeId,
           line: form.line,
-          price: form.line === 'MB' ? num(form.ownerPrice) || 0 : form.line === 'CT' ? (num(form.rent) || 0) / 1000 : 0,
+          price: form.line === 'MB' ? prices.ownerPrice : form.line === 'CT' ? (prices.rent || 0) / 1000 : 0,
           name: homeName,
           district: (form.district || '').trim(),
           step: 0,
@@ -526,18 +566,18 @@ document.getElementById('phone').addEventListener('click', function (e) {
           area: num(form.area),
           floors: form.floors || '',
           frontage: form.frontage || '',
-          ownerPrice: num(form.ownerPrice),
-          floorPrice: form.line === 'MB' ? num(form.floorPrice) : form.floorPrice || '',
+          ownerPrice: prices.ownerPrice,
+          floorPrice: prices.floorPrice,
           furniture: form.furniture || '',
           papersSeen: form.papersSeen || 'Chưa',
           viewingHours: form.viewingHours || '',
           titleHolder: form.titleHolder || '',
           mortgage: form.mortgage || '',
-          rent: num(form.rent),
+          rent: prices.rent,
           leaseTerm: form.leaseTerm || '',
           deposit: form.deposit || '',
           beds: form.beds || '',
-          nightlyPrice: num(form.nightlyPriceInput) ? num(form.nightlyPriceInput) / 1000 : '',
+          nightlyPrice: prices.nightlyPrice,
           amenities: form.amenities || '',
           history: [{ date: TODAY, who: CURRENT_AGENT, text: 'Ghi căn tại nhà, đủ 5 thông tin' }],
         };
@@ -669,12 +709,13 @@ document.getElementById('phone').addEventListener('click', function (e) {
         customer.callbackAt = draft.callbackAt || '';
         if (draft.homeId && !customer.price && !draft.price) customer.price = book.findHome(draft.homeId).price || 0;
         if (!customer.price && (draft.signals.indexOf('deposit') >= 0 || draft.signals.indexOf('signed') >= 0)) {
-          var price = parseFloat(String(draft.price || '').replace(',', '.'));
-          if (!(price > 0)) {
-            toast('Ghi giá căn để sổ tính hoa hồng');
+          // Only a homestay gets here. The others took the price that was checked against the floor.
+          var price = readPrice(draft.price, 'CT');
+          if (!price) {
+            toast('Ghi tiền khách trả một kỳ ở, ví dụ 8 triệu');
             return;
           }
-          customer.price = customer.line === 'MB' ? price : price / 1000;
+          customer.price = price / 1000;
         }
         if (customer.story === 'Khách mới, chưa nói chuyện lần nào.')
           customer.story = 'Vào sổ hôm nay, ' + CURRENT_AGENT + ' đã nói chuyện.';

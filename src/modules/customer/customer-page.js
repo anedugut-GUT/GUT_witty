@@ -6,7 +6,7 @@ import { photo } from './parts.js';
 import { BUYING_STEP, dealNow, homeNow, livingParts } from './after-deposit.js';
 import { addressPart, myDataParts, peopleParts } from './shared-parts.js';
 import { formatTime } from './moments.js';
-import { exactMoney } from './rules.js';
+import { exactMoney, exactPrice } from './rules.js';
 import {
   NOTHING_YET,
   askTwice,
@@ -169,8 +169,8 @@ export const offerStep = (price) => (price >= 1000 ? 50 : price >= 20 ? 0.5 : 0.
 export function priceStepper(asked, state, id, data) {
   const price = state.offerPrice ?? asked;
   const step = exactMoney(offerStep(asked));
-  return `<div class="stepper" role="group" aria-label="Chọn mức giá"><button type="button" id="${id}-less" data-step="-1" aria-label="Bớt ${step}">−</button><output aria-live="polite">${exactMoney(price)}</output><button type="button" id="${id}-more" data-step="1" aria-label="Thêm ${step}">+</button></div>
-  ${second(id, `Gửi mức ${exactMoney(price)}`, { ...data, price })}`;
+  return `<div class="stepper" role="group" aria-label="Chọn mức giá"><button type="button" id="${id}-less" data-step="-1" aria-label="Bớt ${step}">−</button><output aria-live="polite">${exactPrice(price)}</output><button type="button" id="${id}-more" data-step="1" aria-label="Thêm ${step}">+</button></div>
+  ${second(id, `Gửi mức ${exactPrice(price)}`, { ...data, price })}`;
 }
 function offerBody(state, { offer, home }) {
   if (!home.price) return '<p class="soft">Căn này chưa ghi giá nên chưa trả giá được.</p>';
@@ -180,15 +180,15 @@ function offerBody(state, { offer, home }) {
   const withdraw = { action: 'withdrawOffer' };
   // Somebody else paid a deposit first. All that is left is to take the price back.
   if (home.isTaken)
-    return `<p>Căn này đã có người đặt cọc. Mức bạn trả: <b>${exactMoney(offer.price)}</b>.</p>${offer.state === 'refused' ? '' : quiet('withdraw-offer', 'Rút lại mức này', withdraw)}`;
+    return `<p>Căn này đã có người đặt cọc. Mức bạn trả: <b>${exactPrice(offer.price)}</b>.</p>${offer.state === 'refused' ? '' : quiet('withdraw-offer', 'Rút lại mức này', withdraw)}`;
   const answers = {
     waiting: () =>
-      `<p>Bạn trả <b>${exactMoney(offer.price)}</b>. Câu trả lời hiện ngay tại đây.</p>${quiet('withdraw-offer', 'Rút lại mức này', withdraw)}`,
+      `<p>Bạn trả <b>${exactPrice(offer.price)}</b>. Câu trả lời hiện ngay tại đây.</p>${quiet('withdraw-offer', 'Rút lại mức này', withdraw)}`,
     accepted: () =>
-      `<p>Mức <b>${exactMoney(offer.price)}</b>. Giá chính thức ghi trong giấy đặt cọc.</p>${askTwice(state, 'withdraw-offer', 'Rút lại mức này', 'Rút lại mức chủ nhà đã đồng ý? Muốn có lại thì phải hỏi lại từ đầu.', 'Rút lại', withdraw)}`,
+      `<p>Mức <b>${exactPrice(offer.price)}</b>. Giá chính thức ghi trong giấy đặt cọc.</p>${askTwice(state, 'withdraw-offer', 'Rút lại mức này', 'Rút lại mức chủ nhà đã đồng ý? Muốn có lại thì phải hỏi lại từ đầu.', 'Rút lại', withdraw)}`,
     countered: () =>
-      `<p>Bạn trả ${exactMoney(offer.price)}. Chủ nhà trả lời <b>${exactMoney(offer.reply)}</b>.</p>${second('accept-reply', `Đồng ý mức ${exactMoney(offer.reply)}`, { action: 'acceptReply', price: offer.reply })}<p>Hoặc trả mức khác</p>${send}`,
-    refused: () => `<p>Chủ nhà không nhận mức <b>${exactMoney(offer.price)}</b>. Bạn trả mức khác được.</p>${send}`,
+      `<p>Bạn trả ${exactPrice(offer.price)}. Chủ nhà trả lời <b>${exactPrice(offer.reply)}</b>.</p>${second('accept-reply', `Đồng ý mức ${exactPrice(offer.reply)}`, { action: 'acceptReply', price: offer.reply })}<p>Hoặc trả mức khác</p>${send}`,
+    refused: () => `<p>Chủ nhà không nhận mức <b>${exactPrice(offer.price)}</b>. Bạn trả mức khác được.</p>${send}`,
   };
   return answers[offer?.state]?.() ?? send;
 }
