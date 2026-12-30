@@ -14,6 +14,17 @@ export function missingCallDate(customer, draft, now = new Date()) {
   return draft.callbackAt <= minuteText(now) ? 'Giờ gọi lại đã qua. Chọn giờ khác.' : '';
 }
 
+/** Nine in the morning, some days from now. */
+export const callMoment = (days, from = book.TODAY) =>
+  `${book.visits.dayText(new Date(from.getFullYear(), from.getMonth(), from.getDate() + days))}T09:00`;
+
+/** The day a talk starts with, so the agent only changes it when it does not suit: tomorrow after a missed call, else in three days.
+    Empty when no day is needed. */
+export function suggestedCall(customer, draft) {
+  if (draft.miss) return callMoment(1);
+  return missingCallDate(customer, { ...draft, callbackAt: '' }) ? callMoment(3) : '';
+}
+
 /** Opens Google Calendar with the call filled in. No phone number goes in: a calendar is often shared or shown on a locked screen. */
 export function calendarLink(customer) {
   const start = customer.callbackAt;

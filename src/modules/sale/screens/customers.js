@@ -1,11 +1,11 @@
-import { avatar, ring, stageBar, escapeHtml, moodFace, formatDay, icon, channelIcon, moodChart } from '../format.js';
+import { stageBar, escapeHtml, moodFace, formatDay, icon, channelIcon, moodChart } from '../format.js';
 import { findCustomers } from '../find-customers.js';
+import { GROUPS, groupOf } from '../groups.js';
+import { screenHead } from '../head.js';
 import { customerDealCard } from '../after-deposit.js';
-import { readDeal } from '../../../shared/book/after-deposit.js';
 import { calendarLink, hasCallAhead } from '../next-call.js';
-import { remindersCard } from '../reminders.js';
-import { commissionInReach, isCallable, needsToday, shortLabel, todayPlan } from '../today.js';
-import { agentChoice } from '../look-as.js';
+import { reasonOf } from '../reason.js';
+import { isCallable, needsToday } from '../today.js';
 import { careSuggestion, homesFor } from '../suggest.js';
 import { homeStepChip } from './homes.js';
 import {
@@ -18,56 +18,34 @@ import {
   SIGNAL_STAGE,
   BLOCKER_COLORS,
   hasSignal,
-  warmth,
   nextTask,
   priority,
   stageOf,
   blockerOf,
 } from '../state.js';
 import { ESTIMATE, moneySteps } from './commission.js';
+import { customerRows, isMessageFirst } from './today-list.js';
 import { customerVisitCard } from './visits.js';
-import { inbox } from '../../../shared/frame.js';
 import { FAIL_ICON, PASS_ICON } from '../../../shared/widgets/potential.js';
 
-var SHOWN_AT_FIRST = 8;
+var SHOWN_AT_FIRST = 20,
+  TALKS_AT_FIRST = 3;
 
-/* Drawn on its own while someone types, so the search box keeps its place.
-   One line per customer: the name, a short coloured label, and a call button. */
+/* Drawn on its own while someone types, so the search box keeps its place. */
 function customerCards(list) {
-  var found = findCustomers(list, state.query),
-    o = '';
-  if (!list.length) return '<div class="sub" style="text-align:center;padding:12px">Chưa có khách nào ở đây.</div>';
-  if (!found.length)
-    return '<div role="status" class="sub" style="text-align:center;padding:12px">Không có khách nào của bạn khớp. Thử gõ ít chữ hơn.</div>';
-  if (state.query) o += '<div role="status" class="sub">Thấy ' + found.length + ' khách</div>';
-  o += '<div class="card customer-rows">';
-  found.slice(0, state.showAll ? found.length : SHOWN_AT_FIRST).forEach(function (c) {
-    var label = shortLabel(c),
-      canCall = isCallable(c);
-    o +=
-      '<div class="customer-row"><button data-open="' +
-      c.id +
-      '" class="customer-row-main">' +
-      avatar(c.name, label[1]) +
-      '<span class="customer-row-text"><b>' +
-      escapeHtml(c.name) +
-      '</b><span class="chip ' +
-      label[1] +
-      '">' +
-      escapeHtml(label[0]) +
-      '</span></span></button>' +
-      (canCall
-        ? '<button data-dial="' + c.id + '" class="dial" aria-label="Gọi ' + escapeHtml(c.name) + '">' + icon('phone', 20) + '</button>'
-        : '') +
-      '</div>';
-  });
-  o += '</div>';
-  if (found.length > SHOWN_AT_FIRST)
-    o +=
-      '<button class="btn w" data-act="allCustomers">' +
-      (state.showAll ? 'Thu gọn' : 'Xem thêm ' + (found.length - SHOWN_AT_FIRST) + ' khách') +
-      '</button>';
-  return o;
+  var found = findCustomers(list, state.query);
+  if (!list.length)
+    return '<div class="card empty">Chưa có khách nào ở tệp này.<button class="link-button" data-act="add">Thêm khách</button></div>';
+  if (!found.length) return '<div role="status" class="card empty">Không có khách nào của bạn khớp. Thử gõ ít chữ hơn.</div>';
+  return (
+    (state.query ? '<div role="status" class="sub">Thấy ' + found.length + ' khách</div>' : '') +
+    customerRows(state.showAll ? found : found.slice(0, SHOWN_AT_FIRST)) +
+    (found.length > SHOWN_AT_FIRST
+      ? '<button class="btn w" data-act="allCustomers">' +
+        (state.showAll ? 'Thu gọn' : 'Xem thêm ' + (found.length - SHOWN_AT_FIRST) + ' khách') +
+        '</button>'
+      : '')
+  );
 }
 
 function redrawCustomerCards() {
@@ -75,246 +53,163 @@ function redrawCustomerCards() {
   if (box) box.innerHTML = customerCards(customersShown());
 }
 
-/* The customers behind the chosen tab: mine who are still looking, or mine who signed. Who needs me today comes first. */
-function customersShown() {
+function myCustomers() {
   return CUSTOMERS.filter(function (c) {
-    return c.carer === CURRENT_AGENT && (state.filter === 'bought') === stageOf(c) >= 5;
-  }).sort(function (a, b) {
-    return needsToday(b) - needsToday(a) || priority(a) - priority(b);
+    return c.carer === CURRENT_AGENT;
   });
 }
 
-/* The top of the screen: how far today is, and what is waiting in money. */
-function todayHero(plan, callCard) {
-  var money = commissionInReach(CUSTOMERS),
-    left = plan.waiting.length;
-  return (
-    '<div class="hero"><div class="hl"><span class="who">Sale · ' +
-    (agentChoice() || escapeHtml(CURRENT_AGENT)) +
-    '</span><span class="row" style="gap:8px"><button aria-label="Sổ này hoạt động thế nào" data-act="help" class="hbtn" style="padding:0">' +
-    icon('help') +
-    '</button><button data-act="logout" class="hbtn">' +
-    (parent.person ? 'Đăng xuất' : 'Đổi vai') +
-    '</button></span></div>' +
-    '<div id="today-goal" class="today-goal potential-top">' +
-    ring(plan.done.length, plan.total, plan.done.length + ' trên ' + plan.total + ' khách đã chăm hôm nay') +
-    '<div><h1>' +
-    (!plan.total ? 'Hôm nay chưa ai cần gọi' : left ? 'Hôm nay gọi ' + plan.total + ' khách' : 'Xong việc hôm nay!') +
-    '</h1><p>' +
-    (left ? 'Còn ' + left + ' khách nữa là xong.' : plan.total ? 'Giỏi lắm!' : 'Hỏi thăm một khách cũ nhé.') +
-    '</p></div></div>' +
-    callCard +
-    (money
-      ? '<button class="money-pill" data-tab="commission" style="margin-bottom:18px">' +
-        icon('coin', 18) +
-        'Hoa hồng đang chờ: <b>' +
-        book.formatMoney(money) +
-        '</b></button>'
-      : '') +
-    '</div></div>'
-  );
+/* My customers of the chosen group. Who needs me today comes first. */
+function customersShown() {
+  return myCustomers()
+    .filter(function (c) {
+      return state.group === 'all' || groupOf(c) === state.group;
+    })
+    .sort(function (a, b) {
+      return needsToday(b) - needsToday(a) || priority(a) - priority(b);
+    });
 }
 
-/* The one customer to call first, big enough to see without reading the rest. */
-function callNowCard(customer) {
-  if (!customer) return '';
-  var label = shortLabel(customer),
-    quote = customer.hist
-      .filter(function (entry) {
-        return entry.said;
-      })
-      .pop(),
-    task = nextTask(customer).text,
-    // What to say on the phone: the customer's own words from last time, else the next task when the label does not already say it.
-    hint = quote ? 'Lần trước: “' + quote.said + '”' : /^Gọi (ngay|lại)/.test(task) ? '' : task;
-  return (
-    '<div id="call-now" class="call-now"><button data-open="' +
-    customer.id +
-    '" class="call-now-name">' +
-    avatar(customer.name, label[1]) +
-    '<span><span class="call-now-label">Gọi ngay</span><b>' +
-    escapeHtml(customer.name) +
-    '</b><span class="chip ' +
-    label[1] +
-    '">' +
-    escapeHtml(label[0]) +
-    '</span></span></button>' +
-    (hint ? '<p class="call-now-hint">' + escapeHtml(hint) + '</p>' : '') +
-    '<button class="btn y big" data-dial="' +
-    customer.id +
-    '">' +
-    icon('phone', 20) +
-    'Gọi ' +
-    escapeHtml(customer.name) +
-    '</button></div>'
-  );
-}
-
-/* My customers */
+/* My customers: search, five groups, one list. */
 function customerListScreen() {
-  var list = CUSTOMERS.slice().sort(function (a, b) {
-    return priority(a) - priority(b);
-  });
-  var mine = list.filter(function (c) {
-      return c.carer === CURRENT_AGENT && stageOf(c) < 5;
-    }),
-    others = list.filter(function (c) {
-      return c.carer !== CURRENT_AGENT && stageOf(c) < 5;
-    }),
-    bought = list.filter(function (c) {
-      return c.carer === CURRENT_AGENT && stageOf(c) >= 5;
-    });
-  var show = customersShown(),
-    plan = todayPlan(CUSTOMERS);
-  // Only someone the agent may call goes into the call card. A customer who asked to be deleted still shows in the list, for the owner to handle.
-  var o = todayHero(plan, callNowCard(plan.waiting.filter(isCallable)[0]));
-  var messages = inbox.sale.filter(function (x) {
-      return x.to === CURRENT_AGENT;
-    }),
-    recent = messages.filter(function (x) {
-      return !x.seen;
-    }),
-    oldAgent = messages.filter(function (x) {
-      return x.seen && x.kind === 'note';
-    });
-  if (recent.length)
-    o +=
-      '<div id="note-input" class="advice"><span class="t">Chủ công ty ' +
-      (recent.some(function (x) {
-        return x.kind === 'note';
+  var mine = myCustomers(),
+    choices = [['all', 'Tất cả']].concat(GROUPS);
+  return (
+    screenHead('Khách của tôi', mine.length + ' khách đang ghi tên ' + escapeHtml(CURRENT_AGENT)) +
+    '<input id="customer-search" class="grid-search" type="search" aria-label="Tìm khách của tôi" placeholder="Tìm tên, số điện thoại, căn nhà" value="' +
+    escapeHtml(state.query) +
+    '"><div class="pills scroll-x" role="group" aria-label="Lọc theo tệp">' +
+    choices
+      .map(function (choice) {
+        var isOn = state.group === choice[0],
+          count =
+            choice[0] === 'all'
+              ? mine.length
+              : mine.filter(function (c) {
+                  return groupOf(c) === choice[0];
+                }).length;
+        return (
+          '<button data-group="' +
+          choice[0] +
+          '" aria-pressed="' +
+          isOn +
+          '" class="' +
+          (isOn ? 'on' : '') +
+          '">' +
+          choice[1] +
+          ' ' +
+          count +
+          '</button>'
+        );
       })
-        ? 'dặn bạn'
-        : 'nhắn bạn') +
-      '</span>' +
-      recent
-        .map(function (x) {
-          return '<span class="m">' + escapeHtml(x.text) + '</span>';
-        })
-        .join('') +
-      '<button class="btn y" data-act="seen">Tôi đã đọc</button></div>';
-  else if (oldAgent.length)
-    o +=
-      '<div id="note-input" class="advice" style="gap:2px"><span class="t">Điều cần nhớ tuần này</span><span class="m" style="font-size:15px">' +
-      escapeHtml(oldAgent[0].text) +
-      '</span></div>';
-  o += remindersCard(mine);
-
-  o +=
-    '<div class="row list-head"><b>Khách của tôi</b><button class="add-small" data-act="add">' +
-    icon('plus', 18) +
-    'Thêm khách</button></div>' +
-    '<div class="seg" role="group" aria-label="Lọc khách"><button data-filter="mine" class="' +
-    (state.filter === 'mine' ? 'on' : '') +
-    '">Đang chăm · ' +
-    mine.length +
-    '</button><button data-filter="bought" class="' +
-    (state.filter === 'bought' ? 'on' : '') +
-    '">Đã ký · ' +
-    bought.length +
-    '</button><button data-filter="others" class="' +
-    (state.filter === 'others' ? 'on' : '') +
-    '">Bạn khác · ' +
-    others.length +
-    '</button></div>';
-  if (state.filter === 'others') {
-    var countByAgent = {};
-    others.forEach(function (c) {
-      countByAgent[c.carer] = (countByAgent[c.carer] || 0) + 1;
-    });
-    o +=
-      '<div class="card" style="padding:14px 16px"><b style="font-size:16px">' +
-      icon('lock', 18) +
-      ' Khách của bạn khác được giữ kín</b><div class="sub" style="margin-top:4px">Bạn chỉ xem được khách của mình.</div>' +
-      Object.keys(countByAgent)
-        .sort(function (a, b) {
-          return countByAgent[b] - countByAgent[a];
-        })
-        .map(function (n) {
-          return (
-            '<div class="row" style="justify-content:space-between;padding:8px 0;border-top:1px solid var(--line);margin-top:8px"><span>' +
-            escapeHtml(n) +
-            '</span><b>' +
-            countByAgent[n] +
-            ' khách</b></div>'
-          );
-        })
-        .join('') +
-      '</div>';
-    return o;
-  }
-  if (show.length > SHOWN_AT_FIRST)
-    o +=
-      '<input id="customer-search" class="grid-search" type="search" aria-label="Tìm khách của tôi" placeholder="Tìm tên, số điện thoại, căn nhà" value="' +
-      escapeHtml(state.query) +
-      '">';
-  o += '<div id="customer-list" style="display:flex;flex-direction:column;gap:12px">' + customerCards(show) + '</div>';
-  o += '<button class="link-button" data-tab="overview">' + icon('chart', 18) + ' Xem cả sổ</button>';
-  return o;
+      .join('') +
+    '</div><div id="customer-list">' +
+    customerCards(customersShown()) +
+    '</div>'
+  );
 }
 
-/* What the book suggests for this time, from what was written down. The ready message shows only on a press. */
+/* What the book suggests for this time, from what was written down. The ready message shows only on a press.
+   Someone who waits for an answer gets that answer first, so nothing else is suggested then. */
 function suggestionPart(c) {
+  if (!isCallable(c) || nextTask(c).text === 'Nhắn lại khách') return '';
   var suggestion = careSuggestion(c),
     isOpen = state.section === 'suggestion';
   return (
-    '<div class="suggest"><span>Lần này nên</span><b>' +
+    '<div class="suggest"><span>Gợi ý</span><b>' +
     escapeHtml(suggestion.advice) +
     '</b>' +
     (isOpen
       ? '<p class="suggest-message">' +
         escapeHtml(suggestion.message) +
-        '</p><button class="btn y" data-act="suggestMessage">Chép tin gửi Zalo</button>'
+        '</p><button class="btn w" data-act="suggestMessage">Chép tin gửi Zalo</button>'
       : '<button class="link-button" data-section="suggestion">Xem tin nhắn mẫu</button>') +
     '</div>'
   );
 }
 
-/* What to keep in mind before calling: the customer's own words last time, what they need, and what a deal brings the agent. */
-function rememberCard(c, st) {
-  var last = null,
-    quote = null;
-  c.hist.forEach(function (entry) {
-    if (entry.channel === 'Tự động' || entry.channel === 'Bàn giao') return;
-    last = entry;
-    if (entry.said) quote = entry;
-  });
-  var shown = quote || last,
-    isNewStory = /^(Khách mới|Vào sổ hôm nay)/.test(c.story || ''),
-    mine = c.carer === CURRENT_AGENT && c.price ? book.commissionOf(c, CURRENT_AGENT) : 0,
+/* What to keep in mind before calling: what they need, when, with what money. */
+function rememberCard(c) {
+  var isNewStory = /^(Khách mới|Vào sổ hôm nay)/.test(c.story || ''),
     rows = [
-      [
-        'Lần trước',
-        shown
-          ? formatDay(shown.date) + ': ' + (shown.said ? '“' + shown.said + '”' : shown.note || shown.channel)
-          : 'Chưa nói chuyện lần nào',
-      ],
-      ['Khách cần', !c.story || isNewStory ? 'Chưa ghi. Hỏi khách lần này' : c.story],
+      ['Nhu cầu', isNewStory ? '' : c.story],
+      [c.line === 'HS' ? 'Giao nhà' : 'Khi nào', c.when],
+      [c.line === 'MB' ? 'Vay' : c.line === 'CT' ? 'Ngân sách' : 'Giá đêm', c.loan],
     ];
   return (
-    '<div id="remember" class="card remember"><div class="lbl">Nhớ về khách này</div>' +
+    '<h2 class="section-title">Cần nhớ</h2><div id="remember" class="card remember">' +
     rows
       .map(function (row) {
         return (
-          '<div class="remember-row">' +
-          icon(row[0] === 'Lần trước' ? 'ask' : 'home', 20) +
-          '<span>' +
+          '<div class="remember-row"><span>' +
           row[0] +
-          '</span><b>' +
-          escapeHtml(row[1]) +
-          '</b></div>'
+          '</span>' +
+          (row[1] ? '<b>' + escapeHtml(row[1]) + '</b>' : '<i>Chưa hỏi</i>') +
+          '</div>'
         );
       })
       .join('') +
-    (isCallable(c) ? suggestionPart(c) : '') +
-    (mine
-      ? '<button class="remember-money" data-section="money">' +
-        icon('coin', 18) +
-        (st >= 5 ? 'Hoa hồng của bạn: ' : 'Chốt khách này, bạn nhận: ') +
-        '<b>' +
-        book.formatMoney(mine) +
-        '</b><small>tạm tính</small></button>'
-      : '') +
     '</div>'
+  );
+}
+
+/* The last talks, the newest first. The whole journey opens on a press. */
+function lastTalks(c, wholeJourney) {
+  var talks = c.hist
+      .filter(function (entry) {
+        return entry.said || entry.channel !== 'Tự động';
+      })
+      .reverse(),
+    isOpen = state.section === 'history';
+  return (
+    '<h2 class="section-title">Lịch sử chăm<span>' +
+    talks.length +
+    ' lần</span></h2>' +
+    (isOpen
+      ? wholeJourney
+      : '<div class="card talks">' +
+        (talks
+          .slice(0, TALKS_AT_FIRST)
+          .map(function (entry) {
+            var words = entry.said ? '“' + entry.said + '”' : book.visits.ownPress(entry) || entry.note || 'Không ghi gì thêm';
+            return (
+              '<div class="talk"><small>' +
+              formatDay(entry.date) +
+              ' · ' +
+              escapeHtml(entry.who) +
+              ' · ' +
+              escapeHtml(entry.channel) +
+              '</small>' +
+              escapeHtml(words) +
+              '</div>'
+            );
+          })
+          .join('') || '<div class="talk">Chưa nói chuyện lần nào.</div>') +
+        '</div>') +
+    '<button class="link-button" data-section="history" aria-expanded="' +
+    isOpen +
+    '">' +
+    (isOpen ? 'Thu gọn' : 'Xem cả hành trình') +
+    '</button>'
+  );
+}
+
+/* Write, call and note stay under the thumb wherever the page is scrolled to. The one the next task asks for is green. */
+function contactBar(c) {
+  var note = '<button class="btn w" data-act="log">' + icon('pen', 18) + 'Ghi lại</button>';
+  if (!isCallable(c)) return note;
+  var isWriting = isMessageFirst(c);
+  return (
+    '<button class="btn ' +
+    (isWriting ? 'y' : 'w') +
+    '" data-act="chat">' +
+    icon('chat', 18) +
+    'Nhắn</button><button class="btn ' +
+    (isWriting ? 'w' : 'y') +
+    '" data-act="call">' +
+    icon('phone', 18) +
+    'Gọi</button>' +
+    note
   );
 }
 
@@ -364,7 +259,7 @@ function matchCard(customer) {
 }
 
 /* A picture for each folded row of a customer's page */
-var SECTION_ICONS = { visit: 'calendar', deal: 'key', signs: 'star', money: 'coin', history: 'clock', more: 'people' };
+var SECTION_ICONS = { signs: 'star', money: 'coin', more: 'people' };
 
 /* The journey of one customer */
 function customerScreen() {
@@ -372,97 +267,42 @@ function customerScreen() {
       return x.id === state.current;
     })[0],
     st = stageOf(c),
-    h = warmth(c),
-    n = nextTask(c);
-  var messageFirst = /^Nhắn/.test(n.text),
-    chatIcon =
-      '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>';
-  /* Calling is the main work of an agent, so the buttons sit right under the name. The one the next task asks for is green. */
-  var contactButtons =
-    c.carer !== CURRENT_AGENT
-      ? '<div style="font-size:14px;line-height:1.5">' +
-        escapeHtml(c.carer) +
-        ' đang giữ khách này nên bạn không gọi trực tiếp, để hai người không gọi trùng.</div>' +
-        (c.requested
-          ? '<div class="done-note">Đã báo chủ công ty</div>'
-          : '<button class="btn y" data-act="requestCustomer">Xin nhận khách này</button>')
-      : book.askedToDelete(c)
-        ? '<div class="visit-card"><b>Khách xin xóa thông tin</b><p>Đừng gọi, đừng nhắn. Báo chủ công ty để xóa.</p></div><button class="btn w" data-act="log">Ghi lại</button>'
-        : book.wantsNoContact(c)
-          ? '<div class="visit-card"><b>Khách xin đừng gọi và nhắn</b><p>Khách vẫn tự xem và tự bấm trên màn của họ. Muốn nói chuyện lại thì chờ khách mở liên hệ.</p></div><button class="btn w" data-act="log">Ghi lại</button>'
-          : (messageFirst
-              ? '<button class="btn y big" data-act="chat">' + chatIcon + 'Nhắn cho khách</button>'
-              : '<button class="btn y big" data-act="call">' + icon('phone', 20) + 'Gọi khách</button>') +
-            '<div class="row contact-row">' +
-            (messageFirst
-              ? '<button class="btn w" data-act="call">' + icon('phone', 18) + 'Gọi</button>'
-              : '<button class="btn w" data-act="chat">' + chatIcon + 'Nhắn</button>') +
-            '<button class="btn w" data-act="log">' +
-            icon('plus', 18) +
-            'Ghi lại</button></div>';
-  var homeName = c.homeId ? book.findHome(c.homeId).name : '';
+    n = nextTask(c),
+    reason = reasonOf(c);
   var o =
-    '<div class="row"><button data-act="back" aria-label="Quay lại" style="width:44px;height:44px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center">' +
-    icon('back') +
-    '</button></div>';
-  /* One card that answers, in order: who is this, where are they, what do I do now. */
-  o +=
-    '<div class="card profile-top"><div class="row">' +
-    avatar(c.name, h[1]) +
-    '<h1 class="h1" style="flex:1">' +
-    escapeHtml(c.name) +
-    '</h1><span class="chip ' +
-    h[1] +
-    '">' +
-    escapeHtml(h[0]) +
-    '</span></div><div class="sub">' +
-    (c.carer === CURRENT_AGENT ? '' : escapeHtml(c.carer) + ' đang chăm · ') +
-    book.lineOf(c.line).name +
-    (homeName ? ' · ' + escapeHtml(homeName) : '') +
-    (c.price ? ' · ' + book.formatPrice(c) : '') +
-    '</div>' +
+    screenHead(escapeHtml(c.name), book.lineOf(c.line).name + (c.price ? ' · ' + book.formatPrice(c) : ''), 'back') +
+    '<div class="card profile-top">' +
     stageBar(st, true, c) +
     (c.line === 'HS' && st >= 5
-      ? '<div style="background:#FCE9C4;color:#774400;border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.45"><b>Cần hỏi chủ công ty</b><br>' +
-        book.HOMESTAY_OPEN_QUESTION +
-        '</div>'
+      ? '<div class="owner-question"><b>Cần hỏi chủ công ty</b><br>' + book.HOMESTAY_OPEN_QUESTION + '</div>'
       : '') +
-    '<div id="next-task" class="now-task' +
-    (n.urgent ? ' urgent' : '') +
-    '"><span>Việc bây giờ</span><b>' +
+    '</div>';
+  /* One card that answers: what do I do now, and why. */
+  o +=
+    '<h2 class="section-title">Việc bây giờ</h2><div id="next-task" class="card now-task"><b>' +
     escapeHtml(n.text) +
-    '</b><small>' +
-    escapeHtml(n.why) +
-    '</small></div>' +
-    (c.carer === CURRENT_AGENT && isCallable(c) && hasCallAhead(c)
+    '</b><span class="reason' +
+    (reason[1] ? ' urgent' : '') +
+    '">' +
+    escapeHtml(n.why || reason[0]) +
+    '</span>' +
+    (book.askedToDelete(c)
+      ? '<p>Đừng gọi, đừng nhắn. Báo chủ công ty để xóa.</p>'
+      : book.wantsNoContact(c)
+        ? '<p>Khách vẫn tự xem và tự bấm trên màn của họ. Muốn nói chuyện lại thì chờ khách mở liên hệ.</p>'
+        : '') +
+    suggestionPart(c) +
+    (isCallable(c) && hasCallAhead(c)
       ? '<a class="btn w calendar-link" target="_blank" rel="noopener" href="' +
         escapeHtml(calendarLink(c)) +
         '">' +
         icon('calendar', 18) +
         'Nhắc tôi trên lịch điện thoại</a>'
       : '') +
-    contactButtons +
     '</div>';
-  o += matchCard(c) + rememberCard(c, st) + '<!--money-->';
-  /* The rest folds away: one short row each, opened one at a time, so the page fits on one screen. */
+  /* What this step is about stands open. The rest folds away, one short row each. */
+  o += customerDealCard(c) + customerVisitCard(c) + matchCard(c) + rememberCard(c);
   var sections = [];
-  var visitCard = customerVisitCard(c);
-  if (visitCard) sections.push(['visit', 'Lịch xem nhà', c.viewingAt ? book.visits.formatMoment(c.viewingAt) : 'Chưa hẹn', visitCard]);
-  var dealCard = customerDealCard(c);
-  if (dealCard) {
-    var steps = readDeal(c);
-    sections.push([
-      'deal',
-      'Sau khi cọc',
-      steps.filter(function (step) {
-        return step.state === 'done' || step.state === 'skipped';
-      }).length +
-        '/' +
-        steps.length +
-        ' bước',
-      dealCard,
-    ]);
-  }
   var blocker = blockerOf(c),
     blockerCard = blocker
       ? '<div class="card" style="padding:12px 16px;display:flex;gap:12px;align-items:flex-start"><span class="chip" style="background:' +
@@ -607,14 +447,7 @@ function customerScreen() {
       '</div>';
   });
   history += '</div></div>';
-  sections.push([
-    'history',
-    'Lịch sử chăm',
-    c.hist.filter(function (entry) {
-      return entry.channel !== 'Tự động';
-    }).length + ' lần',
-    history,
-  ]);
+  o += lastTalks(c, history);
   var firstRecorder = (function () {
     var f = null;
     for (var i = 0; i < c.hist.length; i++) {
@@ -644,10 +477,9 @@ function customerScreen() {
       escapeHtml(c.from) +
       '</div>' +
       firstRecorder +
-      (c.carer === CURRENT_AGENT
-        ? '<button class="btn w" data-act="handover">' + icon('swap', 18) + 'Xin chuyển khách cho bạn khác</button>'
-        : '') +
-      '</div>',
+      '<button class="btn w" data-act="handover">' +
+      icon('swap', 18) +
+      'Xin chuyển khách cho bạn khác</button></div>',
   ]);
   /* The folded rows sit together in one list; an opened row shows its content right under it, then the list goes on. */
   var rows = [];
@@ -673,11 +505,6 @@ function customerScreen() {
   }
   sections.forEach(function (section) {
     var isOpen = state.section === section[0];
-    // The commission already has its button in the card above, and opens right under it.
-    if (section[0] === 'money' && o.indexOf('data-section="money"') >= 0) {
-      o = o.replace('<!--money-->', isOpen ? section[3] : '');
-      return;
-    }
     rows.push(
       '<button class="more-row" data-section="' +
         section[0] +
@@ -699,7 +526,7 @@ function customerScreen() {
     }
   });
   closeRows();
-  return o.replace('<!--money-->', '');
+  return o;
 }
 
 function stageAtEntry(c, i) {
@@ -727,4 +554,4 @@ function infoBox(n, t, bg, fg) {
     '</div></div>'
   );
 }
-export { infoBox, stageAtEntry, customerScreen, customerListScreen, redrawCustomerCards };
+export { contactBar, infoBox, stageAtEntry, customerScreen, customerListScreen, redrawCustomerCards };

@@ -1,6 +1,7 @@
 import './sale.css';
 import '../../shared/shared.css';
 import './homes.css';
+import './look.css';
 import '../../shared/widgets/home-photos.js';
 import './events.js';
 import { book, state, screenEl, workAs } from './state.js';
@@ -11,6 +12,7 @@ import { render } from './view.js';
 window.redraw = function () {
   if (
     state.log ||
+    state.sheet ||
     state.add ||
     state.homeForm ||
     state.chat ||
@@ -37,7 +39,10 @@ window.refresh = function () {
   state.query = '';
   state.showAll = false;
   state.current = null;
-  state.tab = 'customers';
+  state.group = 'all';
+  state.section = state.sheet = '';
+  state.homeId = state.homeFrom = null;
+  state.tab = 'today';
   state.log = state.add = null;
   state.hand = state.help = state.chat = false;
   state.visitForm = null;

@@ -1,4 +1,5 @@
 import { escapeHtml, moodFace, formatDay } from '../format.js';
+import { screenHead } from '../head.js';
 import { infoBox, stageAtEntry } from './customers.js';
 import {
   CUSTOMERS,
@@ -48,12 +49,7 @@ function overviewScreen() {
       dropIndex = i;
     }
   }
-  var o =
-    '<div class="hero" style="padding-bottom:18px"><h1>Cả sổ</h1><p>' +
-    n +
-    ' khách · dữ liệu mẫu giả định · tới ' +
-    formatDay(TODAY) +
-    '</p></div>';
+  var o = screenHead('Cả sổ', n + ' khách · dữ liệu mẫu giả định · tới ' + formatDay(TODAY), 'closeOverview');
   o +=
     '<div id="funnel" class="card" style="padding:14px 16px;display:flex;flex-direction:column;gap:9px"><b style="font-size:16px">Khách rơi ở đâu</b>';
   form.forEach(function (f, i) {

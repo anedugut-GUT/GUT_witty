@@ -5,12 +5,14 @@ import { state } from '../state.js';
 function helpSheet() {
   var st = [
     ['Khách vào sổ', 'Sổ tự thêm khách mới.'],
-    ['Bạn gọi, rồi ghi', 'Bấm nút xanh.'],
+    ['Bạn gọi, rồi ghi', 'Gọi xong, bảng ghi tự mở.'],
     ['Sổ nhắc việc', 'Hôm nay gọi ai, làm gì.'],
     ['Khách ở lại công ty', 'Bạn nghỉ, người sau chăm tiếp.'],
   ];
   var o =
-    '<div class="sheet-bg" data-act="closebg"><div class="sheet" role="dialog" aria-label="Sổ này hoạt động thế nào"><div class="grab"></div><b style="font-size:18px">Sổ này hoạt động thế nào</b>';
+    '<div class="sheet-bg" data-act="closebg"><div class="sheet" role="dialog" aria-label="Sổ này hoạt động thế nào"><div class="sheet-top"><b>Sổ này hoạt động thế nào</b><button class="sheet-close" data-act="close" aria-label="Đóng">' +
+    icon('close') +
+    '</button></div>';
   st.forEach(function (x, i) {
     o +=
       '<div class="card row" style="padding:12px 14px;align-items:flex-start"><div style="flex:0 0 30px;height:30px;border-radius:50%;background:#C9A54A;display:flex;align-items:center;justify-content:center;font-weight:800">' +
@@ -29,7 +31,7 @@ function helpSheet() {
 /* The first look at the book: three short screens about what the agent gets out of it. */
 var WELCOME = [
   { picture: 'phone', title: 'Không quên khách nào', text: 'Mở sổ là biết hôm nay gọi ai trước.' },
-  { picture: 'star', title: 'Biết khách nào sắp chốt', text: 'Khách cần gọi gấp nằm trên cùng, có nhãn màu.' },
+  { picture: 'star', title: 'Biết khách nào sắp chốt', text: 'Khách cần gọi gấp nằm trên cùng, kèm lý do.' },
   { picture: 'coin', title: 'Thấy hoa hồng của bạn', text: 'Khách ký là sổ tính ngay tiền tạm tính cho bạn.' },
 ];
 

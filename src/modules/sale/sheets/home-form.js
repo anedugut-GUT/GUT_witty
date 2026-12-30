@@ -54,7 +54,9 @@ function homeFormSheet() {
       );
     };
   var o =
-    '<div class="sheet-bg" data-act="closebg"><div class="sheet" role="dialog" aria-label="Ghi căn khi đi xem" style="height:92%"><div class="grab"></div><div class="row" style="justify-content:space-between"><b style="font-size:20px">Ghi căn khi đi xem</b><button data-act="close" style="min-height:48px;padding:0 6px;font-weight:600;color:#5E6573">Huỷ</button></div>';
+    '<div class="sheet-bg" data-act="closebg"><div class="sheet" role="dialog" aria-label="Ghi căn khi đi xem" style="height:92%"><div class="sheet-top"><b>Ghi căn khi đi xem</b><button class="sheet-close" data-act="close" aria-label="Đóng">' +
+    icon('close') +
+    '</button></div>';
   o +=
     '<div class="lbl">Căn thuộc mảng nào?</div><div class="seg">' +
     book.BUSINESS_LINES.map(function (m) {

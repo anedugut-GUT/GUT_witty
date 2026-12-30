@@ -9,8 +9,7 @@ const { visits } = book;
 const LAST_MOMENT = '2099-12-31T23:45'; // keeps the year at four digits
 
 const sheet = (title, content) =>
-  `<div class="sheet-bg" data-act="closebg"><div class="sheet visit-sheet" role="dialog" aria-label="${title}"><div class="grab"></div>
-  <div class="row" style="justify-content:space-between"><b class="visit-title">${title}</b><button data-act="close" class="visit-close">Hủy</button></div>${content}</div></div>`;
+  `<div class="sheet-bg" data-act="closebg"><div class="sheet visit-sheet" role="dialog" aria-label="${title}"><div class="sheet-top"><b>${title}</b><button class="sheet-close" data-act="close" aria-label="Đóng">${icon('close')}</button></div>${content}</div></div>`;
 const save = (action, text) => `<button class="btn y" data-visit="${action}">${text}</button>`;
 const field = (name, label, attributes) =>
   `<label class="lbl" for="visit-${name}">${label}</label><input class="inp" id="visit-${name}" data-visit-field="${name}" value="${escapeHtml(state.visitForm[name])}" ${attributes}>`;

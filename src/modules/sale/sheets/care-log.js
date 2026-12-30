@@ -1,6 +1,6 @@
-import { escapeHtml, moodFace, icon, channelIcon } from '../format.js';
-import { book, CUSTOMERS, CURRENT_AGENT, MOODS, nextTask, state, stageOf, TODAY } from '../state.js';
-import { missingCallDate } from '../next-call.js';
+import { avatar, escapeHtml, formatCallback, moodFace, icon } from '../format.js';
+import { book, CUSTOMERS, CURRENT_AGENT, MOODS, nextTask, state, stageOf } from '../state.js';
+import { callMoment, missingCallDate } from '../next-call.js';
 import { isWaitingForPrice } from '../price-approval.js';
 import { homesFor } from '../suggest.js';
 import { needsPlanningAnswer } from '../visits.js';
@@ -70,26 +70,65 @@ var CALLBACK_CHOICES = [
   [3, '3 ngày nữa'],
   [7, '1 tuần nữa'],
 ];
-function callbackMoment(days) {
-  var day = new Date(TODAY.getFullYear(), TODAY.getMonth(), TODAY.getDate() + days);
-  return book.visits.dayText(day) + 'T09:00';
-}
 function callbackBlock(draft, customer) {
-  var isNeeded = draft.miss || missingCallDate(customer, { ...draft, callbackAt: '' });
+  var isNeeded = draft.miss || missingCallDate(customer, { ...draft, callbackAt: '' }),
+    isOtherDay =
+      draft.isOtherDay ||
+      (draft.callbackAt &&
+        !CALLBACK_CHOICES.some(function (choice) {
+          return callMoment(choice[0]) === draft.callbackAt;
+        }));
   return (
-    '<div id="callback-block" class="lbl">Hẹn gọi lại' +
-    (isNeeded ? ' (bắt buộc)' : ' (nếu có)') +
+    '<div id="callback-block" class="lbl">Gọi lại khi nào?' +
+    (isNeeded ? '' : ' <span class="optional">không bắt buộc</span>') +
     '</div><div class="pills" role="group">' +
     CALLBACK_CHOICES.map(function (choice) {
-      var moment = callbackMoment(choice[0]),
-        isOn = draft.callbackAt === moment;
+      var moment = callMoment(choice[0]),
+        isOn = !isOtherDay && draft.callbackAt === moment;
       return (
         '<button data-callback="' + moment + '" aria-pressed="' + isOn + '" class="' + (isOn ? 'on' : '') + '">' + choice[1] + '</button>'
       );
     }).join('') +
-    '</div><input id="callback-input" type="datetime-local" class="inp" aria-label="Chọn ngày và giờ gọi lại" value="' +
-    escapeHtml(draft.callbackAt || '') +
-    '" style="height:48px">'
+    '<button data-act="otherDay" aria-pressed="' +
+    Boolean(isOtherDay) +
+    '" class="' +
+    (isOtherDay ? 'on' : '') +
+    '">Ngày khác</button></div>' +
+    (isOtherDay
+      ? '<input id="callback-input" type="datetime-local" class="inp" aria-label="Chọn ngày và giờ gọi lại" value="' +
+        escapeHtml(draft.callbackAt || '') +
+        '">'
+      : draft.callbackAt
+        ? '<div class="sub">Sổ nhắc bạn lúc ' + formatCallback(draft.callbackAt) + '.</div>'
+        : '')
+  );
+}
+
+/* The first question: did they talk? Everything else follows from it. */
+function resultChoice(draft) {
+  return (
+    '<div class="result-choice" role="group" aria-label="Khách có nghe máy không">' +
+    [
+      ['yes', 'check', 'Nói chuyện được'],
+      ['no', 'close', 'Không nghe máy'],
+    ]
+      .map(function (choice) {
+        var isOn = draft.result === choice[0];
+        return (
+          '<button data-result="' +
+          choice[0] +
+          '" aria-pressed="' +
+          isOn +
+          '" class="' +
+          (isOn ? 'on' : '') +
+          '">' +
+          icon(choice[1]) +
+          choice[2] +
+          '</button>'
+        );
+      })
+      .join('') +
+    '</div>'
   );
 }
 
@@ -98,73 +137,67 @@ function careLogSheet() {
     c = CUSTOMERS.filter(function (x) {
       return x.id === draft.id;
     })[0];
-  var o = '<div class="sheet-bg" data-act="closebg"><div class="sheet" role="dialog" aria-label="Ghi lần chăm"><div class="grab"></div>';
-  o +=
-    '<div class="row" style="justify-content:space-between"><b style="font-size:18px">Ghi lần chăm</b><button data-act="close" style="min-height:44px;padding:0 6px;font-weight:600;color:#5E6573">Huỷ</button></div>';
-  var picker =
-    '<div class="pills">' +
-    CUSTOMERS.filter(function (x) {
-      return x.carer === CURRENT_AGENT;
-    })
-      .map(function (x) {
-        return '<button data-pick="' + x.id + '" class="' + (x.id === draft.id ? 'on' : '') + '">' + escapeHtml(x.name) + '</button>';
-      })
-      .join('') +
-    '</div>';
-  if (!c) return o + '<div class="lbl">Ghi cho khách nào?</div>' + picker + '</div></div>';
-  o +=
-    '<div class="card" style="padding:10px 14px;border:2px solid #C9A54A"><span class="sub">Đang ghi cho</span><b style="display:block;font-size:18px">' +
-    escapeHtml(c.name) +
-    '</b></div>' +
-    (draft.showMore ? '<div class="lbl">Đổi khách khác?</div>' + picker : '');
-  o +=
-    '<div class="lbl">Liên lạc qua</div><div class="seg">' +
-    ['Gọi', 'Zalo', 'Gặp']
-      .map(function (k) {
-        return (
-          '<button data-channel="' +
-          k +
-          '" class="' +
-          (draft.channel === k ? 'on' : '') +
-          '" style="display:inline-flex;align-items:center;justify-content:center;gap:6px"><span style="display:inline-flex;background:#fff;border-radius:8px;padding:3px">' +
-          channelIcon(k, 18) +
-          '</span>' +
-          k +
-          '</button>'
-        );
-      })
-      .join('') +
-    '</div>';
-  o +=
-    '<button data-act="miss" class="btn ' +
-    (draft.miss ? 'y' : 'w') +
-    '" style="min-height:46px">' +
-    channelIcon('Gọi', 18) +
-    (draft.miss ? ' Khách không nghe máy ✓' : ' Khách không nghe máy') +
-    '</button>';
-  var callback = callbackBlock(draft, c);
-  if (draft.miss) {
+  var myCustomers = CUSTOMERS.filter(function (x) {
+    return x.carer === CURRENT_AGENT;
+  });
+  var title = !c ? 'Ghi cho khách nào?' : draft.isAfterCall ? 'Cuộc gọi với ' + escapeHtml(c.name) : 'Ghi lại: ' + escapeHtml(c.name);
+  var o =
+    '<div class="sheet-bg" data-act="closebg"><div class="sheet" role="dialog" aria-label="Ghi lần chăm"><div class="sheet-top"><b>' +
+    title +
+    '</b><button class="sheet-close" data-act="close" aria-label="Đóng">' +
+    icon('close') +
+    '</button></div>';
+  if (!c)
+    return (
+      o +
+      '<div class="card plain-rows">' +
+      myCustomers
+        .map(function (x) {
+          return (
+            '<button class="plain-row" data-pick="' +
+            x.id +
+            '">' +
+            avatar(x.name, 'cold') +
+            '<span class="row-text"><b>' +
+            escapeHtml(x.name) +
+            '</b><small>' +
+            book.stageName(x, stageOf(x)) +
+            '</small></span></button>'
+          );
+        })
+        .join('') +
+      '</div></div></div>'
+    );
+  if (!draft.isAfterCall)
     o +=
-      callback +
-      '<div class="sub" style="text-align:center">Sổ ghi: gọi, khách không nghe máy. Khách vẫn tính là chưa gọi được. Tới giờ hẹn, sổ nhắc bạn.</div><button class="btn y" data-act="save">Lưu vào sổ</button></div></div>';
-    return o;
-  }
+      '<div class="seg" role="group" aria-label="Liên lạc qua">' +
+      ['Gọi', 'Zalo', 'Gặp']
+        .map(function (k) {
+          return (
+            '<button data-channel="' +
+            k +
+            '" aria-pressed="' +
+            (draft.channel === k) +
+            '" class="' +
+            (draft.channel === k ? 'on' : '') +
+            '">' +
+            k +
+            '</button>'
+          );
+        })
+        .join('') +
+      '</div>';
+  if (draft.channel === 'Gọi') o += resultChoice(draft);
+  if (!draft.result) return o + '</div></div>';
+  var callback = callbackBlock(draft, c),
+    foot = '<div class="sheet-foot"><button class="btn y" data-act="save">Lưu vào sổ</button></div></div></div>';
+  if (draft.miss) return o + callback + foot;
   var more = '';
   more += draft.showGuess
     ? '<div class="lbl">Bạn đoán khách sẽ nói gì?</div><input id="guess" placeholder="Ví dụ: Khách sẽ chê giá" style="height:44px;border-radius:12px;border:1px solid var(--line);padding:0 12px;background:#fff" value="' +
       escapeHtml(draft.guess) +
       '">'
     : '<button data-act="guess" style="align-self:flex-start;padding:0;min-height:44px;font-size:14px;text-align:left;font-weight:700;color:#8A6D1F">Đoán trước khách sẽ nói gì (không bắt buộc)</button>';
-  o +=
-    '<div class="row" style="justify-content:space-between"><div class="lbl">Một câu khách nói</div><button data-act="mic" aria-pressed="' +
-    isListening() +
-    '" class="' +
-    (isListening() ? 'listening' : '') +
-    '" style="min-height:44px;padding:0 12px;border-radius:999px;background:#fff;border:1px solid var(--line);font-size:13px;font-weight:700;display:flex;align-items:center;gap:6px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>' +
-    (isListening() ? 'Đang nghe. Bấm để dừng' : 'Nói, khỏi gõ') +
-    '</span></button></div><div class="lb">Khi nói, Google hoặc Apple đổi giọng ra chữ. Đừng đọc tên và số điện thoại khách.</div><textarea id="said" placeholder="Ghi đúng câu khách nói. Ví dụ: Vợ anh muốn xem căn thật trước">' +
-    escapeHtml(draft.said) +
-    '</textarea>';
   more +=
     '<div class="lbl">Khách vui hay lo?</div><div id="moods" class="row" style="gap:12px">' +
     [1, 2, 3]
@@ -192,7 +225,7 @@ function careLogSheet() {
         : ['appointment', 'viewed', 'deposit', 'signed']
       : ['handover', 'referral'];
   o +=
-    '<div class="lbl">Kết quả: có gì mới?</div><div class="pills">' +
+    '<div class="lbl">Có gì mới?</div><div class="pills">' +
     avail
       .map(function (s) {
         return (
@@ -207,6 +240,16 @@ function careLogSheet() {
       })
       .join('') +
     '</div>';
+  o +=
+    '<div class="row said-head"><label class="lbl" for="said">Khách nói gì?</label><button data-act="mic" aria-pressed="' +
+    isListening() +
+    '" class="mic' +
+    (isListening() ? ' listening' : '') +
+    '"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>' +
+    (isListening() ? 'Đang nghe. Bấm để dừng' : 'Nói, khỏi gõ') +
+    '</span></button></div><textarea id="said" placeholder="Một câu là đủ. Ví dụ: Vợ anh muốn xem căn thật trước">' +
+    escapeHtml(draft.said) +
+    '</textarea><div class="sub">Khi nói, Google hoặc Apple đổi giọng ra chữ. Đừng đọc tên và số điện thoại khách.</div>';
   var asksTwoQuestions = /^Hỏi 2 câu/.test(nextTask(c).text),
     questions = '';
   if (!c.loan && stageOf(c) < 5)
@@ -298,11 +341,8 @@ function careLogSheet() {
   o += callback;
   o += draft.showMore
     ? more
-    : '<button data-act="logMore" class="link-button" aria-expanded="false">Ghi thêm: khách vui hay lo, đoán trước, đổi khách</button>';
-  o +=
-    '<div class="sub" style="text-align:center">Lần chăm này ghi tên <b>' +
-    escapeHtml(c.carer) +
-    '</b>, có ngày giờ.</div><button class="btn y" data-act="save">Lưu vào sổ</button></div></div>';
+    : '<button data-act="logMore" class="link-button" aria-expanded="false">Ghi thêm: khách vui hay lo, đoán trước</button>';
+  o += foot;
   return o;
 }
 export { careLogSheet };

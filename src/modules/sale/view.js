@@ -1,21 +1,47 @@
 import { escapeHtml, formatDay, icon } from './format.js';
 import { overviewScreen } from './screens/all-customers.js';
-import { commissionScreen } from './screens/commission.js';
-import { customerScreen, customerListScreen } from './screens/customers.js';
+import { contactBar, customerScreen, customerListScreen } from './screens/customers.js';
 import { homesScreen, homeDetailScreen } from './screens/homes.js';
-import { potentialScreen } from './screens/potential.js';
+import { meScreen } from './screens/me.js';
+import { todayScreen } from './screens/today-list.js';
 import { addCustomerSheet, keepAddText } from './sheets/add-customer.js';
 import { careLogSheet } from './sheets/care-log.js';
 import { chatSheet } from './sheets/chat.js';
 import { handoverSheet } from './sheets/hand-over.js';
 import { helpSheet, welcomeSheet } from './sheets/help.js';
 import { homeFormSheet } from './sheets/home-form.js';
+import { inboxSheet, plusSheet } from './sheets/menu.js';
 import { visitSheet } from './sheets/visit-sheet.js';
 import { book, CURRENT_AGENT, state, currentCustomer, sheetLayer, screenEl, tabBar } from './state.js';
 import { placeTour } from './tour.js';
 import { agentChoice } from './look-as.js';
 import { stopListeningElsewhere } from './voice.js';
 import { showCalculation } from '../../shared/widgets/commission-rules.js';
+
+var TABS = [
+  ['today', 'today', 'Hôm nay'],
+  ['customers', 'people', 'Khách'],
+  null, // the button that adds something
+  ['homes', 'home', 'Căn nhà'],
+  ['me', 'person', 'Của tôi'],
+];
+function tabButtons() {
+  return TABS.map(function (tab) {
+    if (!tab) return '<button data-act="plus"><span class="plus">' + icon('plus') + '</span><span>Thêm</span></button>';
+    var isOn = state.tab === tab[0] || (tab[0] === 'me' && state.tab === 'overview');
+    return (
+      '<button data-tab="' +
+      tab[0] +
+      '"' +
+      (isOn ? ' class="on" aria-current="page"' : '') +
+      '>' +
+      icon(tab[1]) +
+      '<span>' +
+      tab[2] +
+      '</span></button>'
+    );
+  }).join('');
+}
 
 /* Draws the screen again from the state */
 function render() {
@@ -24,11 +50,11 @@ function render() {
   if (me && me.leftOn) {
     sheetLayer.innerHTML = tabBar.innerHTML = '';
     screenEl.innerHTML =
-      '<div class="hero" style="padding-bottom:18px"><h1>Đã khóa</h1><p>' +
+      '<header class="head"><div class="head-text"><h1>Đã khóa</h1><div class="head-about">' +
       escapeHtml(CURRENT_AGENT) +
       ' nghỉ từ ' +
       formatDay(me.leftOn) +
-      '</p></div><div class="card" style="padding:16px"><b>Bạn không còn quyền xem sổ này</b><div class="sub">Khách và lịch sử chăm ở lại công ty. Cần bảng hoa hồng thì liên hệ công ty.</div></div>' +
+      '</div></div></header><div class="card" style="padding:16px"><b>Bạn không còn quyền xem sổ này</b><div class="sub">Khách và lịch sử chăm ở lại công ty. Cần bảng hoa hồng thì liên hệ công ty.</div></div>' +
       (parent.person ? '' : '<div class="card row look-as-card"><b>Xem thử màn của</b>' + agentChoice() + '</div>') +
       '<button class="btn w" data-act="logout">' +
       (parent.person ? 'Đăng xuất' : 'Đổi vai') +
@@ -43,47 +69,35 @@ function render() {
   }
   var sheet = sheetLayer.querySelector('.sheet'),
     sheetScroll = sheet ? sheet.scrollTop : 0,
-    sheetKey = state.log ? 'log' : state.hand ? 'hand' : state.help ? 'help' : state.welcome ? 'w' : state.visitForm ? 'visit' : '',
+    sheetKey = state.log
+      ? 'log' + state.log.id
+      : state.hand
+        ? 'hand'
+        : state.help
+          ? 'help'
+          : state.welcome
+            ? 'w'
+            : state.visitForm
+              ? 'visit'
+              : '',
     screenScroll = screenEl.scrollTop,
-    screenKey = state.tab + '|' + (state.current || '');
-  screenEl.innerHTML =
-    state.tab === 'overview'
+    screenKey = [state.tab, state.current, state.homeId].join('|');
+  // A customer opens over the screen the agent came from, so going back leads there again.
+  screenEl.innerHTML = state.current
+    ? customerScreen()
+    : state.tab === 'overview'
       ? overviewScreen()
       : state.tab === 'homes'
         ? state.homeId
           ? homeDetailScreen()
           : homesScreen()
-        : state.tab === 'potential'
-          ? potentialScreen()
-          : state.tab === 'commission'
-            ? commissionScreen()
-            : state.current
-              ? customerScreen()
-              : customerListScreen();
-  tabBar.innerHTML =
-    '<button data-tab="customers" class="' +
-    (state.tab === 'customers' ? 'on' : '') +
-    '">' +
-    icon('people') +
-    '<span>Khách</span></button>' +
-    '<button data-tab="homes" class="' +
-    (state.tab === 'homes' ? 'on' : '') +
-    '">' +
-    icon('home') +
-    '<span>Căn nhà</span></button>' +
-    '<button data-act="log" class="plus" aria-label="Ghi lần chăm">' +
-    icon('plus', 28) +
-    '</button>' +
-    '<button data-tab="potential" class="' +
-    (state.tab === 'potential' ? 'on' : '') +
-    '">' +
-    icon('star') +
-    '<span>Tiềm năng</span></button>' +
-    '<button data-tab="commission" class="' +
-    (state.tab === 'commission' ? 'on' : '') +
-    '">' +
-    icon('coin') +
-    '<span>Hoa hồng</span></button>';
+        : state.tab === 'me'
+          ? meScreen()
+          : state.tab === 'customers'
+            ? customerListScreen()
+            : todayScreen();
+  tabBar.innerHTML = state.current ? contactBar(currentCustomer()) : tabButtons();
+  tabBar.classList.toggle('contact-bar', Boolean(state.current));
   showCalculation();
   sheetLayer.innerHTML = state.welcome
     ? welcomeSheet()
@@ -101,7 +115,11 @@ function render() {
                 ? helpSheet()
                 : state.chat
                   ? chatSheet()
-                  : '';
+                  : state.sheet === 'plus'
+                    ? plusSheet()
+                    : state.sheet === 'inbox'
+                      ? inboxSheet()
+                      : '';
   var chatBox = document.getElementById('chatbox');
   if (chatBox) chatBox.scrollTop = chatBox.scrollHeight;
   var newSheet = sheetLayer.querySelector('.sheet');
@@ -113,14 +131,29 @@ function render() {
   placeTour();
 }
 
-function toast(t) {
+/* canUndo: the talk that was just saved can be taken back for as long as the words stay. */
+function toast(t, canUndo) {
   render();
   var el = document.getElementById('toastL');
-  el.innerHTML = '<div class="toast" role="status">' + escapeHtml(t) + '</div>';
+  el.innerHTML =
+    '<div class="toast" role="status"><span>' +
+    escapeHtml(t) +
+    '</span>' +
+    (canUndo ? '<button data-act="undo">Hoàn tác</button>' : '') +
+    '</div>';
   clearTimeout(toast.timer);
-  toast.timer = setTimeout(function () {
-    el.innerHTML = '';
-  }, 2800);
+  toast.timer = setTimeout(
+    function () {
+      el.innerHTML = '';
+    },
+    canUndo ? 7000 : 2800,
+  );
+}
+
+/* The next press takes the words away, so they never cover the sheet it opens. */
+function hideToast() {
+  clearTimeout(toast.timer);
+  document.getElementById('toastL').innerHTML = '';
 }
 
 function addToFeed(t, who) {
@@ -161,4 +194,4 @@ function keepText() {
   var offerBox = document.getElementById('offer-input');
   if (offerBox) state.log.offer = offerBox.value;
 }
-export { addToFeed, keepText, render, toast };
+export { addToFeed, keepText, render, toast, hideToast };
