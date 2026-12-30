@@ -1,5 +1,5 @@
 /* The prices an agent types while standing in a home. They are read once, shown back while typing, and asked again when unclear. */
-import { formatPriceNumber, isAtLeast, readPrice } from '../../shared/price.js';
+import { formatPriceNumber, isAtLeast, readPrice } from './price.js';
 
 const PRICE_FIELDS = {
   MB: { ownerPrice: 'Giá bán', floorPrice: 'Giá sàn' },
@@ -8,12 +8,15 @@ const PRICE_FIELDS = {
 };
 const EXAMPLES = { MB: '3,2 tỷ', CT: '9,5 triệu', HS: '900 nghìn' };
 const inThousands = (price) => Math.round(price * 1e6) / 1e3;
-const tellPrice = (price, line) =>
+export const tellPrice = (price, line) =>
   line === 'MB'
     ? `${formatPriceNumber(price)} tỷ`
     : line === 'CT'
       ? `${formatPriceNumber(price)} triệu một tháng`
       : `${inThousands(price).toLocaleString('vi-VN')} nghìn một đêm`;
+
+/** The floor price of a homestay is kept in thousands a night, all others like the asking price. */
+export const tellFloor = (price, line) => tellPrice(line === 'HS' ? price / 1000 : price, line);
 
 /** What the book understood, for under the box: { text, isClear }. Empty text for an empty box or a box without a price. */
 export function readBack(form, field) {

@@ -1,5 +1,7 @@
 import { book, THIS_MONTH, escapeHtml, formatDay, topBar } from '../format.js';
-import { homeRow, customerRow, staffRow, byPotential, taskButton } from '../parts.js';
+import { homeRow, customerRow, doneNote, staffRow, byPotential, taskButton } from '../parts.js';
+import { TOMORROW } from '../morning.js';
+import { coachingOn } from '../reminders.js';
 import { homesWithoutAgent } from '../handover.js';
 import { ui } from '../state.js';
 import { commissionRules } from '../../../shared/widgets/commission-rules.js';
@@ -56,7 +58,7 @@ const coachingScreen = (n) => {
      .map((x) => `<li style="padding:4px 0">${x.tip}</li>`)
      .join('') || '<li>Đã đạt đủ, chỉ cần giữ nhịp.</li>'
  }</ol></div>
- ${taskButton('coaching' + n, 'Hẹn 30 phút, 9 giờ sáng mai', 'Đã hẹn ' + n + ' 9 giờ sáng mai', 'Chủ công ty hẹn ' + n + ' 9 giờ sáng mai, 30 phút', '')}
+ ${coachingOn(TOMORROW).some(({ name }) => name === n) ? doneNote('Đã hẹn ' + n + ' 9 giờ sáng mai') : taskButton('coaching' + n, 'Hẹn 30 phút, 9 giờ sáng mai', 'Đã hẹn ' + n + ' 9 giờ sáng mai', 'Chủ công ty hẹn ' + n + ' 9 giờ sáng mai, 30 phút', '', `data-coaching="${escapeHtml(n)}"`)}
  <button class="go ghost" style="text-align:center" data-go="agent:${n}">Xem hồ sơ của ${n}</button></div>`
   );
 };

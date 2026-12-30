@@ -1,10 +1,10 @@
 import { expect, test, vi } from 'vitest';
 import { sharedBook as book } from '../src/shared/book/index.js';
 
-vi.mock('../src/shared/frame.js', async () => ({ sharedBook: (await import('../src/shared/book/index.js')).sharedBook }));
+const inbox = vi.hoisted(() => ({ sale: [], lead: [] }));
+vi.mock('../src/shared/frame.js', async () => ({ sharedBook: (await import('../src/shared/book/index.js')).sharedBook, inbox }));
 const { MOST_URGENT, customersToRemind, daysWithoutAgent, describeCompany, signedByLine, lateCustomers, lateDeposits, onTimeCustomers } =
   await import('../src/modules/owner/company-state.js');
-const { doneTasks } = await import('../src/modules/owner/state.js');
 const describe = (numbers) => describeCompany({ signed: 3, goal: 3, day: 15, daysInMonth: 30, late: 0, active: 30, ...numbers });
 
 test('one sentence says whether the company is well', () => {
@@ -29,10 +29,10 @@ test('the lists of the lines hold exactly the customers the numbers count', () =
 
 test('nobody is reminded twice, and nobody who left is reminded', () => {
   const [first, ...others] = customersToRemind();
-  doneTasks[first.id] = 1;
+  inbox.sale.push({ to: first.carer, kind: 'reminder', text: `Chủ công ty nhắc: gọi lại ${first.name}. Gọi rồi thì ghi vào sổ nhé.` });
   expect(customersToRemind()).toEqual(others);
   expect(others.some(book.needsNewAgent)).toBe(false);
-  delete doneTasks[first.id];
+  inbox.sale.length = 0;
 });
 
 test('after the deposits, the longest silence comes first', () => {

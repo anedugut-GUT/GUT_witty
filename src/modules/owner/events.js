@@ -1,14 +1,18 @@
 import { customersToRemind } from './company-state.js';
 import { book } from './format.js';
 import { handleHandover } from './handover.js';
+import { TOMORROW } from './morning.js';
 import { CUSTOMER_REQUESTS } from './parts.js';
 import { pressPrivacy } from './privacy.js';
 import { copiesState } from './screens/copies.js';
 import { wordsState } from './screens/words.js';
+import { coachingMessage } from './reminders.js';
+import { dropForm, openForm, readLine } from './screens/prices.js';
 import { doneTasks, ui } from './state.js';
 import { startTour } from './tour.js';
 import { goBack, openScreen, render, switchTab, toast } from './view.js';
 import { inbox } from '../../shared/frame.js';
+import { changePrices, priceBoxes, whyFixed } from '../../shared/change-prices.js';
 import { changeSetting } from '../../shared/display-settings.js';
 import { homeGrid } from '../../shared/widgets/home-grid.js';
 
@@ -232,7 +236,7 @@ document.getElementById('shell').addEventListener('click', (e) => {
   }
   if (b.dataset.task) {
     const d = b.dataset;
-    if (!d.remindAll) doneTasks[d.task] = 1;
+    if (!d.remindAll && !d.remind && !d.coaching) doneTasks[d.task] = 1;
     try {
       parent.FEED.unshift({ text: d.feed, who: 'Chủ công ty' });
     } catch (_) {}
@@ -240,7 +244,6 @@ document.getElementById('shell').addEventListener('click', (e) => {
     if (d.remindAll) {
       const q = {};
       customersToRemind(d.remindAll === 'all' ? '' : d.remindAll, +d.limit || undefined).forEach((c) => {
-        doneTasks[c.id] = 1;
         q[c.carer] = (q[c.carer] || []).concat(c.name);
       });
       Object.keys(q).forEach((n) =>
@@ -259,6 +262,7 @@ document.getElementById('shell').addEventListener('click', (e) => {
         text: d.feed.replace('Chủ công ty nhắc ' + d.remind + ': ', 'Chủ công ty nhắc: gọi lại ') + '. Gọi rồi thì ghi vào sổ nhé.',
         seen: false,
       });
+    if (d.coaching) inbox.sale.push({ to: d.coaching, kind: 'reminder', text: coachingMessage(TOMORROW), seen: false });
     const y = scrollY;
     render(ui.view.current);
     scrollTo(0, y);
@@ -300,6 +304,35 @@ document.getElementById('shell').addEventListener('click', (e) => {
     refresh();
   }
 });
+
+/* A price that was written down wrong */
+document.addEventListener('input', ({ target }) => {
+  const { priceField } = target.dataset;
+  if (!priceField || !openForm()) return;
+  openForm()[priceField] = target.value;
+  document.getElementById(`price-${priceField}`).innerHTML = readLine(
+    priceBoxes(openForm()).find(({ field }) => field === priceField).read,
+  );
+});
+function savePrices(id) {
+  const home = book.findHome(id);
+  const problem = whyFixed(home, { hasDeposit: Boolean(book.depositHolder(id)), isOwner: true });
+  const change = problem ? { problem } : changePrices(home, openForm(), 'Chủ công ty', book.TODAY);
+  if (change.problem) return toast(change.problem);
+  if (change.note) parent.FEED.unshift({ text: `Chủ công ty sửa giá căn ${home.name}`, who: 'Chủ công ty' });
+  goBack();
+  toast(change.note ? 'Đã sửa giá' : 'Giá vẫn như cũ');
+}
+document.getElementById('shell').addEventListener(
+  'click',
+  ({ target }) => {
+    // Somebody who looked and went away starts from the saved price the next time.
+    if (target.closest('[data-go^="prices:"]')) dropForm();
+    const id = target.closest('[data-save-prices]')?.dataset.savePrices;
+    if (id) savePrices(id);
+  },
+  { capture: true },
+);
 
 document.addEventListener('change', (e) => {
   const k = e.target.dataset.listFilter;

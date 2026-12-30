@@ -16,12 +16,9 @@ function quickReplies(c) {
       ];
 }
 
-function chatSheet() {
-  var c = currentCustomer();
-  var o =
-    '<div class="sheet-bg" data-act="closebg"><div class="sheet" role="dialog" aria-label="Nhắn khách" style="height:88%"><div class="grab"></div><div class="row" style="justify-content:space-between"><b style="font-size:18px">' +
-    escapeHtml(c.name) +
-    '</b><button data-act="close" style="min-height:44px;padding:0 6px;font-weight:600;color:#5E6573">Đóng</button></div><div class="sub">Khách đọc và trả lời trên link riêng của họ. Chưa gửi link thì khách chưa thấy.</div><div id="chatbox" style="flex:1 1 auto;display:flex;flex-direction:column;gap:8px;overflow-y:auto;padding:4px 0">';
+/* The messages themselves, drawn again when a new one arrives. */
+function chatLines(c) {
+  var o = '';
   var n = 0;
   book.messages.messagesOf(c).forEach(function (e) {
     n++;
@@ -39,6 +36,16 @@ function chatSheet() {
       '</div></div>';
   });
   if (!n) o += '<div class="sub" style="text-align:center;margin:20px 0">Chưa có tin nào. Chọn một câu mẫu để bắt đầu.</div>';
+  return o;
+}
+
+function chatSheet() {
+  var c = currentCustomer();
+  var o =
+    '<div class="sheet-bg" data-act="closebg"><div class="sheet" role="dialog" aria-label="Nhắn khách" style="height:88%"><div class="grab"></div><div class="row" style="justify-content:space-between"><b style="font-size:18px">' +
+    escapeHtml(c.name) +
+    '</b><button data-act="close" style="min-height:44px;padding:0 6px;font-weight:600;color:#5E6573">Đóng</button></div><div class="sub">Khách đọc và trả lời trên link riêng của họ. Chưa gửi link thì khách chưa thấy.</div><div id="chatbox" style="flex:1 1 auto;display:flex;flex-direction:column;gap:8px;overflow-y:auto;padding:4px 0">';
+  o += chatLines(c);
   o +=
     '</div><div class="pills">' +
     quickReplies(c)
@@ -51,4 +58,4 @@ function chatSheet() {
     '" style="flex:1;height:46px;border-radius:999px;border:1px solid var(--line);padding:0 16px;min-width:0;background:#fff"><button data-act="send" class="btn y" style="width:auto;padding:0 20px">Gửi</button></div></div></div>';
   return o;
 }
-export { quickReplies, chatSheet };
+export { quickReplies, chatLines, chatSheet };

@@ -2,6 +2,7 @@ import { book } from './format.js';
 import { customerRow, staffRow } from './parts.js';
 import { SCREENS } from './screens/index.js';
 import { ui } from './state.js';
+import { foldText } from '../../shared/widgets/home-grid.js';
 import { showCalculation } from '../../shared/widgets/commission-rules.js';
 
 const app = document.getElementById('app'),
@@ -23,18 +24,12 @@ function render(to, anim) {
   if (v === 'search') {
     const q = document.getElementById('q'),
       res = document.getElementById('res');
-    const fold = (x) =>
-      x
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/đ/gi, 'line')
-        .toLowerCase();
     const draw = () => {
-      const t = fold(q.value.trim());
-      const a = book.STAFF.filter((p) => (!t ? !p.leftOn : fold(p.name).includes(t)))
+      const t = foldText(q.value.trim());
+      const a = book.STAFF.filter((p) => (!t ? !p.leftOn : foldText(p.name).includes(t)))
         .slice(0, 10)
         .map((p) => staffRow(p.name));
-      const b = book.CUSTOMERS.filter((c) => t && fold(c.name).includes(t))
+      const b = book.CUSTOMERS.filter((c) => t && foldText(c.name).includes(t))
         .slice(0, 15)
         .map((c) => customerRow(c));
       res.innerHTML = a.concat(b).join('') || '<div class="lb">Không thấy tên này</div>';
@@ -50,8 +45,11 @@ function openScreen(to) {
   render(to, 'fwd');
 }
 
+/** True when there was a screen to go back to. */
 function goBack() {
-  if (ui.view.hist.length) render(ui.view.hist.pop(), 'back');
+  if (!ui.view.hist.length) return false;
+  render(ui.view.hist.pop(), 'back');
+  return true;
 }
 
 function switchTab(t) {
