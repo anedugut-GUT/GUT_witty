@@ -1,8 +1,16 @@
 import { escapeHtml, moodFace, icon, channelIcon } from '../format.js';
 import { book, CUSTOMERS, CURRENT_AGENT, MOODS, nextTask, state, stageOf, TODAY } from '../state.js';
+import { inbox } from '../../../shared/frame.js';
 import { missingCallDate } from '../next-call.js';
 import { isListening } from '../voice.js';
+import { readAskedPrice } from '../../../shared/price-request.js';
 import { FAIL_ICON, PASS_ICON } from '../../../shared/widgets/potential.js';
+
+/* The same price for the same customer and home is asked once. */
+export const isWaitingForPrice = (requests, customerId, homeId, price) =>
+  requests.some(
+    (request) => !request.done && request.priceFor === customerId && request.to === homeId && readAskedPrice(request.text) === price,
+  );
 
 /* What the book checks before a deposit is taken. Green = fine, red = stop. */
 function depositCheckBox(c, draft) {
@@ -11,8 +19,8 @@ function depositCheckBox(c, draft) {
       return !x.ok;
     }),
     isHomestay = c.line === 'HS',
-    floorPrice = failed.some(function (x) {
-      return x.kind === 'floorPrice';
+    belowFloor = failed.find(function (x) {
+      return x.priceToApprove;
     });
   return (
     '<div role="status" class="card" style="padding:12px 14px;display:flex;flex-direction:column;gap:8px;border:2px solid ' +
@@ -41,7 +49,11 @@ function depositCheckBox(c, draft) {
         );
       })
       .join('') +
-    (floorPrice ? '<button class="btn w" data-act="askOwner">Nhờ trưởng nhóm hỏi chủ nhà</button>' : '') +
+    (belowFloor
+      ? isWaitingForPrice(inbox.lead, c.id, draft.homeId, belowFloor.priceToApprove)
+        ? '<div class="sub"><b>Đã gửi, chờ chủ công ty duyệt.</b></div>'
+        : '<button class="btn w" data-act="askPrice">Chủ nhà đồng ý, gửi chủ công ty duyệt</button>'
+      : '') +
     (!failed.length && !isHomestay ? '<div class="sub">Nhớ: dùng mẫu cọc công ty, tiền cọc vào đúng nơi.</div>' : '') +
     '</div>'
   );

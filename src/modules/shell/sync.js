@@ -200,8 +200,8 @@ function taskCells(task, type) {
     who: type === 'feed' || type === 'phoneView' ? task.who : task.by || '',
     to: task.to || '',
     text: task.text,
-    customerId: type === 'phoneView' ? task.customerId : task.requested || task.transfer || '',
-    kind: type === 'sale' ? task.kind : task.requested ? 'requested' : task.transfer ? 'transfer' : '',
+    customerId: type === 'phoneView' ? task.customerId : task.requested || task.transfer || task.priceFor || '',
+    kind: type === 'sale' ? task.kind : task.requested ? 'requested' : task.transfer ? 'transfer' : task.priceFor ? 'price' : '',
     state: task.seen || task.done ? DONE : '',
   });
 }
@@ -386,6 +386,7 @@ function showTasks(rows) {
       else {
         if (saved.kind === 'requested') task.requested = saved.customerId;
         if (saved.kind === 'transfer') task.transfer = saved.customerId;
+        if (saved.kind === 'price') task.priceFor = saved.customerId;
         task.done = saved.state === DONE;
       }
     }

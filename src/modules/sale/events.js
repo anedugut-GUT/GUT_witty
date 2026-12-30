@@ -6,6 +6,8 @@ import { isCallable, todayPlan } from './today.js';
 import { careSuggestion, passSuggestion } from './suggest.js';
 import { emptyDraft, pressQuick, storyOf } from './sheets/add-customer.js';
 import { tour, placeTour } from './tour.js';
+import { isWaitingForPrice } from './sheets/care-log.js';
+import { priceRequestText } from '../../shared/price-request.js';
 import { addToFeed, keepText, render, toast } from './view.js';
 import { pressLink } from './links.js';
 import { pressCard } from './home-card.js';
@@ -373,12 +375,25 @@ document.getElementById('phone').addEventListener('click', function (e) {
         state.welcome = false;
         state.visitForm = null;
         break;
-      case 'askOwner':
+      case 'askPrice':
         var askedHome = book.findHome(state.log.homeId),
-          text = 'Khách nói “' + ((state.log.offer || '').trim() || 'chưa ghi giá') + '”, cần hỏi chủ nhà trong 30 phút';
-        askedHome.history.push({ date: TODAY, who: CURRENT_AGENT, text: text + '.' });
-        addToFeed(askedHome.id + ': ' + text, 'Sale ' + CURRENT_AGENT);
-        toast('Đã nhờ trưởng nhóm hỏi chủ nhà. Chưa nhận cọc.');
+          askedCustomer = book.findCustomer(state.log.id),
+          askedCheck = book.depositChecks(askedCustomer, askedHome.id, state.log.offer).find(function (x) {
+            return x.priceToApprove;
+          });
+        if (!askedCheck || isWaitingForPrice(inbox.lead, askedCustomer.id, askedHome.id, askedCheck.priceToApprove)) return;
+        inbox.lead.push({
+          by: CURRENT_AGENT,
+          priceFor: askedCustomer.id,
+          to: askedHome.id,
+          text: priceRequestText(CURRENT_AGENT, askedHome, askedCustomer, {
+            priceText: askedCheck.priceText,
+            floorText: askedCheck.text.replace(/^.* thấp hơn g/, 'G') + '.',
+          }),
+        });
+        addToFeed(CURRENT_AGENT + ' xin duyệt giá ' + askedCheck.priceText + ' căn ' + askedHome.id, 'Sale ' + CURRENT_AGENT);
+        render();
+        toast('Đã gửi chủ công ty duyệt. Chưa nhận cọc.');
         return;
       case 'miss':
         state.log.miss = !state.log.miss;

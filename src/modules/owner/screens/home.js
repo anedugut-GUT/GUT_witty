@@ -29,8 +29,8 @@ const findOwnerTasks = () => {
     needHelp = book.activeStaff().filter((person) => book.levelOf(person.name).kind === 'help').length;
   const requests = inbox.lead
     .map((request, index) => ({ request, number: index + 1 }))
-    .filter(({ request }) => !request.done && (request.requested || request.transfer))
-    .map(({ request, number }) => ({ tone: 'warn', words: escapeHtml(request.text), request: number }));
+    .filter(({ request }) => !request.done && (request.requested || request.transfer || request.priceFor))
+    .map(({ request, number }) => ({ tone: 'warn', words: escapeHtml(request.text), request: number, isPrice: Boolean(request.priceFor) }));
   return [
     { tone: 'sos', customer: worstDeposit },
     {
@@ -70,7 +70,7 @@ const findOwnerTasks = () => {
 };
 
 const decisionButtons = (task) =>
-  `<button class="go" data-ok="${task.request}">Đồng ý</button><button class="go ghost" data-no="${task.request}">Giữ nguyên</button><p class="lb">Đồng ý: bán được thì sale mới và sale cũ chia đôi phần của sale</p>`;
+  `<button class="go" data-ok="${task.request}">Đồng ý</button><button class="go ghost" data-no="${task.request}">Giữ nguyên</button><p class="lb">${task.isPrice ? 'Đồng ý: sale được nhận cọc với giá này' : 'Đồng ý: bán được thì sale mới và sale cũ chia đôi phần của sale'}</p>`;
 
 /* A customer who paid a deposit and waits: the red part opens the customer, the green one acts at once. */
 const lateDepositCard = (customer) =>
