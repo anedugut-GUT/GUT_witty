@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { readBack, readHomePrices } from '../src/modules/sale/home-prices.js';
+import { readBack, readHomePrices } from '../src/shared/home-prices.js';
 
 test.each([
   ['3 tỷ 2', 3.2],

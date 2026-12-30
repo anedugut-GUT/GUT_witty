@@ -2,6 +2,7 @@ import '../../shared/shared.css';
 import './shell.css';
 import { sharedBook } from '../../shared/book/index.js';
 import { BOOK_URL } from '../../shared/config.js';
+import { watchBackButton } from '../../shared/back-button.js';
 import { fitPhone } from '../../shared/fit-phone.js';
 import { describePerson, listPeople, openAs } from './try-customer.js';
 import { GOOGLE_CLIENT_ID } from '../../shared/google-client.js';
@@ -109,7 +110,18 @@ el('customer-bar')
     if (BOOK_URL) (await import('./sync.js')).refreshBook();
   });
 
+const isOpen = (id) => el(id).style.display !== 'none';
+const backButton = watchBackButton({
+  askScreen: () => ['f-owner', 'f-sale'].some((id) => isOpen(id) && el(id).contentWindow.goBackOneStep?.()),
+  // From the first tab back to the choice of roles. Somebody who signed in has only one role, so for them the next press leaves.
+  leave: () => window.person || show('login'),
+});
+// A press on the screen is what lets a browser keep the extra step.
+for (const id of ['f-owner', 'f-sale'])
+  el(id).addEventListener('load', () => el(id).contentWindow.addEventListener('click', backButton.arm, { capture: true }));
+
 function openRole(role) {
+  backButton.arm();
   show(`f-${role}`);
   const frame = el(`f-${role}`).contentWindow;
   if (role === 'sale') {

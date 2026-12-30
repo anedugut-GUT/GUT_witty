@@ -2,10 +2,12 @@ import { customersToRemind } from './company-state.js';
 import { book } from './format.js';
 import { handleHandover } from './handover.js';
 import { CUSTOMER_REQUESTS } from './parts.js';
+import { dropForm, openForm, readLine } from './screens/prices.js';
 import { doneTasks, ui } from './state.js';
 import { startTour } from './tour.js';
 import { goBack, openScreen, render, switchTab, toast } from './view.js';
 import { inbox } from '../../shared/frame.js';
+import { changePrices, priceBoxes, whyFixed } from '../../shared/change-prices.js';
 import { changeSetting } from '../../shared/display-settings.js';
 import { homeGrid } from '../../shared/widgets/home-grid.js';
 
@@ -244,6 +246,35 @@ document.getElementById('shell').addEventListener('click', (e) => {
     refresh();
   }
 });
+
+/* A price that was written down wrong */
+document.addEventListener('input', ({ target }) => {
+  const { priceField } = target.dataset;
+  if (!priceField || !openForm()) return;
+  openForm()[priceField] = target.value;
+  document.getElementById(`price-${priceField}`).innerHTML = readLine(
+    priceBoxes(openForm()).find(({ field }) => field === priceField).read,
+  );
+});
+function savePrices(id) {
+  const home = book.findHome(id);
+  const problem = whyFixed(home, { hasDeposit: Boolean(book.depositHolder(id)), isOwner: true });
+  const change = problem ? { problem } : changePrices(home, openForm(), 'Chủ công ty', book.TODAY);
+  if (change.problem) return toast(change.problem);
+  if (change.note) parent.FEED.unshift({ text: `Chủ công ty sửa giá căn ${home.name}`, who: 'Chủ công ty' });
+  goBack();
+  toast(change.note ? 'Đã sửa giá' : 'Giá vẫn như cũ');
+}
+document.getElementById('shell').addEventListener(
+  'click',
+  ({ target }) => {
+    // Somebody who looked and went away starts from the saved price the next time.
+    if (target.closest('[data-go^="prices:"]')) dropForm();
+    const id = target.closest('[data-save-prices]')?.dataset.savePrices;
+    if (id) savePrices(id);
+  },
+  { capture: true },
+);
 
 document.addEventListener('change', (e) => {
   const k = e.target.dataset.listFilter;

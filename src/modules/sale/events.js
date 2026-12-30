@@ -5,13 +5,16 @@ import { redrawCustomerCards } from './screens/customers.js';
 import { isCallable, todayPlan } from './today.js';
 import { careSuggestion, passHomes, passSuggestion } from './suggest.js';
 import { emptyDraft, fillFromMessage, pressQuick, storyOf } from './sheets/add-customer.js';
-import { tour, placeTour } from './tour.js';
+import { tour } from './tour.js';
 import { askForPrice } from './price-approval.js';
 import { readPrice } from '../../shared/price.js';
-import { readHomePrices } from './home-prices.js';
-import { addToFeed, keepText, render, toast } from './view.js';
+import { readHomePrices } from '../../shared/home-prices.js';
+import { addToFeed, isJustClosed, keepText, render, toast } from './view.js';
 import { pressLink } from './links.js';
 import { pressCard } from './home-card.js';
+import { closeSheet, goBack } from './back.js';
+import { changePrices, priceFormOf, whyFixed } from '../../shared/change-prices.js';
+import { changeSetting } from '../../shared/display-settings.js';
 import { missingCallDate } from './next-call.js';
 import { pressReminder } from './reminders.js';
 import { dropListening, pressMicrophone } from './voice.js';
@@ -24,21 +27,7 @@ var MAX_PHOTOS = 12; // the server refuses more
 
 document.addEventListener('keydown', function (e) {
   if (e.key !== 'Escape') return;
-  if (tour.step >= 0) {
-    tour.step = -1;
-    placeTour();
-    return;
-  }
-  if (state.log || state.hand || state.help || state.chat || state.add || state.visitForm) {
-    keepText();
-    state.chat = false;
-    state.add = null;
-    state.log = null;
-    state.hand = false;
-    state.help = false;
-    state.visitForm = null;
-    render();
-  }
+  goBack();
 });
 
 document.addEventListener('input', function (e) {
@@ -137,12 +126,19 @@ document.getElementById('phone').addEventListener('input', function (e) {
 
 document.getElementById('phone').addEventListener('click', function (e) {
   var t = e.target.closest(
-    '[data-open],[data-tab],[data-filter],[data-act],[data-pick],[data-channel],[data-mood],[data-signal],[data-to],[data-ease],[data-quick-reply],[data-home],[data-sale-home-line],[data-call],[data-callback],[data-dial],[data-section],[data-log-home],[data-choice],[data-consent],[data-quick],[data-visit],[data-link],[data-remind],[data-card]',
+    '[data-open],[data-tab],[data-filter],[data-act],[data-pick],[data-channel],[data-mood],[data-signal],[data-to],[data-ease],[data-quick-reply],[data-home],[data-sale-home-line],[data-call],[data-callback],[data-dial],[data-section],[data-log-home],[data-choice],[data-consent],[data-quick],[data-visit],[data-link],[data-remind],[data-card],[data-text-size]',
   );
   if (!t) return;
+  // The second tap of a quick double tap on "Lưu" lands on whatever lies under the sheet that just closed.
+  if (isJustClosed()) return;
   var d = t.dataset;
   keepText();
   if (d.act === 'closebg' && e.target !== t) return;
+  if (d.textSize) {
+    changeSetting('textSize', d.textSize);
+    render();
+    return;
+  }
   if (d.card) {
     pressCard(d.card);
     return;
@@ -415,18 +411,23 @@ document.getElementById('phone').addEventListener('click', function (e) {
         return;
       case 'close':
       case 'closebg':
-        if (state.homeForm) {
-          state.homeForm = null;
-          break;
-        }
-        state.add = null;
-        state.chat = false;
-        state.log = null;
-        state.hand = false;
-        state.help = false;
-        state.welcome = false;
-        state.visitForm = null;
+        closeSheet();
         break;
+      case 'editPrices':
+        state.priceForm = priceFormOf(book.findHome(state.homeId));
+        break;
+      case 'savePrices':
+        var pricedHome = book.findHome(state.priceForm.id),
+          fixedBecause = whyFixed(pricedHome, { hasDeposit: Boolean(book.depositHolder(pricedHome.id)), isOwner: false }),
+          priceChange = fixedBecause ? { problem: fixedBecause } : changePrices(pricedHome, state.priceForm, CURRENT_AGENT, TODAY);
+        if (priceChange.problem) {
+          toast(priceChange.problem);
+          return;
+        }
+        state.priceForm = null;
+        if (priceChange.note) addToFeed(CURRENT_AGENT + ' sửa giá căn ' + pricedHome.name, 'Sale ' + CURRENT_AGENT);
+        toast(priceChange.note ? 'Đã sửa giá' : 'Giá vẫn như cũ');
+        return;
       case 'askPrice':
         var askedHome = book.findHome(state.log.homeId),
           askedCustomer = book.findCustomer(state.log.id),

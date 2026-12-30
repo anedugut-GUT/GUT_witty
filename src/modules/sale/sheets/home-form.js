@@ -1,5 +1,5 @@
 import { escapeHtml, icon } from '../format.js';
-import { readBack } from '../home-prices.js';
+import { readBack } from '../../../shared/home-prices.js';
 import { book, isConnected, state } from '../state.js';
 
 /* What the book understood stands under the box while the agent types. */
