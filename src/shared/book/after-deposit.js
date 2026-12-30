@@ -29,10 +29,11 @@ const lines = (text) =>
 
 const isoDay = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 
-/** The day the agent wrote "Đã ký" in the care history, as "2026-12-21", or ''. */
+/** The day the agent wrote "Đã ký" in the care history, as "2026-12-21", or ''.
+    The dates come from index.html and this may run in the frame of the sale screen, where `instanceof Date` is never true. */
 const signedDay = (customer) => {
   const entry = (customer.hist ?? []).find((h) => (h.signals ?? []).includes('signed'));
-  return entry && entry.date instanceof Date ? isoDay(entry.date) : '';
+  return typeof entry?.date?.getFullYear === 'function' ? isoDay(entry.date) : '';
 };
 
 /** Every step of the line, also the ones nobody wrote about yet.
