@@ -5,15 +5,21 @@ import '../../shared/widgets/home-photos.js';
 import './events.js';
 import { book, state, screenEl, workAs } from './state.js';
 import { tour } from './tour.js';
-import { render } from './view.js';
+import { goBack } from './back.js';
+import { refreshChat, render } from './view.js';
+import { startDisplaySettings } from '../../shared/display-settings.js';
 
 // veLai and refresh are called by index.html.
 window.redraw = function () {
+  if (state.chat) {
+    refreshChat();
+    return;
+  }
   if (
     state.log ||
     state.add ||
     state.homeForm ||
-    state.chat ||
+    state.priceForm ||
     state.hand ||
     state.help ||
     state.welcome ||
@@ -28,6 +34,9 @@ window.redraw = function () {
   render();
 };
 
+// The back button of the phone, see shell/main.js.
+window.goBackOneStep = () => goBack();
+
 window.signInAs = function (name) {
   workAs(name);
   render();
@@ -40,9 +49,10 @@ window.refresh = function () {
   state.tab = 'customers';
   state.log = state.add = null;
   state.hand = state.help = state.chat = false;
-  state.visitForm = null;
+  state.visitForm = state.priceForm = null;
   screenEl.scrollTop = 0;
   render();
 };
 
+startDisplaySettings({ hasDarkLook: false });
 render();

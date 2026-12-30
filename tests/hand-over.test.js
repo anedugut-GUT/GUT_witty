@@ -8,7 +8,7 @@ vi.stubGlobal('parent', { FEED: [] });
 vi.stubGlobal('document', { addEventListener() {} });
 const { sharedBook: book } = await import('../src/shared/book/index.js');
 const { handleHandover, homesWithoutAgent } = await import('../src/modules/owner/handover.js');
-const { handoverScreen } = await import('../src/modules/owner/screens/approvals.js');
+const { handoverScreen, paperCheckScreen } = await import('../src/modules/owner/screens/approvals.js');
 const { changeAgentScreen, customerDetailScreen } = await import('../src/modules/owner/screens/customers.js');
 const { homeDetailScreen } = await import('../src/modules/owner/screens/homes.js');
 const { leavingScreen, staffDetailScreen } = await import('../src/modules/owner/screens/staff.js');
@@ -61,4 +61,14 @@ test('the agent who signed keeps the signed home in their numbers after leaving,
   const since = new Date(2000, 0, 1);
   const isListed = (name) => book.commissionList(name, since).some((item) => item.customer === customer);
   expect([isListed(AGENT), isListed(customer.carer)]).toEqual([true, false]);
+});
+
+test('the owner sees the floor price before the papers get a yes', () => {
+  const home = book.HOMES.find((other) => other.step === 1);
+  const floorPrice = home.floorPrice;
+  home.floorPrice = home.line === 'HS' ? 800 : 3.3;
+  expect(paperCheckScreen()).toContain('Giá sàn: ');
+  home.floorPrice = '';
+  expect(paperCheckScreen()).toContain('Giá sàn: chưa ghi');
+  home.floorPrice = floorPrice;
 });
