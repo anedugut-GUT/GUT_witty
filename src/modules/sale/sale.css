@@ -831,6 +831,33 @@ textarea {
 .quick-more span {
   color: #5c4300;
 }
+button.quick-more {
+  width: 100%;
+  min-height: 56px;
+  text-align: left;
+}
+
+/* The first box of that sheet: the pasted message fills in the rest */
+.paste-message {
+  padding: 12px;
+  border: 2px solid var(--y);
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 16px;
+}
+.paste-message textarea {
+  min-height: 72px;
+}
+.paste-message .btn {
+  flex: 1;
+}
+.paste-message p {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
 
 /* Top of a customer's page: who, where, and what to do now */
 .profile-top {

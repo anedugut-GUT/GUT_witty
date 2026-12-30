@@ -4,7 +4,7 @@ import { book, CUSTOMERS, CURRENT_AGENT, colleagues, state, TODAY, currentCustom
 import { redrawCustomerCards } from './screens/customers.js';
 import { isCallable, todayPlan } from './today.js';
 import { careSuggestion, passSuggestion } from './suggest.js';
-import { emptyDraft, pressQuick, storyOf } from './sheets/add-customer.js';
+import { emptyDraft, fillFromMessage, pressQuick, storyOf } from './sheets/add-customer.js';
 import { tour, placeTour } from './tour.js';
 import { isWaitingForPrice } from './sheets/care-log.js';
 import { priceRequestText } from '../../shared/price-request.js';
@@ -97,6 +97,42 @@ async function addPhotos(place, files) {
   if (unreadable) toast('Có ' + unreadable + ' ảnh không đọc được. Chụp lại nhé');
   else if (files.length > room) toast('Mỗi căn tối đa ' + MAX_PHOTOS + ' ảnh');
 }
+
+function useMessage() {
+  if (!state.add.message.trim()) {
+    toast('Dán tin nhắn của khách vào ô trước đã');
+    return;
+  }
+  var isFilled = fillFromMessage();
+  render();
+  toast(isFilled ? 'Đã điền hộ. Xem lại rồi bấm lưu' : 'Chưa đọc ra gì từ tin này. Bạn gõ giúp số và tên nhé');
+}
+
+/* The phone asks before a page may read what was copied. When it says no, the agent pastes by hand. */
+function pasteMessage() {
+  var draft = state.add;
+  var pasteByHand = function () {
+    if (state.add !== draft) return;
+    document.getElementById('add-message').focus();
+    toast('Giữ ngón tay vào ô rồi chọn Dán');
+  };
+  if (!navigator.clipboard || !navigator.clipboard.readText) {
+    pasteByHand();
+    return;
+  }
+  navigator.clipboard.readText().then(function (copied) {
+    if (state.add !== draft) return;
+    keepText();
+    draft.message = copied.slice(0, 2000);
+    useMessage();
+  }, pasteByHand);
+}
+
+document.getElementById('phone').addEventListener('input', function (e) {
+  if (e.target.id !== 'add-message' || e.inputType !== 'insertFromPaste') return;
+  keepText();
+  useMessage();
+});
 
 document.getElementById('phone').addEventListener('click', function (e) {
   var t = e.target.closest(
@@ -199,6 +235,15 @@ document.getElementById('phone').addEventListener('click', function (e) {
         break;
       case 'again':
         state.add = emptyDraft();
+        break;
+      case 'pasteMessage':
+        pasteMessage();
+        return;
+      case 'readMessage':
+        useMessage();
+        return;
+      case 'moreAboutCustomer':
+        state.add.isMoreOpen = !state.add.isMoreOpen;
         break;
       case 'check':
         var phoneDigits = state.add.phone.replace(/[^0-9]/g, '');
