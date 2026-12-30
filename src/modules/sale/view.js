@@ -64,7 +64,7 @@ function render() {
   // The company owner may give this customer to somebody else while the page is open.
   if (!currentCustomer() || currentCustomer().carer !== CURRENT_AGENT) {
     state.current = null;
-    state.chat = false;
+    state.chat = state.isChatOnly = false;
     state.hand = false;
   }
   var sheet = sheetLayer.querySelector('.sheet'),
@@ -81,9 +81,11 @@ function render() {
               ? 'visit'
               : '',
     screenScroll = screenEl.scrollTop,
-    screenKey = [state.tab, state.current, state.homeId].join('|');
+    screenKey = [state.tab, state.isChatOnly ? null : state.current, state.homeId].join('|');
   // A customer opens over the screen the agent came from, so going back leads there again.
-  screenEl.innerHTML = state.current
+  // The chat opened from a list lies over that list.
+  var isPageOpen = state.current && !state.isChatOnly;
+  screenEl.innerHTML = isPageOpen
     ? customerScreen()
     : state.tab === 'overview'
       ? overviewScreen()
@@ -96,8 +98,8 @@ function render() {
           : state.tab === 'customers'
             ? customerListScreen()
             : todayScreen();
-  tabBar.innerHTML = state.current ? contactBar(currentCustomer()) : tabButtons();
-  tabBar.classList.toggle('contact-bar', Boolean(state.current));
+  tabBar.innerHTML = isPageOpen ? contactBar(currentCustomer()) : tabButtons();
+  tabBar.classList.toggle('contact-bar', Boolean(isPageOpen));
   showCalculation();
   sheetLayer.innerHTML = state.welcome
     ? welcomeSheet()

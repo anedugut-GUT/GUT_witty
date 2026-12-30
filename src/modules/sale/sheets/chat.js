@@ -19,38 +19,36 @@ function quickReplies(c) {
 function chatSheet() {
   var c = currentCustomer();
   var o =
-    '<div class="sheet-bg" data-act="closebg"><div class="sheet" role="dialog" aria-label="Nhắn khách" style="height:88%"><div class="sheet-top"><b>Nhắn ' +
+    '<div class="sheet-bg" data-act="closebg"><div class="sheet" role="dialog" aria-label="Nhắn khách"><div class="sheet-top"><b>Nhắn ' +
     escapeHtml(c.name) +
     '</b><button class="sheet-close" data-act="close" aria-label="Đóng">' +
     icon('close') +
-    '</button></div><div class="sub">Gửi trong app thì khách đọc trên link riêng. Muốn nhắn qua Zalo thì chép tin rồi dán.</div><div id="chatbox" style="flex:1 1 auto;display:flex;flex-direction:column;gap:8px;overflow-y:auto;padding:4px 0">';
+    '</button></div><div id="chatbox">';
   var n = 0;
   book.messages.messagesOf(c).forEach(function (e) {
     n++;
     o +=
-      '<div style="align-self:' +
-      (e.isFromAgent ? 'flex-end' : 'flex-start') +
-      ';max-width:80%;background:' +
-      (e.isFromAgent ? '#1B2A4E' : '#fff') +
-      ';color:' +
-      (e.isFromAgent ? '#fff' : 'inherit') +
-      ';border-radius:16px;padding:9px 12px;font-size:14px;line-height:1.4;overflow-wrap:anywhere">' +
-      escapeHtml(e.text) +
-      '<div style="font-size:13px;opacity:.6;margin-top:2px">' +
-      formatDay(e.date) +
-      '</div></div>';
+      '<div class="message' + (e.isFromAgent ? ' mine' : '') + '">' + escapeHtml(e.text) + '<small>' + formatDay(e.date) + '</small></div>';
   });
-  if (!n) o += '<div class="sub" style="text-align:center;margin:20px 0">Chưa có tin nào. Chọn một câu mẫu để bắt đầu.</div>';
+  if (!n) o += '<div class="sub" style="text-align:center;margin:20px 0">Chưa có tin nào. Bấm “Dùng tin mẫu” để bắt đầu.</div>';
   o +=
-    '</div><div class="pills">' +
-    quickReplies(c)
-      .map(function (q, i) {
-        return '<button data-quick-reply="' + i + '">' + escapeHtml(q) + '</button>';
-      })
-      .join('') +
-    '</div><input id="chatin" class="inp" maxlength="500" aria-label="Tin nhắn" placeholder="Nhắn cho khách…" value="' +
+    '</div><div class="row chat-head"><label class="lbl" for="chatin">Tin nhắn</label><button class="link-button" data-act="chatExamples" aria-expanded="' +
+    Boolean(state.isExamplesOpen) +
+    '">' +
+    (state.isExamplesOpen ? 'Đóng tin mẫu' : 'Dùng tin mẫu') +
+    '</button></div>' +
+    (state.isExamplesOpen
+      ? '<div class="pills">' +
+        quickReplies(c)
+          .map(function (q, i) {
+            return '<button data-quick-reply="' + i + '">' + escapeHtml(q) + '</button>';
+          })
+          .join('') +
+        '</div>'
+      : '') +
+    '<textarea id="chatin" maxlength="500" placeholder="Nhắn cho khách">' +
     escapeHtml(state.chatText || '') +
-    '" ><div class="sheet-foot two"><button data-act="copyChat" class="btn w">Chép sang Zalo</button><button data-act="send" class="btn y">Gửi trong app</button></div></div></div>';
+    '</textarea><div class="sub">Gửi trong app thì khách đọc trên link riêng. Muốn nhắn qua Zalo thì chép rồi dán.</div><div class="sheet-foot two"><button data-act="copyChat" class="btn w">Chép sang Zalo</button><button data-act="send" class="btn y">Gửi trong app</button></div></div></div>';
   return o;
 }
 export { quickReplies, chatSheet };

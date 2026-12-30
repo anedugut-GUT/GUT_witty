@@ -109,7 +109,7 @@ function addCustomerSheet() {
     LINES.map(function (x) {
       return '<button data-quick="line|' + x[0] + '" class="' + (A.line === x[0] ? 'on' : '') + '">' + x[1] + '</button>';
     }).join('') +
-    '</div><div class="lbl">Khách đồng ý liên lạc qua</div><div class="seg" role="group">' +
+    '</div><div class="lbl">Khách đồng ý liên lạc qua</div><div class="pills" role="group">' +
     ['Gọi', 'Zalo', 'Gặp']
       .map(function (k) {
         return '<button data-consent="' + k + '" class="' + (A.consentChannel === k ? 'on' : '') + '">' + k + '</button>';
@@ -119,7 +119,7 @@ function addCustomerSheet() {
     moreButton(A) +
     (A.isMoreOpen ? moreFields(A, areas, typedArea) : '') +
     (parent.person ? '' : '<button class="link-button" data-act="demo">Thử một số đã có người chăm</button>') +
-    '<div class="sheet-foot"><button class="btn y" data-act="check">Lưu khách vào sổ</button></div>';
+    '<div class="sheet-foot"><button class="btn y" data-act="check">Lưu khách</button></div>';
   return o + '</div></div>';
 }
 
@@ -141,8 +141,16 @@ function findByPhone(typed) {
   );
 }
 
-/* The first thing in the form. One paste, and the rest is filled in; the agent only checks it. */
+/* One paste, and the rest is filled in; the agent only checks it. Closed at first, so the form starts with the number. */
 function messageBox(draft) {
+  if (!draft.isPasteOpen)
+    return (
+      '<button class="paste-button" data-act="pasteMessage">' +
+      icon('chat', 20) +
+      '<b>Dán tin nhắn của khách, khỏi gõ</b>' +
+      icon('next', 18) +
+      '</button>'
+    );
   return (
     '<div class="paste-message"><label for="add-message"><b>Dán tin nhắn của khách, khỏi gõ</b></label>' +
     '<textarea id="add-message" placeholder="Ví dụ: Chị là Hương, cần mua căn hộ Bình Thạnh tầm 3 tỷ, số 0900 000 123">' +
@@ -198,6 +206,7 @@ function emptyDraft() {
     consentChannel: '',
     message: '',
     isRead: false,
+    isPasteOpen: false,
     isMoreOpen: false,
     kind: '',
     budget: '',

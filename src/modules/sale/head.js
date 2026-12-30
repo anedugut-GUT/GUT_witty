@@ -13,5 +13,5 @@ export function screenHead(title, about = '', backAction = '') {
   return `<header class="head${backAction ? ' has-back' : ''}">${
     backAction ? `<button class="head-back" data-act="${backAction}" aria-label="Quay lại">${icon('back')}</button>` : ''
   }<div class="head-text"><h1>${title}</h1>${about ? `<div class="head-about">${about}</div>` : ''}</div>
-  <button class="bell" data-act="inbox" aria-label="Tin từ chủ công ty, ${unread} chưa đọc">${icon('bell')}${unread ? `<i>${unread}</i>` : ''}</button></header>`;
+  ${backAction ? '' : `<button class="bell" data-act="inbox" aria-label="Tin từ chủ công ty, ${unread} chưa đọc">${icon('bell')}${unread ? `<i>${unread}</i>` : ''}</button>`}</header>`;
 }

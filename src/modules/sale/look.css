@@ -236,11 +236,11 @@ body {
   color: var(--red);
 }
 .customer-rows {
-  padding: 0 12px 0 16px;
+  padding: 0;
 }
 .customer-row {
   min-height: 68px;
-  padding: 10px 0;
+  padding: 10px 12px 10px 16px;
 }
 .customer-row-main {
   padding: 0;
@@ -539,21 +539,58 @@ nav.contact-bar .btn.y {
 .now-task p {
   margin: 0;
 }
-.suggest {
+.now-task .suggest {
+  display: block;
   margin-top: 4px;
+  padding: 10px 12px;
   border-radius: 10px;
   background: var(--bg);
 }
-.suggest span {
+.now-task .suggest b {
+  display: inline;
   font-weight: 600;
+}
+.with-arrow {
+  align-self: flex-start;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.stage-names {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.stage-names b {
+  font-weight: 600;
+}
+.stage-names span {
+  font-size: 13px;
   color: var(--mut);
 }
-.suggest b {
-  font-weight: 500;
+.stage-line,
+.home-steps {
+  display: flex;
+  gap: 3px;
 }
-.suggest .link-button {
-  min-height: 44px;
-  color: var(--go);
+.stage-line {
+  margin-top: 8px;
+}
+.stage-line i,
+.home-steps i {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: #dfe3ea;
+}
+.stage-line .done,
+.home-steps .done {
+  background: var(--ink);
+}
+.stage-line .now,
+.home-steps .now {
+  background: var(--y);
 }
 .remember {
   padding: 4px 16px;
@@ -588,19 +625,113 @@ nav.contact-bar .btn.y {
   color: var(--gold-ink);
 }
 .talks {
-  padding: 4px 16px;
+  padding: 16px;
 }
-.talk {
-  padding: 10px 0;
+.talks > .link-button {
+  margin-bottom: -10px;
+}
+.timeline {
+  margin-left: 5px;
+  padding-left: 18px;
+  border-left: 2px solid var(--line);
+}
+.timeline > div {
+  position: relative;
+  padding-bottom: 16px;
   overflow-wrap: anywhere;
 }
-.talk + .talk {
-  border-top: 1px solid var(--line);
+.timeline > div:last-child {
+  padding-bottom: 0;
 }
-.talk small {
+.timeline > div::before {
+  content: '';
+  position: absolute;
+  left: -25px;
+  top: 4px;
+  width: 12px;
+  height: 12px;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: #fff;
+}
+.timeline small {
   display: block;
   font-size: 13px;
   color: var(--mut);
+}
+.talk-signals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+.chip.cold {
+  background: #e8ebf1;
+  color: var(--ink);
+}
+.chip.hot {
+  background: var(--red-soft);
+  color: var(--red);
+}
+.chip.warm {
+  background: var(--gold-soft);
+  color: var(--gold-ink);
+}
+
+/* A card with a name on the left and what is known on the right */
+.info-card {
+  padding: 4px 16px;
+}
+.info-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+}
+.info-line + .info-line,
+.info-title + .info-line {
+  border-top: 1px solid var(--line);
+}
+.info-line span {
+  flex: 0 1 auto;
+  color: var(--mut);
+}
+.info-line b {
+  flex: 0 1 auto;
+  max-width: 62%;
+  font-weight: 500;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.info-title {
+  display: block;
+  padding: 10px 0;
+}
+.info-card > .btn {
+  margin: 8px 0 12px;
+}
+.info-card > .row {
+  gap: 8px;
+  margin-top: 8px;
+}
+.info-card > p {
+  margin: 8px 0;
+  font-size: 13px;
+  color: var(--mut);
+}
+.info-card > .money-steps {
+  margin: 6px 0 12px;
+}
+.viewing-card {
+  padding: 16px;
+}
+.viewing-card .btn {
+  flex: none;
+  width: auto;
+  padding: 0 16px;
+}
+.viewing-card .visit-clash {
+  margin: 12px 0 0;
 }
 .visit-card {
   padding: 16px;
@@ -634,6 +765,33 @@ nav.contact-bar .btn.y {
   color: var(--ink);
 }
 
+.deal-card {
+  padding: 0 16px;
+  gap: 0;
+}
+.deal-card .deal-step {
+  min-height: 60px;
+}
+.deal-card .deal-step:last-child {
+  border-bottom: 0;
+}
+.deal-card .deal-step b {
+  font-weight: 600;
+}
+.deal-card small {
+  font-size: 13px;
+}
+.deal-card .btn {
+  margin: 12px 0;
+}
+.deal-card h2 {
+  margin-top: 12px;
+}
+.deal-task {
+  margin: 0;
+  font-weight: 600;
+}
+
 /* What belongs to the agent */
 .money-card {
   padding: 16px;
@@ -662,6 +820,9 @@ nav.contact-bar .btn.y {
 .money-steps {
   gap: 12px;
 }
+.money-steps li.next {
+  border-color: var(--line);
+}
 /* "done" is also a coloured label elsewhere. Here it only colours the line on top. */
 .money-steps li.done {
   background: none;
@@ -676,49 +837,130 @@ nav.contact-bar .btn.y {
 }
 
 /* Homes: one below the other, so names and prices compare at a glance */
-.grid-cards {
-  grid-template-columns: 1fr;
-  gap: 0;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: #fff;
-  overflow: hidden;
-}
-.grid-card {
-  flex-direction: row;
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-}
-.grid-card + .grid-card {
-  border-top: 1px solid var(--line);
-}
-.grid-photo {
-  flex: 0 0 124px;
-  width: 124px;
-  height: auto;
-  min-height: 116px;
-}
-.grid-tag,
-.grid-meta,
-.grid-name small {
-  font-size: 13px;
-}
-.grid-tag {
-  right: auto;
-  left: 6px;
-}
-.grid-name {
-  font-size: 15px;
-}
-.grid-price {
-  font-size: 17px;
-}
-.grid-head {
-  margin: 0;
-}
 .grid-search {
   margin-top: 4px;
+}
+.list-box {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.list-box p {
+  margin: 0;
+}
+/* Four filters in one row. Each shows its own name until something is chosen. */
+.home-filters {
+  display: grid;
+  grid-template-columns: 82fr 92fr 76fr 78fr;
+  gap: 4px;
+}
+.home-filter {
+  min-width: 0;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 13px 0 6px;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  background: #fff
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%235b6476' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 9l7 7 7-7'/%3E%3C/svg%3E")
+    no-repeat right 4px center / 8px;
+  appearance: none;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  text-overflow: ellipsis;
+}
+@media (max-width: 350px) {
+  .home-filters {
+    grid-template-columns: 58fr 88fr 74fr 74fr;
+  }
+  .home-filter {
+    padding: 0 11px 0 4px;
+    background-position: right 2px center;
+    font-size: 12px;
+  }
+}
+.home-filter.on {
+  border-color: var(--ink);
+  background-color: #eef1f7;
+}
+.home-rows {
+  overflow: hidden;
+}
+.home-row {
+  width: 100%;
+  padding: 12px 16px;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  text-align: left;
+}
+.home-row + .home-row {
+  border-top: 1px solid var(--line);
+}
+.home-row-photo {
+  flex: none;
+  width: 84px;
+  height: 84px;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.home-row-photo.small {
+  width: 60px;
+  height: 60px;
+}
+.home-row:has(.small) {
+  align-items: center;
+}
+.home-row > svg {
+  flex: none;
+  color: var(--mut);
+}
+.home-row strong {
+  display: block;
+  font-size: 17px;
+  font-weight: 700;
+}
+.home-row .chip {
+  display: inline-block;
+  margin-top: 4px;
+}
+
+/* One home: the picture, the price, what stops it, then the facts. The gallery is shared with the owner's screen, so only the order changes here. */
+.home-front,
+.home-warnings {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.home-front > [data-gallery] {
+  display: contents;
+}
+.home-front > [data-gallery] > div {
+  margin-top: 0 !important;
+}
+.home-front > [data-gallery] > div:first-child {
+  margin: -12px -16px 0 !important;
+  border-radius: 0 !important;
+}
+.home-front > [data-gallery] > div:last-child {
+  order: 3;
+}
+.home-front > .home-top {
+  order: 1;
+}
+.home-front > .home-warnings {
+  order: 2;
+}
+.home-front > .home-warnings:empty {
+  display: none;
+}
+.warning-box {
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: var(--red-soft);
+  color: #7a1f1f;
 }
 .home-top {
   justify-content: space-between;
@@ -726,4 +968,66 @@ nav.contact-bar .btn.y {
 .home-top > b {
   font-size: 22px;
   font-weight: 700;
+}
+.photo-button {
+  position: relative;
+  cursor: pointer;
+}
+.photo-button input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+
+/* Messages with one customer */
+#chatbox {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.message {
+  align-self: flex-start;
+  max-width: 82%;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #fff;
+  overflow-wrap: anywhere;
+}
+.message.mine {
+  align-self: flex-end;
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #fff;
+}
+.message small {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  opacity: 0.7;
+}
+.chat-head {
+  justify-content: space-between;
+}
+#chatin {
+  min-height: 104px;
+}
+.paste-button {
+  width: 100%;
+  min-height: 52px;
+  padding: 0 16px;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  background: #fff;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+}
+.paste-button b {
+  flex: 1;
+  font-weight: 600;
+}
+.paste-button svg {
+  flex: none;
 }

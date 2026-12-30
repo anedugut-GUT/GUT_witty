@@ -1,8 +1,6 @@
 /* The agent writes how far everything is after the deposit. The customer and the home owner read it at once on their own screens. */
 import * as deals from '../../shared/book/after-deposit.js';
 import { escapeHtml, icon } from './format.js';
-import { linkPart } from './link-part.js';
-import { linkTarget } from './links.js';
 import { book, CURRENT_AGENT, currentCustomer, stageOf, state } from './state.js';
 import { addToFeed, render, toast } from './view.js';
 
@@ -21,8 +19,7 @@ const isMine = (customer) => customer.carer === CURRENT_AGENT;
 /* ---- On the page of a customer ---- */
 
 function stepRow(step, canAct) {
-  const about =
-    [step.who && deals.DEAL_WHO[step.who], step.day && shortDay(step.day)].filter(Boolean).join(' · ') || 'Chưa ghi ai làm, ngày nào';
+  const about = [step.who && deals.DEAL_WHO[step.who], step.day && shortDay(step.day)].filter(Boolean).join(' · ') || 'Chưa ghi ngày';
   const inside = `<span><b>${step.name}</b><small>${step.state === 'skipped' ? '' : about}</small></span><em class="${step.state}">${deals.DEAL_STATES[step.state]}</em>`;
   return canAct
     ? `<button class="deal-step" data-visit="editStep" data-step="${step.id}">${inside}</button>`
@@ -47,8 +44,9 @@ export function customerDealCard(customer) {
     .filter(Boolean);
   const isHomestay = customer.line === 'HS';
   const tasks = canAct ? deals.afterDepositTasks(customer, todayText()) : [];
-  return `<div id="customer-deal" class="card visit-card"><h2>Sau khi cọc</h2>${tasks.length ? `<p class="deal-task">${tasks.join('<br>')}</p>` : ''}
-  <p>${isHomestay ? 'Chủ nhà' : 'Khách và chủ nhà'} thấy ngay từng bước trên màn của họ.</p>${steps.map((step) => stepRow(step, canAct)).join('')}
+  const finished = steps.filter(({ state: at }) => at === 'done' || at === 'skipped').length;
+  return `<h2 class="section-title">Sau khi cọc<span>${finished}/${steps.length} bước</span></h2>${tasks.length ? `<p class="deal-task">${tasks.join('<br>')}</p>` : ''}
+  <div id="customer-deal" class="card visit-card deal-card">${steps.map((step) => stepRow(step, canAct)).join('')}
   ${
     isHomestay
       ? ''
@@ -56,26 +54,22 @@ export function customerDealCard(customer) {
   ${canAct ? press('editHandover', handover.length ? 'Sửa biên bản nhận nhà' : 'Ghi biên bản nhận nhà') : ''}`
   }
   ${customer.line === 'CT' ? `${line('Hết hạn thuê', customer.leaseEnd ? `${shortDay(customer.leaseEnd)}/${customer.leaseEnd.slice(0, 4)}${LEASE_WISHES[customer.leaseWish] ? ` · ${LEASE_WISHES[customer.leaseWish]}` : ''}` : 'Chưa ghi')}${canAct ? press('editLease', customer.leaseEnd ? 'Gia hạn: ghi ngày hết hạn mới' : 'Ghi ngày hết hạn thuê') : ''}` : ''}
-  ${isLiving || repairs.length ? `<h2>Chỗ khách báo hỏng</h2>${repairs.map((repair) => repairRow(repair, canAct)).join('') || '<p>Chưa có chỗ nào.</p>'}` : ''}
-  ${isHomestay ? '' : linkPart(customer, linkTarget(customer, false), 'khách', 'Khách xem đang tới bước nào, báo hỏng, giữ biên bản.')}</div>`;
+  ${isLiving || repairs.length ? `<h2>Chỗ khách báo hỏng</h2>${repairs.map((repair) => repairRow(repair, canAct)).join('') || '<p>Chưa có chỗ nào.</p>'}` : ''}</div>`;
 }
 
 /* ---- On the page of a home ---- */
 
 const money = (millions) => `${String(millions).replace('.', ',')} triệu`;
+/** What the owner of a homestay sees every month. */
 export function homeDealCard(home) {
-  const isHomestay = home.line === 'HS';
-  if (!isHomestay && home.step < 4) return '';
+  if (home.line !== 'HS') return '';
   const isMyHome = home.agent === CURRENT_AGENT;
   const kept = deals.readClosedDays(home).filter(([, to]) => to >= todayText());
-  const reports = isHomestay ? deals.readReports(home) : [];
-  return `<div id="home-deal" class="card visit-card"><h2>${isHomestay ? 'Chủ homestay đang thấy gì' : 'Chủ nhà đang thấy gì'}</h2>${
-    isHomestay
-      ? `${line('Ngày chủ nhà giữ', kept.map(([from, to]) => `${shortDay(from)} tới ${shortDay(to)}`).join(', ') || 'Không có')}
+  const reports = deals.readReports(home);
+  return `<h2 class="section-title">Chủ homestay đang thấy gì</h2><div id="home-deal" class="card visit-card">
+  ${line('Ngày chủ nhà giữ', kept.map(([from, to]) => `${shortDay(from)} tới ${shortDay(to)}`).join(', ') || 'Không có')}
   ${reports.map((report) => `<button class="deal-step" ${isMyHome ? `data-visit="editReport" data-month="${report.month}"` : 'disabled'}><span><b>Tháng ${+report.month.slice(5)}/${report.month.slice(0, 4)}</b><small>${report.nights} đêm · thu ${money(report.income)} · chi ${money(report.costs)}</small></span><em class="${report.paidOn ? 'done' : 'working'}">${report.paidOn ? 'Đã chuyển tiền' : 'Chưa chuyển'}</em></button>`).join('') || '<p>Chưa có báo cáo tháng nào.</p>'}
-  ${isMyHome ? press('editReport', `${icon('plus', 20)}Ghi báo cáo tháng`, 'y') : ''}`
-      : '<p>Các bước sau khi cọc, và chỗ hỏng nếu là nhà cho thuê.</p>'
-  }${linkPart(home, linkTarget(home, true), 'chủ nhà', isHomestay ? 'Chủ nhà xem báo cáo tháng, tự giữ ngày về ở.' : 'Chủ nhà xem đang tới bước nào.')}</div>`;
+  ${isMyHome ? press('editReport', `${icon('plus', 20)}Ghi báo cáo tháng`, 'y') : ''}</div>`;
 }
 
 /* ---- Sheets ---- */

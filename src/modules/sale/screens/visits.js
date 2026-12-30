@@ -1,50 +1,55 @@
-/* What the customer sees and presses on their own link, as the agent sees it. */
+/* Viewings and prices, on the page of a customer and on the page of a home. */
 import { escapeHtml, icon } from '../format.js';
-import { linkPart } from '../link-part.js';
-import { linkTarget } from '../links.js';
 import { readSavedPrice } from '../../../shared/price.js';
 import { isWaitingForPrice } from '../price-approval.js';
 import { book, CURRENT_AGENT, stageOf } from '../state.js';
 
 const { visits } = book;
 
-const line = (name, value, emptyText = 'Chưa có') =>
-  `<div class="visit-line"><span>${name}</span><b>${value ? escapeHtml(value) : emptyText}</b></div>`;
-const UNKNOWN = 'Chưa có thông tin này';
+/** One line of a card: the name on the left, what is known on the right. */
+export const infoLine = (name, value, emptyText = 'Chưa có') =>
+  `<div class="info-line"><span>${name}</span><b>${value ? escapeHtml(value) : emptyText}</b></div>`;
 const press = (action, text, look = 'w', data = '') => `<button class="btn ${look}" data-visit="${action}" ${data}>${text}</button>`;
+const SHOWN_TIMES = 3;
 
-const customerLink = (customer) => linkPart(customer, linkTarget(customer, false), 'khách', 'Khách tự xem giá, giấy tờ, tự đổi lịch.');
-
+/** What a customer has to know before going to see this home. */
 export function homeVisitCard(home) {
   if (home.line === 'HS' || home.step >= 4) return '';
   const times = visits.comingTimesOf(home);
   const missing = visits.openPapers(home).map(({ name, isProblem }) => name + (isProblem ? ' (đang vướng)' : ''));
-  return `<div id="home-visit" class="card visit-card"><h2>Khách đang thấy gì ở căn này</h2>
-  ${line('Giờ xem còn mở', times.length ? `${times.length} giờ, gần nhất ${visits.formatMoment(times[0])}` : '', home.viewingHours ? `Chủ nhà hay rảnh ${home.viewingHours.toLowerCase()}, chưa mở giờ cụ thể` : 'Chưa mở giờ nào')}
-  ${line('Chỗ gặp', home.meetingPlace, UNKNOWN)}
-  ${
-    home.line === 'CT'
-      ? line(
-          'Chi phí mỗi tháng',
-          String(home.monthlyCosts ?? '')
-            .split('\n')
-            .filter(Boolean)
-            .join(', '),
-          UNKNOWN,
-        )
-      : ''
-  }
-  ${line('Giấy chưa xong', missing.length ? missing.join(', ') : 'Đã xong hết')}
-  ${home.agent === CURRENT_AGENT ? press('editHome', `${icon('plus', 20)}Nhập giờ, chỗ gặp, giấy tờ`, 'y') : ''}${linkPart(home, linkTarget(home, true), 'chủ nhà', 'Chủ nhà tự mở giờ, trả lời giá.')}</div>`;
+  const openTimes = [
+    times.slice(0, SHOWN_TIMES).map(visits.formatMoment).join('; '),
+    times.length > SHOWN_TIMES && `và ${times.length - SHOWN_TIMES} giờ nữa`,
+  ];
+  const costs = String(home.monthlyCosts ?? '')
+    .split('\n')
+    .filter(Boolean)
+    .join(', ');
+  return `<h2 class="section-title">Đi xem nhà</h2><div id="home-visit" class="card info-card">
+  ${infoLine('Giờ còn mở', openTimes.filter(Boolean).join(' '), home.viewingHours ? `Chủ nhà hay rảnh ${escapeHtml(home.viewingHours.toLowerCase())}, chưa mở giờ cụ thể` : 'Chưa mở giờ nào')}
+  ${infoLine('Chỗ gặp', home.meetingPlace, 'Chưa ghi')}${home.line === 'CT' ? infoLine('Chi phí mỗi tháng', costs, 'Chưa ghi') : ''}
+  ${infoLine('Giấy chưa xong', missing.length ? missing.join(', ') : 'Đã xong hết')}
+  ${home.agent === CURRENT_AGENT ? press('editHome', `${icon('pen', 18)}Nhập giờ, chỗ gặp, giấy tờ`) : ''}</div>`;
 }
 
+/* What the customer offered, what the home owner said, and what the agent can press for the owner. */
 function offerPart(customer, canAct) {
   const { waiting, accepted, refused, countered } = visits.OFFER_STATES;
-  const { offerState, offerPrice, offerReply } = customer;
-  if (![waiting, accepted, refused, countered].includes(offerState)) return line('Mức giá khách trả', '');
-  const answer = offerState === countered ? `Chủ nhà trả lời ${visits.formatOffer(customer, offerReply)}` : offerState;
-  const shown = line('Mức giá khách trả', `${visits.formatOffer(customer, offerPrice)} · ${answer}`);
-  if (offerState !== waiting || !canAct) return shown;
+  const { offerState, offerPrice, offerReply, opinion } = customer;
+  const hasOffer = [waiting, accepted, refused, countered].includes(offerState);
+  if (!hasOffer && !opinion) return '';
+  const card = (rest = '') =>
+    `<h2 class="section-title">Mức giá</h2><div class="card info-card">${
+      hasOffer
+        ? infoLine('Khách trả', visits.formatOffer(customer, offerPrice)) +
+          infoLine(
+            'Chủ nhà trả lời',
+            offerState === countered ? visits.formatOffer(customer, offerReply) : offerState === waiting ? '' : offerState,
+            'Chưa trả lời',
+          )
+        : ''
+    }${opinion ? infoLine('Khách nói sau khi xem', opinion) : ''}${rest}</div>`;
+  if (offerState !== waiting || !canAct) return card();
   const check = book.checkPrice(customer, book.findHome(customer.homeId), readSavedPrice(offerPrice, customer.line));
   const approval = check.isApproved
     ? 'Chủ công ty đã duyệt mức này. Bấm "Chủ nhà đồng ý" để báo khách.'
@@ -53,19 +58,22 @@ function offerPart(customer, canAct) {
         ? 'Dưới giá sàn. Đã gửi, chờ chủ công ty duyệt.'
         : 'Dưới giá sàn. Chủ nhà đồng ý rồi thì chủ công ty duyệt, sau đó mới báo khách.'
       : '';
-  return `${shown}${approval && `<p><b>${approval}</b></p>`}<p>Chủ nhà tự trả lời được trên màn của họ. Bạn hỏi hộ thì ghi ở đây${approval ? '' : ', khách thấy ngay'}.</p>
-  <div class="row">${press('acceptOffer', 'Chủ nhà đồng ý')}${press('refuseOffer', 'Không nhận')}</div>${press('counterOffer', 'Chủ nhà trả giá khác')}`;
+  return card(`${approval && `<p><b>${approval}</b></p>`}<p>Chủ nhà tự trả lời được trên màn của họ. Bạn hỏi hộ thì ghi ở đây${approval ? '' : ', khách thấy ngay'}.</p>
+  <div class="row">${press('acceptOffer', 'Chủ nhà đồng ý')}${press('refuseOffer', 'Không nhận')}</div>${press('counterOffer', 'Chủ nhà trả giá khác')}`);
 }
 
-/** Viewing, opinion and offer of one customer. */
+/** Price and viewing of one customer. */
 export function customerVisitCard(customer) {
-  if (customer.line === 'HS' || stageOf(customer) >= 4) return '';
-  if (!customer.homeId)
-    return `<div id="customer-visit" class="card visit-card"><h2>Khách chưa chọn căn</h2><p>Link vẫn dùng được: khách thấy căn hợp mức giá và tự chọn.</p>${customerLink(customer)}</div>`;
-  const viewing = customer.viewingAt ? `${visits.formatMoment(customer.viewingAt)} · ${customer.viewingState || 'Chờ khách trả lời'}` : '';
+  if (customer.line === 'HS' || stageOf(customer) >= 4 || !customer.homeId) return '';
   const canAct = customer.carer === CURRENT_AGENT && visits.isOnOffer(book.findHome(customer.homeId), customer);
   const clash = visits.clashOf(customer);
-  return `<div id="customer-visit" class="card visit-card"><h2>Lịch xem và mức giá</h2>
-  ${line('Lịch xem', viewing)}${clash ? `<p class="visit-clash"><b>Trùng giờ.</b> ${escapeHtml(clash.name)} cũng xem lúc ${visits.formatMoment(clash.viewingAt)}. Đổi giờ một người.</p>` : ''}${line('Khách nói sau khi xem', customer.opinion)}${offerPart(customer, canAct)}
-  ${canAct ? press('editViewing', customer.viewingAt ? 'Đổi giờ xem' : 'Hẹn giờ xem') : ''}${customerLink(customer)}</div>`;
+  return `${offerPart(customer, canAct)}<h2 class="section-title">Lịch xem</h2><div id="customer-visit" class="card viewing-card"><div class="row"><span class="row-text">${
+    customer.viewingAt
+      ? `<b>${visits.formatMoment(customer.viewingAt)}</b><small>${escapeHtml(customer.viewingState || 'Khách chưa trả lời')}</small>`
+      : '<b>Chưa hẹn</b>'
+  }</span>${canAct ? press('editViewing', customer.viewingAt ? 'Đổi giờ' : 'Hẹn giờ') : ''}</div>${
+    clash
+      ? `<p class="visit-clash"><b>Trùng giờ.</b> ${escapeHtml(clash.name)} cũng xem lúc ${visits.formatMoment(clash.viewingAt)}. Đổi giờ một người.</p>`
+      : ''
+  }</div>`;
 }
