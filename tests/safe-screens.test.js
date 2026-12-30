@@ -22,7 +22,10 @@ test('the one short script inside the first page is the one the headers allow', 
 });
 
 test('the browser keeps no copy of the book, but may keep photos', async () => {
-  const env = { BOOK: { fetch: async () => Response.json({ ok: true }, { headers: { 'cache-control': 'max-age=60' } }) } };
+  const env = {
+    GOOGLE_CLIENT_ID: '',
+    BOOK: { fetch: async () => Response.json({ ok: true }, { headers: { 'cache-control': 'max-age=60' } }) },
+  };
   const kept = async (path) => (await worker.fetch(new Request(`https://site.example/staff${path}`), env)).headers.get('cache-control');
   expect(await kept('/book')).toBe('no-store');
   expect(await kept('/photos/0a1b2c3d-0000-4000-8000-000000000000')).toBe('max-age=60');

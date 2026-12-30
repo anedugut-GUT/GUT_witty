@@ -52,6 +52,12 @@ test('without a Google sign-in the book is never asked for', async () => {
   expect(asked).toHaveLength(0);
 });
 
+test('the lock is on as the website is shipped, without any setting at Cloudflare', async () => {
+  const { GOOGLE_CLIENT_ID, ...shipped } = env;
+  expect(GOOGLE_CLIENT_ID).toBe(CLIENT);
+  expect((await worker.fetch(new Request(`${SITE}/staff/book`), shipped)).status).toBe(401);
+});
+
 test('a genuine sign-in opens the book, and only its email is written down', async () => {
   const proof = await proofOf();
   const answer = await send('/google', { proof });
