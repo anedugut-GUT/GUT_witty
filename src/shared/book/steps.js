@@ -46,17 +46,28 @@ var HOMESTAY_STAGES = ['Chủ nhà mới', 'Đã liên hệ', 'Hẹn khảo sát
     handover: 'Nhận quản lý',
   },
   RENTAL_PHASES = ['Trước khi thuê', 'Trong khi thuê', 'Sau khi thuê'],
+  /* Renting: the customer holds the home, signs a lease and moves in. After that the lease ends: they stay on or move out.
+     Step names are temporary until the company owner confirms. */
+  RENTAL_STAGES = ['Khách mới', 'Đã liên hệ', 'Hẹn xem', 'Đã xem nhà', 'Đã giữ chỗ', 'Đã ký hợp đồng thuê', 'Đã dọn vào ở', 'Giới thiệu'],
+  RENTAL_SIGNALS = {
+    deposit: 'Giữ chỗ (cọc giữ nhà)',
+    signed: 'Ký hợp đồng thuê',
+    handover: 'Dọn vào ở',
+  },
   HOMESTAY_PHASES = ['Trước khi ký', 'Đang bàn điều kiện', 'Sau khi ký'],
   HOMESTAY_STEPS = ['Mới ghi', 'Chờ kiểm giấy tờ', 'Đủ giấy tờ', 'Đang bàn với chủ', 'Đã nhận quản lý'];
 
 var HOMESTAY_OPEN_QUESTION = 'Sau khi ký, mỗi tháng công ty làm gì cho chủ nhà (dọn phòng, đón khách, báo cáo thu chi)? Hoa hồng tính sao?';
 
+var STAGES_OF_LINE = { HS: HOMESTAY_STAGES, CT: RENTAL_STAGES },
+  SIGNALS_OF_LINE = { HS: HOMESTAY_SIGNALS, CT: RENTAL_SIGNALS };
+
 function stageName(c, i) {
-  return (c.line === 'HS' ? HOMESTAY_STAGES : STAGES)[i];
+  return (STAGES_OF_LINE[c.line] || STAGES)[i];
 }
 
 function signalName(c, s) {
-  return (c.line === 'HS' && HOMESTAY_SIGNALS[s]) || SIGNALS[s];
+  return (SIGNALS_OF_LINE[c.line] || {})[s] || SIGNALS[s];
 }
 
 function phaseName(c, i) {

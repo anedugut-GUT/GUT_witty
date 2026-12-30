@@ -55,7 +55,7 @@ export function customerDealCard(customer) {
       : `${handover.length ? line('Biên bản nhận nhà', customer.handoverSeenOn ? `Khách xác nhận ${shortDay(customer.handoverSeenOn)}` : 'Chờ khách xác nhận') : ''}
   ${canAct ? press('editHandover', handover.length ? 'Sửa biên bản nhận nhà' : 'Ghi biên bản nhận nhà') : ''}`
   }
-  ${customer.line === 'CT' ? `${line('Hết hạn thuê', customer.leaseEnd ? `${shortDay(customer.leaseEnd)}/${customer.leaseEnd.slice(0, 4)}${LEASE_WISHES[customer.leaseWish] ? ` · ${LEASE_WISHES[customer.leaseWish]}` : ''}` : 'Chưa ghi')}${canAct ? press('editLease', 'Ghi ngày hết hạn thuê') : ''}` : ''}
+  ${customer.line === 'CT' ? `${line('Hết hạn thuê', customer.leaseEnd ? `${shortDay(customer.leaseEnd)}/${customer.leaseEnd.slice(0, 4)}${LEASE_WISHES[customer.leaseWish] ? ` · ${LEASE_WISHES[customer.leaseWish]}` : ''}` : 'Chưa ghi')}${canAct ? press('editLease', customer.leaseEnd ? 'Gia hạn: ghi ngày hết hạn mới' : 'Ghi ngày hết hạn thuê') : ''}` : ''}
   ${isLiving || repairs.length ? `<h2>Chỗ khách báo hỏng</h2>${repairs.map((repair) => repairRow(repair, canAct)).join('') || '<p>Chưa có chỗ nào.</p>'}` : ''}
   ${isHomestay ? '' : linkPart(customer, linkTarget(customer, false), 'khách', 'Khách xem đang tới bước nào, báo hỏng, giữ biên bản.')}</div>`;
 }
