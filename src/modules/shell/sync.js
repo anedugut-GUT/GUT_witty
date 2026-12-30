@@ -978,12 +978,12 @@ export async function requestCustomer(phone) {
   if (!answer.ok) return isTurnedAway(answer) ? 'Đăng nhập lại nhé.' : answer.error;
 }
 
-/** Deletes one customer everywhere. Returns { homesToCheck } or { error }. */
+/** Deletes one customer everywhere. Returns where the name still stands, or { error }. */
 export async function deleteCustomer(id) {
   const answer = await callServer({ id, confirm: true }, `${API}/customers/delete`).catch(noAnswer);
   if (!answer.ok) return { error: isTurnedAway(answer) ? 'Đăng nhập lại nhé.' : answer.error };
   await load();
-  return { homesToCheck: answer.homesToCheck };
+  return { homesToCheck: answer.homesToCheck, customersToCheck: answer.customersToCheck, messagesToCheck: answer.messagesToCheck };
 }
 
 /** The nightly copies: { copies } or { error }. */

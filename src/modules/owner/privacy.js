@@ -58,16 +58,20 @@ export async function pressPrivacy(button) {
   } else if (action === 'ask' || action === 'keep') sureAbout = action === 'ask' ? customer.id : '';
   else {
     button.disabled = true;
-    const { error, homesToCheck = [] } = await parent.deleteCustomer(customer.id);
+    const { error, homesToCheck = [], customersToCheck = [], messagesToCheck = 0 } = await parent.deleteCustomer(customer.id);
     if (error) {
       button.disabled = false;
       return toast(error);
     }
     sureAbout = '';
     goBack();
-    return toast(
-      homesToCheck.length ? `Đã xóa. Xem lại lịch sử căn ${homesToCheck.join(', ')}, còn nhắc tên khách` : 'Đã xóa hẳn khách này',
-    );
+    // A program cannot know whether "Chị An" in somebody else's words is the same person, so the owner reads those places.
+    const places = [
+      homesToCheck.length && `căn ${homesToCheck.join(', ')}`,
+      customersToCheck.length && `hồ sơ ${customersToCheck.join(', ')}`,
+      messagesToCheck && `${messagesToCheck} lời nhắn`,
+    ].filter(Boolean);
+    return toast(places.length ? `Đã xóa hồ sơ. Còn nhắc tên này ở: ${places.join('; ')}. Mở ra sửa giúp` : 'Đã xóa hẳn khách này');
   }
   render(`customer:${customer.id}`);
 }
