@@ -8,6 +8,7 @@ import { emptyDraft, pressQuick, storyOf } from './sheets/add-customer.js';
 import { tour, placeTour } from './tour.js';
 import { askForPrice } from './price-approval.js';
 import { readPrice } from '../../shared/price.js';
+import { readHomePrices } from './home-prices.js';
 import { addToFeed, keepText, render, toast } from './view.js';
 import { pressLink } from './links.js';
 import { pressCard } from './home-card.js';
@@ -476,11 +477,10 @@ document.getElementById('phone').addEventListener('click', function (e) {
         }
         form.tried = true;
         var missing = book.missingFields(form);
-        // Without it a customer sees no price and cannot make an offer.
-        if (form.line === 'MB' && !(parseFloat(String(form.ownerPrice || '').replace(',', '.')) > 0)) missing.push('Giá bán');
-        if (missing.length) {
+        var prices = readHomePrices(form);
+        if (missing.length || prices.problem) {
           render();
-          toast('Chưa lưu được. Còn thiếu: ' + missing.join(', '));
+          toast('Chưa lưu được. ' + (missing.length ? 'Còn thiếu: ' + missing.join(', ') : prices.problem));
           return;
         }
         var homeId =
@@ -500,7 +500,7 @@ document.getElementById('phone').addEventListener('click', function (e) {
         var newHome = {
           id: homeId,
           line: form.line,
-          price: form.line === 'MB' ? num(form.ownerPrice) || 0 : form.line === 'CT' ? (num(form.rent) || 0) / 1000 : 0,
+          price: form.line === 'MB' ? prices.ownerPrice : form.line === 'CT' ? (prices.rent || 0) / 1000 : 0,
           name: homeName,
           district: (form.district || '').trim(),
           step: 0,
@@ -515,18 +515,18 @@ document.getElementById('phone').addEventListener('click', function (e) {
           area: num(form.area),
           floors: form.floors || '',
           frontage: form.frontage || '',
-          ownerPrice: num(form.ownerPrice),
-          floorPrice: form.line === 'MB' ? num(form.floorPrice) : form.floorPrice || '',
+          ownerPrice: prices.ownerPrice,
+          floorPrice: prices.floorPrice,
           furniture: form.furniture || '',
           papersSeen: form.papersSeen || 'Chưa',
           viewingHours: form.viewingHours || '',
           titleHolder: form.titleHolder || '',
           mortgage: form.mortgage || '',
-          rent: num(form.rent),
+          rent: prices.rent,
           leaseTerm: form.leaseTerm || '',
           deposit: form.deposit || '',
           beds: form.beds || '',
-          nightlyPrice: num(form.nightlyPriceInput) ? num(form.nightlyPriceInput) / 1000 : '',
+          nightlyPrice: prices.nightlyPrice,
           amenities: form.amenities || '',
           history: [{ date: TODAY, who: CURRENT_AGENT, text: 'Ghi căn tại nhà, đủ 5 thông tin' }],
         };

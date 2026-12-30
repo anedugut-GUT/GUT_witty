@@ -3,6 +3,7 @@
 import { TODAY } from './clock.js';
 import { depositHolder, stageOf } from './customers.js';
 import { customersOfHome } from './homes.js';
+import { missingPapers, openPapers } from './papers.js';
 import { CUSTOMERS, HOMES } from './records.js';
 
 export const VIEWING_STATES = { agreed: 'Khách đã nhận', cancelled: 'Khách đã hủy', homeOwnerBusy: 'Chủ nhà bận' };
@@ -135,19 +136,6 @@ export function answerOffer(customer, state, reply, agent) {
 
 /** The most and the least a home owner can answer, against slips of the finger. The server uses the same range for offers. */
 export const isLikelyPrice = (home, price) => price > 0 && (!home.price || (price >= home.price * 0.5 && price <= home.price * 1.5));
-
-/** Papers that still keep the customer from a safe deposit. isProblem: checked, and something is wrong. */
-export const openPapers = (home) =>
-  [
-    { name: 'Sổ hồng', isDone: home.papersSeen === 'Có' },
-    ...(home.line === 'MB'
-      ? [
-          { name: 'Quy hoạch', isDone: home.planningStatus === 'Không vướng', isProblem: home.planningStatus === 'Vướng quy hoạch' },
-          { name: 'Thế chấp', isDone: /^(Không|Đã giải chấp)$/.test(home.mortgage ?? ''), isProblem: home.mortgage === 'Đang thế chấp' },
-        ]
-      : []),
-  ].filter(({ isDone }) => !isDone);
-export const missingPapers = (home) => openPapers(home).map(({ name }) => name);
 
 export const visits = {
   VIEWING_STATES,

@@ -41,7 +41,6 @@ import {
   askedToDelete,
   maskPhone,
   stageOf,
-  isMortgageClear,
   findCustomer,
   totalPrice,
   contactCount,
@@ -95,6 +94,7 @@ import {
   signalName,
 } from './steps.js';
 import { isFromCustomer, messagesOf, newMessage } from './messages.js';
+import { isMortgageClear } from './papers.js';
 import { visits } from './visits.js';
 
 /* Every screen reads the book through this one object. */

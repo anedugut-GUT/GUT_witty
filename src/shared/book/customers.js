@@ -2,6 +2,7 @@ import { TODAY } from './clock.js';
 import { commissionSplit } from './commission.js';
 import { findHome } from './homes.js';
 import { findUnanswered, isFromCustomer } from './messages.js';
+import { isMortgageClear, openPapers } from './papers.js';
 import { PHONE_VIEWS, BUSINESS_LINES, CUSTOMERS, STAFF_BY_NAME } from './records.js';
 import { SIGNAL_STAGE } from './steps.js';
 import { formatPriceNumber, isAtLeast, readPrice, readSavedPrice } from '../price.js';
@@ -292,10 +293,6 @@ function viewPhone(c, who) {
 }
 
 /* Safety checks: stop on paper problems, one deposit per home, never below the floor price */
-function isMortgageClear(x) {
-  return x.line !== 'MB' || /^(Không|Đã giải chấp)$/.test(x.mortgage || '');
-}
-
 function depositHolder(id, exceptId) {
   return (
     CUSTOMERS.filter(function (c) {
@@ -364,6 +361,28 @@ function checkPrice(c, home, price) {
   };
 }
 
+/* The customer reads "Chưa nên đặt cọc" while a paper is open, so the agent is stopped by the same papers. */
+function checkPapers(home) {
+  var open = openPapers(home),
+    problems = open.filter(function (paper) {
+      return paper.isProblem;
+    }),
+    names = (problems.length ? problems : open)
+      .map(function (paper) {
+        return paper.name.toLowerCase();
+      })
+      .join(', ');
+  if (!open.length) return null;
+  return {
+    kind: 'papers',
+    ok: false,
+    text: problems.length ? 'Căn đang vướng ' + names : 'Còn chờ giấy: ' + names,
+    hint:
+      'Khách cũng đang đọc là chưa nên đặt cọc. ' +
+      (problems.length ? 'Gỡ xong mới nhận cọc.' : 'Có kết quả thì ' + (home.agent || 'sale phụ trách căn') + ' ghi vào căn nhà.'),
+  };
+}
+
 /* The three checks before a deposit. offer = what the customer pays, as typed by the agent */
 function depositChecks(c, id, offer) {
   var x = findHome(id);
@@ -387,7 +406,7 @@ function depositChecks(c, id, offer) {
         }
       : x.step < 2
         ? { kind: 'papers', ok: false, text: 'Giấy tờ chưa kiểm xong', hint: 'Chờ chủ công ty xem bản gốc.' }
-        : { ok: true, text: 'Giấy tờ đã kiểm' },
+        : (!isHomestay && checkPapers(x)) || { ok: true, text: 'Giấy tờ đã kiểm' },
   );
   if (!isHomestay) {
     var offerText = String(offer || '').trim(),
@@ -472,7 +491,6 @@ export {
   askedToDelete,
   maskPhone,
   stageOf,
-  isMortgageClear,
   findCustomer,
   totalPrice,
   contactCount,
