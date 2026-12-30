@@ -69,6 +69,8 @@ test('a reason has to fit what was written down', () => {
   expect(stopped.whyNoStop(customer, 'Không liên lạc được')).toContain('3 lần');
   for (let i = 0; i < 3; i++) talk({ said: '', miss: true });
   expect(stopped.whyNoStop(customer, 'Không liên lạc được')).toBe('');
+  customer.hist.push({ date: book.TODAY, who: 'Hệ thống', channel: 'Bàn giao', said: '', mood: 0, signals: [], note: '' });
+  expect(stopped.whyNoStop(customer, 'Giá không hợp')).toContain('Chưa có lần nói chuyện'); // the new agent has to try first
   const nobody = { hist: [{ channel: 'Tự động', note: '' }] };
   expect(stopped.whyNoStop(nobody, 'Hết nhu cầu')).toContain('Chưa có lần nói chuyện');
 });

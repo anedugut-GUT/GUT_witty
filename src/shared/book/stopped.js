@@ -29,7 +29,8 @@ export const stopEntryOf = (customer) => customer.hist.findLast((entry) => entry
 /** What is still missing before this reason can be used. Empty: nothing. */
 export function whyNoStop(customer, reason) {
   if (!STOP_REASONS.includes(reason)) return 'Chọn một lý do trước đã';
-  const talks = customer.hist.filter((entry) => isTalkChannel(entry.channel));
+  const since = customer.hist.slice(customer.hist.findLastIndex((entry) => entry.channel === HANDED_OVER) + 1);
+  const talks = since.filter((entry) => isTalkChannel(entry.channel));
   if (reason === UNREACHABLE)
     return talks.filter((entry) => entry.miss).length < MISSES_NEEDED
       ? `Ghi đủ ${MISSES_NEEDED} lần gọi không nghe máy rồi mới chọn "${UNREACHABLE}"`
