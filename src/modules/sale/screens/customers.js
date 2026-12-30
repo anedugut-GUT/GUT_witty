@@ -2,6 +2,7 @@ import { avatar, ring, stageBar, escapeHtml, moodFace, formatDay, icon, channelI
 import { findCustomers } from '../find-customers.js';
 import { customerDealCard } from '../after-deposit.js';
 import { readDeal } from '../../../shared/book/after-deposit.js';
+import { calendarLink, hasCallAhead } from '../next-call.js';
 import { remindersCard } from '../reminders.js';
 import { commissionInReach, isCallable, needsToday, shortLabel, todayPlan } from '../today.js';
 import { careSuggestion } from '../suggest.js';
@@ -331,7 +332,7 @@ function customerScreen() {
   var messageFirst = /^Nhắn/.test(n.text),
     chatIcon =
       '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>';
-  /* Calling is the main work of an agent, so the buttons sit right under the name. The one the next task asks for is yellow. */
+  /* Calling is the main work of an agent, so the buttons sit right under the name. The one the next task asks for is green. */
   var contactButtons =
     c.carer !== CURRENT_AGENT
       ? '<div style="font-size:14px;line-height:1.5">' +
@@ -388,6 +389,13 @@ function customerScreen() {
     '</b><small>' +
     escapeHtml(n.why) +
     '</small></div>' +
+    (c.carer === CURRENT_AGENT && isCallable(c) && hasCallAhead(c)
+      ? '<a class="btn w calendar-link" target="_blank" rel="noopener" href="' +
+        escapeHtml(calendarLink(c)) +
+        '">' +
+        icon('calendar', 18) +
+        'Nhắc tôi trên lịch điện thoại</a>'
+      : '') +
     contactButtons +
     '</div>';
   o += rememberCard(c, st) + '<!--money-->';
@@ -494,7 +502,7 @@ function customerScreen() {
           .join('') +
         (st >= 4 ? moneySteps(c) : '') +
         ((c.previousAgents || []).length
-          ? '<p>Khách đã qua tay sale khác. Sale đang chăm khi bán được nhà nhận hết phần của sale.</p>'
+          ? '<p>Khách đã qua tay sale khác. Bán được nhà thì sale đang chăm và sale trước chia đôi phần của sale.</p>'
           : '') +
         '</div>',
     ]);

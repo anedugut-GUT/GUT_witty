@@ -4,6 +4,7 @@ import worker from '../worker/index.js';
 const SITE = 'https://site.example';
 const asked = [];
 const env = {
+  GOOGLE_CLIENT_ID: '', // these tests are about what is passed on; google-sign-in.test.js is about who may pass
   ASSETS: { fetch: async (request) => new Response(`file ${new URL(request.url).pathname}`) },
   BOOK: { fetch: async (request) => asked.push(request) && Response.json({ ok: true }) },
 };

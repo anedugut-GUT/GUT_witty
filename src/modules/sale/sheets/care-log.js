@@ -1,7 +1,16 @@
 import { escapeHtml, moodFace, icon, channelIcon } from '../format.js';
 import { book, CUSTOMERS, CURRENT_AGENT, MOODS, nextTask, state, stageOf, TODAY } from '../state.js';
+import { inbox } from '../../../shared/frame.js';
+import { missingCallDate } from '../next-call.js';
 import { isListening } from '../voice.js';
+import { readAskedPrice } from '../../../shared/price-request.js';
 import { FAIL_ICON, PASS_ICON } from '../../../shared/widgets/potential.js';
+
+/* The same price for the same customer and home is asked once. */
+export const isWaitingForPrice = (requests, customerId, homeId, price) =>
+  requests.some(
+    (request) => !request.done && request.priceFor === customerId && request.to === homeId && readAskedPrice(request.text) === price,
+  );
 
 /* What the book checks before a deposit is taken. Green = fine, red = stop. */
 function depositCheckBox(c, draft) {
@@ -10,8 +19,8 @@ function depositCheckBox(c, draft) {
       return !x.ok;
     }),
     isHomestay = c.line === 'HS',
-    floorPrice = failed.some(function (x) {
-      return x.kind === 'floorPrice';
+    belowFloor = failed.find(function (x) {
+      return x.priceToApprove;
     });
   return (
     '<div role="status" class="card" style="padding:12px 14px;display:flex;flex-direction:column;gap:8px;border:2px solid ' +
@@ -40,7 +49,11 @@ function depositCheckBox(c, draft) {
         );
       })
       .join('') +
-    (floorPrice ? '<button class="btn w" data-act="askOwner">Nhờ trưởng nhóm hỏi chủ nhà</button>' : '') +
+    (belowFloor
+      ? isWaitingForPrice(inbox.lead, c.id, draft.homeId, belowFloor.priceToApprove)
+        ? '<div class="sub"><b>Đã gửi, chờ chủ công ty duyệt.</b></div>'
+        : '<button class="btn w" data-act="askPrice">Chủ nhà đồng ý, gửi chủ công ty duyệt</button>'
+      : '') +
     (!failed.length && !isHomestay ? '<div class="sub">Nhớ: dùng mẫu cọc công ty, tiền cọc vào đúng nơi.</div>' : '') +
     '</div>'
   );
@@ -63,10 +76,11 @@ function callbackMoment(days) {
   var day = new Date(TODAY.getFullYear(), TODAY.getMonth(), TODAY.getDate() + days);
   return book.visits.dayText(day) + 'T09:00';
 }
-function callbackBlock(draft) {
+function callbackBlock(draft, customer) {
+  var isNeeded = draft.miss || missingCallDate(customer, { ...draft, callbackAt: '' });
   return (
-    '<div class="lbl">Hẹn gọi lại' +
-    (draft.miss ? ' (bắt buộc)' : ' (nếu có)') +
+    '<div id="callback-block" class="lbl">Hẹn gọi lại' +
+    (isNeeded ? ' (bắt buộc)' : ' (nếu có)') +
     '</div><div class="pills" role="group">' +
     CALLBACK_CHOICES.map(function (choice) {
       var moment = callbackMoment(choice[0]),
@@ -130,7 +144,7 @@ function careLogSheet() {
     channelIcon('Gọi', 18) +
     (draft.miss ? ' Khách không nghe máy ✓' : ' Khách không nghe máy') +
     '</button>';
-  var callback = callbackBlock(draft);
+  var callback = callbackBlock(draft, c);
   if (draft.miss) {
     o +=
       callback +

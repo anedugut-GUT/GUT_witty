@@ -84,7 +84,8 @@ const lineCard = (x, i) =>
 const homestayQuestion = `<div class="cd warn"><b>Cần chủ công ty trả lời</b><br>${book.HOMESTAY_OPEN_QUESTION}</div>`;
 
 const funnel = (list, sel) => {
-  const stageNames = SALE_STAGES.map((s, i) => (list.length && list.every((c) => c.line === 'HS') ? book.stageName({ line: 'HS' }, i) : s));
+  const oneLine = list.length && list.every((c) => c.line === list[0].line) ? list[0].line : '';
+  const stageNames = SALE_STAGES.map((s, i) => (oneLine ? book.stageName({ line: oneLine }, i) : s));
   const v = SALE_STAGES.map((_, i) => list.filter((c) => book.stageOf(c) >= i).length);
   let w = 1;
   v.forEach((x, i) => {
@@ -115,7 +116,7 @@ function feedCard() {
           .slice(0, 4)
           .map(
             (x) =>
-              `<div style="padding:6px 0;border-bottom:1px solid var(--line)">${String(x.text).replace(/[&<>]/g, '')} <span class="lb">· ${x.who}</span></div>`,
+              `<div style="padding:6px 0;border-bottom:1px solid var(--line)">${String(x.text).replace(/[&<>]/g, '')} <span class="lb">· ${escapeHtml(x.who)}</span></div>`,
           )
           .join('')
       : '<div class="lb">Chưa có gì mới</div>'

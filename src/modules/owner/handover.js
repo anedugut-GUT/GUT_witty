@@ -2,6 +2,7 @@ import { book, escapeHtml } from './format.js';
 import { ui } from './state.js';
 import { toast } from './view.js';
 import { inbox } from '../../shared/frame.js';
+import { readAskedPrice } from '../../shared/price-request.js';
 
 const countHeld = (name) => book.customersOf(name).filter(book.isActive).length;
 
@@ -110,6 +111,10 @@ function handleHandover(b) {
     const x = inbox.lead[+(d.ok || d.no) - 1];
     if (!x) return 1;
     x.done = true;
+    if (x.priceFor) {
+      answerPrice(x, Boolean(d.ok));
+      return 1;
+    }
     const id = x.requested || x.transfer;
     if (d.ok && id) {
       const c = book.findCustomer(id);
@@ -139,6 +144,23 @@ function handleHandover(b) {
     return 1;
   }
   return 0;
+}
+
+/* A price below the floor: the yes is written on the home, and the agent hears the answer. */
+function answerPrice(request, isYes) {
+  const home = book.findHome(request.to),
+    customer = book.findCustomer(request.priceFor),
+    price = readAskedPrice(request.text);
+  if (isYes && home.id && price) book.approvePrice(home, customer.id, price);
+  const answer = isYes ? 'đã duyệt' : 'chưa duyệt';
+  inbox.sale.push({
+    to: request.by,
+    kind: 'reminder',
+    text: `Chủ công ty ${answer} giá căn ${home.id} cho ${customer.name}.`,
+    seen: false,
+  });
+  parent.FEED.unshift({ text: `Chủ công ty ${answer} giá căn ${home.id}`, who: 'Chủ công ty' });
+  toast(isYes ? 'Đã duyệt giá' : 'Chưa duyệt, giữ giá sàn');
 }
 
 const undoBar = () =>

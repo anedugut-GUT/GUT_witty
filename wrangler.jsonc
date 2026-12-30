@@ -4,5 +4,6 @@
   "main": "worker/index.js",
   "compatibility_date": "2026-12-01",
   "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": ["/staff/*"] },
+  "observability": { "enabled": true },
   "services": [{ "binding": "BOOK", "service": "so-khach-chung-api" }]
 }

@@ -4,6 +4,7 @@ import { sharedBook } from '../../shared/book/index.js';
 import { BOOK_URL } from '../../shared/config.js';
 import { fitPhone } from '../../shared/fit-phone.js';
 import { describePerson, listPeople, openAs } from './try-customer.js';
+import { GOOGLE_CLIENT_ID } from '../../shared/google-client.js';
 import { houseDrawing } from '../../shared/widgets/house.js';
 
 // Read by the owner and sale frames through window.parent.
@@ -51,6 +52,7 @@ const roleButton = (role) => login.querySelector(`[data-role=${role}]`);
 
 /* Someone who signed in sees only their own screen. A sale works under their own name. */
 function welcome(person) {
+  el('no-lock').hidden = true;
   window.person = person;
   roleButton('owner').hidden = person.role !== 'owner';
   roleButton('sale').hidden = person.role !== 'sale';
@@ -60,6 +62,12 @@ function welcome(person) {
 
 /* Nobody signed in, or this person may not come in. The customer sample stays open to all. */
 function askToSignIn(reason, message) {
+  el('no-lock').hidden = true;
+  if (GOOGLE_CLIENT_ID && reason === 'needed') {
+    el('sign-in-link').hidden = el('other-google').hidden = true;
+    el('who').hidden = true;
+    import('./google-button.js').then(({ showGoogleButton }) => showGoogleButton(el('google-button'), el('sign-in-reason')));
+  }
   for (const role of ['owner', 'sale']) roleButton(role).hidden = true;
   el('sign-in-reason').textContent = message;
   // Locked or not on the list: signing in again with the same email would not help, so offer another one.
@@ -119,6 +127,12 @@ function openRole(role) {
 
 el('skyline').innerHTML =
   houseDrawing(4, 9, 3, '') + houseDrawing(11, 15, 3, 'Tòa nhà sáng đèn') + houseDrawing(5, 8, 2, '') + houseDrawing(6, 12, 3, '');
+if (GOOGLE_CLIENT_ID && BOOK_URL) {
+  document.body.classList.add('google');
+  el('no-lock').innerHTML = '<b>Bản demo.</b> Chỉ nhập khách giả.';
+  el('other-google').hidden = false;
+  el('other-google').onclick = async () => (await import('./google-button.js')).leaveGoogle();
+}
 fitPhone();
 show('login');
 

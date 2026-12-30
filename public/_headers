@@ -2,6 +2,18 @@
   X-Robots-Tag: noindex
   X-Content-Type-Options: nosniff
   X-Frame-Options: SAMEORIGIN
+/
+  Content-Security-Policy: script-src 'self' 'sha256-xWe5xMNHAE0VUvj7aLbEOMOu8Cpn9JvGXVxjRY+kmBc=' https://accounts.google.com/gsi/client; img-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(self), geolocation=(self)
+/owner*
+  Content-Security-Policy: script-src 'self'; img-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'
+  Referrer-Policy: same-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+/sale*
+  Content-Security-Policy: script-src 'self'; img-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'
+  Referrer-Policy: same-origin
+  Permissions-Policy: camera=(), microphone=(self), geolocation=(self)
 /assets/*
   Cache-Control: public, max-age=31556952, immutable
 /start*

@@ -196,6 +196,29 @@ h1 {
 #sign-in a {
   text-decoration: none;
 }
+/* With Google on, the roles wait until somebody signed in. */
+.google #login.locked .role {
+  display: none;
+}
+#google-button {
+  display: flex;
+  justify-content: center;
+  min-height: 44px;
+}
+#sign-in-link[hidden],
+#who[hidden],
+#other-google[hidden] {
+  display: none;
+}
+#other-google {
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: #1f5fa8;
+  font: inherit;
+  text-decoration: underline;
+}
 #save-status a {
   color: inherit;
 }
@@ -255,6 +278,13 @@ footer p {
   margin: 0;
   color: #5e6573;
   font-size: 14px;
+}
+#no-lock {
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #fff1d6;
+  color: #6b4400;
+  line-height: 1.45;
 }
 footer a {
   display: inline-block;

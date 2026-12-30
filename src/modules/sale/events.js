@@ -6,9 +6,12 @@ import { isCallable, todayPlan } from './today.js';
 import { careSuggestion, passSuggestion } from './suggest.js';
 import { emptyDraft, pressQuick, storyOf } from './sheets/add-customer.js';
 import { tour, placeTour } from './tour.js';
+import { isWaitingForPrice } from './sheets/care-log.js';
+import { priceRequestText } from '../../shared/price-request.js';
 import { addToFeed, keepText, render, toast } from './view.js';
 import { pressLink } from './links.js';
 import { pressCard } from './home-card.js';
+import { missingCallDate } from './next-call.js';
 import { pressReminder } from './reminders.js';
 import { dropListening, pressMicrophone } from './voice.js';
 import { pressVisit } from './visits.js';
@@ -54,7 +57,7 @@ document.getElementById('phone').addEventListener('change', function (e) {
 
 /* Shows the number to call and writes down who looked at it. */
 function callCustomer(customer) {
-  if (!customer || !isCallable(customer)) return render();
+  if (!customer || customer.carer !== CURRENT_AGENT || !isCallable(customer)) return render();
   book.viewPhone(customer, CURRENT_AGENT);
   addToFeed(CURRENT_AGENT + ' gọi ' + customer.name, 'Sale ' + CURRENT_AGENT);
   // The full number never shows on the screen: the phone's own dialer gets it. On sample data nothing is dialled.
@@ -372,12 +375,25 @@ document.getElementById('phone').addEventListener('click', function (e) {
         state.welcome = false;
         state.visitForm = null;
         break;
-      case 'askOwner':
+      case 'askPrice':
         var askedHome = book.findHome(state.log.homeId),
-          text = 'Khách nói “' + ((state.log.offer || '').trim() || 'chưa ghi giá') + '”, cần hỏi chủ nhà trong 30 phút';
-        askedHome.history.push({ date: TODAY, who: CURRENT_AGENT, text: text + '.' });
-        addToFeed(askedHome.id + ': ' + text, 'Sale ' + CURRENT_AGENT);
-        toast('Đã nhờ trưởng nhóm hỏi chủ nhà. Chưa nhận cọc.');
+          askedCustomer = book.findCustomer(state.log.id),
+          askedCheck = book.depositChecks(askedCustomer, askedHome.id, state.log.offer).find(function (x) {
+            return x.priceToApprove;
+          });
+        if (!askedCheck || isWaitingForPrice(inbox.lead, askedCustomer.id, askedHome.id, askedCheck.priceToApprove)) return;
+        inbox.lead.push({
+          by: CURRENT_AGENT,
+          priceFor: askedCustomer.id,
+          to: askedHome.id,
+          text: priceRequestText(CURRENT_AGENT, askedHome, askedCustomer, {
+            priceText: askedCheck.priceText,
+            floorText: askedCheck.text.replace(/^.* thấp hơn g/, 'G') + '.',
+          }),
+        });
+        addToFeed(CURRENT_AGENT + ' xin duyệt giá ' + askedCheck.priceText + ' căn ' + askedHome.id, 'Sale ' + CURRENT_AGENT);
+        render();
+        toast('Đã gửi chủ công ty duyệt. Chưa nhận cọc.');
         return;
       case 'miss':
         state.log.miss = !state.log.miss;
@@ -575,6 +591,10 @@ document.getElementById('phone').addEventListener('click', function (e) {
           toast('Chọn khách trước rồi mới ghi');
           return;
         }
+        if (customer.carer !== CURRENT_AGENT) {
+          toast('Khách này đã giao cho ' + customer.carer + ', bạn không ghi thay được.');
+          return;
+        }
         if (draft.miss) {
           if (!draft.callbackAt) {
             render();
@@ -616,6 +636,14 @@ document.getElementById('phone').addEventListener('click', function (e) {
             toast(customer.name + ' vừa đổi sang ' + book.findHome(draft.homeId).name + '. Xem lại rồi lưu.');
             return;
           }
+        }
+        var dateProblem = missingCallDate(customer, draft);
+        if (dateProblem) {
+          render();
+          var nextCall = document.getElementById('callback-block');
+          if (nextCall) nextCall.scrollIntoView({ block: 'center' });
+          toast(dateProblem);
+          return;
         }
         var isClosing = draft.signals.indexOf('deposit') >= 0 || draft.signals.indexOf('signed') >= 0;
         if (isClosing) {
