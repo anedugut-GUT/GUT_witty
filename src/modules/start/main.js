@@ -3,6 +3,7 @@
 import { shareHome } from '../customer/share.js';
 import { isMine, readMyHomes, rememberSent, toggleMyHome } from './my-homes.js';
 import { callServer, loadHomes } from './homes.js';
+import { renewProof, startRobotCheck, takeProof } from './robot-check.js';
 import { findProblems, readScreen, showPhone } from './form.js';
 import {
   HAS_SERVER,
@@ -118,9 +119,16 @@ async function fetchHomes() {
 }
 
 /** What goes to the server for the open screen. */
+/* Where this link stood, "?from=fanpage", or whose link it is, "?agent=Minh". The server knows which words count and passes over the rest. */
+const cameFrom = new URLSearchParams(location.search);
+
 const readRequest = () => {
   const { budget, name, phone, channel, isAgreed, website, time } = state;
-  const person = { wish: screen.wish, name, phone, channel, isAgreed, website };
+  const person = {
+    ...{ wish: screen.wish, name, phone, channel, isAgreed, website },
+    source: cameFrom.get('from') ?? '',
+    agent: cameFrom.get('agent') ?? '',
+  };
   if (screen.name === 'ask') return { ...person, budget };
   return { ...person, homeId: screen.homeId, viewingAt: time === OTHER_TIME ? '' : time, pay: screen.wish === 'buy' ? state.pay : '' };
 };
@@ -154,9 +162,11 @@ async function send() {
   const button = document.getElementById('send'); // stays on the page, so the keyboard keeps its place
   button.setAttribute('aria-disabled', 'true');
   button.textContent = 'Đang gửi…';
-  const answer = await callServer('/contact', readRequest()).catch(() => ({
+  const request = readRequest(); // before waiting: what they saw when they pressed
+  const answer = await callServer('/contact', { ...request, robotProof: await takeProof() }).catch(() => ({
     error: 'Mất mạng, chưa gửi được. Những gì bạn ghi vẫn còn, bấm gửi lại nhé.',
   }));
+  renewProof();
   state.isSending = false;
   if (answer.ok === true) {
     Object.assign(state, { sent, from });
@@ -267,7 +277,8 @@ addEventListener('hashchange', openScreen);
 draw();
 if (HAS_SERVER)
   callServer('/contact')
-    .then(({ isTrial }) => {
+    .then(({ isTrial, robotCheck }) => {
+      startRobotCheck(robotCheck, document.getElementById('robot-check'));
       if (!isTrial) return;
       state.isTrial = true;
       // Only the warning is added. Whoever is already typing keeps their place.

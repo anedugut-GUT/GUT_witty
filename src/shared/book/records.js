@@ -285,9 +285,35 @@ var COMMISSION_RATES = { MB: 1.5, CT: 1, HS: 20 },
   COMMISSION_CONFIRMED = {},
   COMMISSION_UNITS = { MB: '% giá bán', CT: ' tháng tiền thuê', HS: '% tiền khách ở' };
 
+/* The customer pays the fee to the company. Of every 100 this much goes to the agents, and the company keeps the rest.
+   PROPOSED by the team until the owner decides; AGENT_SHARES_DECIDED says for which lines she did. */
+var AGENT_SHARES = { MB: 50, CT: 50, HS: 30 },
+  AGENT_SHARES_DECIDED = {};
+
 /* Homes (invented). A deposit or signature holds one home; customers who are only looking may share one. */
 var HOMES = [];
 
 /* Who looked at which phone number */
 var PHONE_VIEWS = [{ date: sampleDate(18, 12), who: 'Minh', customerId: 'KH-0148', text: 'Xem số để gọi' }];
-export { PHONE_VIEWS, HOMES, BUSINESS_LINES, COMMISSION_RATES, COMMISSION_UNITS, COMMISSION_CONFIRMED, CUSTOMERS, STAFF_BY_NAME, STAFF };
+
+/* Someone who signed in as an agent gets only their own part of the book. isOwnOnly is true then, and nothing here may be read as the whole company. */
+var SCOPE = { isOwnOnly: false };
+
+/* Customers who moved to another agent and put down money. They have no name, phone or story. Only the commission of the earlier agent
+   and the question whether a home is held read them. They stand apart from CUSTOMERS, so no list, count or search meets them and none is ever sent. */
+var MOVED_CUSTOMERS = [];
+export {
+  SCOPE,
+  MOVED_CUSTOMERS,
+  PHONE_VIEWS,
+  HOMES,
+  BUSINESS_LINES,
+  COMMISSION_RATES,
+  COMMISSION_UNITS,
+  COMMISSION_CONFIRMED,
+  AGENT_SHARES,
+  AGENT_SHARES_DECIDED,
+  CUSTOMERS,
+  STAFF_BY_NAME,
+  STAFF,
+};

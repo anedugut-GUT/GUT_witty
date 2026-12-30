@@ -1,4 +1,5 @@
 import { icon } from '../format.js';
+import { TEXT_SIZES, currentSetting } from '../../../shared/display-settings.js';
 import { state } from '../state.js';
 
 /* How the book works, and the welcome sheet */
@@ -21,6 +22,25 @@ function helpSheet() {
       x[1] +
       '</div></div></div>';
   });
+  o +=
+    '<div class="card" style="padding:12px 14px"><b>Cỡ chữ</b><div class="pills" role="group" aria-label="Cỡ chữ" style="margin-top:8px">' +
+    Object.entries(TEXT_SIZES)
+      .map(function (size) {
+        var isOn = currentSetting('textSize') === size[0];
+        return (
+          '<button data-text-size="' +
+          size[0] +
+          '" aria-pressed="' +
+          isOn +
+          '" class="' +
+          (isOn ? 'on' : '') +
+          '">' +
+          size[1][0] +
+          '</button>'
+        );
+      })
+      .join('') +
+    '</div></div>';
   o +=
     '<div class="sub">Sổ chỉ lưu khi khách đồng ý.</div><button class="btn y" data-act="tour">Chỉ tôi cách dùng</button><button class="btn w" data-act="close">Đã hiểu</button></div></div>';
   return o;

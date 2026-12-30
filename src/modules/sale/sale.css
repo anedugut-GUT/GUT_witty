@@ -1323,3 +1323,23 @@ button.quick-more {
   font-size: 14px;
   line-height: 1.45;
 }
+
+/* Text size, chosen under the question mark. Everything grows together, so nothing is cut. */
+#scr,
+.sheet,
+#toastL {
+  zoom: var(--text-zoom, 1);
+}
+/* The five tabs have to stay beside each other, so they grow less. */
+#tab {
+  zoom: min(var(--text-zoom, 1), 1.12);
+}
+/* The largest text on a narrow phone folds instead of going over the edge. */
+.hl,
+.seg {
+  flex-wrap: wrap;
+}
+.chip,
+.hot {
+  white-space: normal;
+}

@@ -1,6 +1,7 @@
 import { escapeHtml, moodFace, formatDay } from '../format.js';
 import { infoBox, stageAtEntry } from './customers.js';
 import {
+  book,
   CUSTOMERS,
   CURRENT_AGENT,
   STAGES,
@@ -49,15 +50,17 @@ function overviewScreen() {
     }
   }
   var o =
-    '<div class="hero" style="padding-bottom:18px"><h1>Cả sổ</h1><p>' +
+    '<div class="hero" style="padding-bottom:18px"><h1>' +
+    (book.scope.isOwnOnly ? 'Khách của tôi' : 'Cả sổ') +
+    '</h1><p>' +
     n +
-    ' khách · dữ liệu mẫu giả định · tới ' +
+    (book.scope.isOwnOnly ? ' khách bạn đang chăm · tới ' : ' khách · dữ liệu mẫu giả định · tới ') +
     formatDay(TODAY) +
     '</p></div>';
   o +=
     '<div id="funnel" class="card" style="padding:14px 16px;display:flex;flex-direction:column;gap:9px"><b style="font-size:16px">Khách rơi ở đâu</b>';
   form.forEach(function (f, i) {
-    var w = Math.max(4, Math.round((100 * f[1]) / n));
+    var w = Math.max(4, Math.round((100 * f[1]) / (n || 1)));
     var bad = i === dropIndex;
     o +=
       '<div><div class="row" style="justify-content:space-between;font-size:14px"><span style="font-weight:' +

@@ -1,5 +1,6 @@
 import { escapeHtml, formatDay, icon } from '../format.js';
 import { book, CURRENT_AGENT, isConnected, state, stageOf } from '../state.js';
+import { whyFixed } from '../../../shared/change-prices.js';
 import { homeDealCard } from '../after-deposit.js';
 import { cardPart } from '../home-card.js';
 import { homeVisitCard } from './visits.js';
@@ -64,6 +65,13 @@ function homesScreen() {
   return o;
 }
 
+/* A wrong price is put right here while the home is new. Afterwards the company owner does it. */
+function priceButton(x) {
+  var reason = whyFixed(x, { hasDeposit: Boolean(book.depositHolder(x.id)), isOwner: false });
+  if (!reason) return '<button class="btn w" data-act="editPrices">Sửa giá</button>';
+  return x.step < 4 ? '<div class="sub">' + reason + '</div>' : '';
+}
+
 function homeDetailScreen() {
   var x = book.findHome(state.homeId),
     customers = book.customersOfHome(x.id);
@@ -85,6 +93,7 @@ function homeDetailScreen() {
     ' · ' +
     escapeHtml(x.agent) +
     ' phụ trách</div>' +
+    (x.agent === CURRENT_AGENT ? priceButton(x) : '') +
     book.photoGallery(x) +
     (x.agent === CURRENT_AGENT
       ? '<div class="row" style="gap:8px"><label class="btn w" style="flex:1;position:relative;cursor:pointer">' +
@@ -152,7 +161,7 @@ function homeDetailScreen() {
   });
   o +=
     '<div class="card" style="padding:14px 16px"><b>' +
-    (x.line === 'HS' ? 'Chủ nhà' : 'Khách đã xem căn') +
+    (x.line === 'HS' ? 'Chủ nhà' : book.scope.isOwnOnly ? 'Khách của bạn xem căn' : 'Khách đã xem căn') +
     ' · ' +
     customers.length +
     '</b>' +
@@ -177,7 +186,15 @@ function homeDetailScreen() {
         );
       })
       .join('') ||
-      '<div class="sub" style="padding-top:6px">' + (x.line === 'HS' ? 'Chưa ghi chủ nhà.' : 'Chưa có khách xem căn này.') + '</div>') +
+      '<div class="sub" style="padding-top:6px">' +
+        (x.line === 'HS'
+          ? book.scope.isOwnOnly
+            ? 'Chưa ghi, hoặc do bạn khác chăm.'
+            : 'Chưa ghi chủ nhà.'
+          : book.scope.isOwnOnly
+            ? 'Bạn chưa có khách xem căn này.'
+            : 'Chưa có khách xem căn này.') +
+        '</div>') +
     '</div>';
   o +=
     '<div class="card" style="padding:14px 16px"><b>Lịch sử căn</b>' +

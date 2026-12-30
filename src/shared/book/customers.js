@@ -3,8 +3,9 @@ import { commissionSplit } from './commission.js';
 import { findHome } from './homes.js';
 import { findUnanswered, isFromCustomer } from './messages.js';
 import { isMortgageClear, openPapers } from './papers.js';
-import { PHONE_VIEWS, BUSINESS_LINES, CUSTOMERS, STAFF_BY_NAME } from './records.js';
+import { PHONE_VIEWS, BUSINESS_LINES, CUSTOMERS, MOVED_CUSTOMERS, SCOPE, STAFF_BY_NAME } from './records.js';
 import { SIGNAL_STAGE } from './steps.js';
+import { careStateOf, isTalkChannel, stopEntryOf } from './stopped.js';
 import { formatPriceNumber, isAtLeast, readPrice, readSavedPrice } from '../price.js';
 
 /* Everything about a customer is worked out from the care history. Nothing is stored twice. */
@@ -20,7 +21,7 @@ function hasSignal(c, s) {
 
 /* A call the customer did not pick up is work done, but nobody talked. It never counts as getting in touch. */
 function isReached(h) {
-  return h.channel !== 'Tự động' && h.channel !== 'Bàn giao' && !h.miss;
+  return isTalkChannel(h.channel) && !h.miss;
 }
 
 function stageOf(c) {
@@ -49,6 +50,7 @@ function warmth(c) {
   if (st >= 6) return [isHomestay ? 'Đã nhận quản lý' : isRental ? 'Đang ở' : 'Đã nhận nhà', 'done'];
   if (st === 5) return [isHomestay ? 'Đã ký' : isRental ? 'Đã ký hợp đồng' : 'Đã ký công chứng', 'done'];
   if (st === 4) return [isHomestay ? 'Đã đồng ý' : isRental ? 'Đã giữ chỗ' : 'Đã cọc', 'hot'];
+  if (careStateOf(c) !== 'active') return ['Đã thôi chăm', 'cold'];
   var last = lastContact(c);
   if (!last) return ['Chưa gọi', 'cold'];
   var p =
@@ -126,6 +128,7 @@ function askedToDelete(c) {
 }
 
 function nextTask(c) {
+  if (careStateOf(c) !== 'active') return { text: 'Đã thôi chăm', why: (stopEntryOf(c) || {}).note || 'Chủ công ty đã đồng ý' };
   if (askedToDelete(c)) return { text: 'Báo chủ công ty: khách xin xóa thông tin', why: 'Khách tự bấm trên màn của họ', urgent: true };
   if (wantsNoContact(c)) return { text: 'Đừng gọi, đừng nhắn', why: 'Khách xin ngừng liên hệ. Chờ khách tự bấm' };
   const unanswered = findUnanswered(c, isReached);
@@ -219,7 +222,7 @@ function lineOf(id) {
 }
 
 function isActive(c) {
-  return stageOf(c) < 5;
+  return stageOf(c) < 5 && careStateOf(c) === 'active';
 }
 
 /* A new agent is counted from the day they received the customer, not blamed for the agent before */
@@ -249,7 +252,7 @@ function isOverdue(c) {
 
 /* Also after signing: the papers, the keys and a homestay still need somebody. */
 function needsNewAgent(c) {
-  return !!(STAFF_BY_NAME[c.carer] && STAFF_BY_NAME[c.carer].leftOn);
+  return !!(STAFF_BY_NAME[c.carer] && STAFF_BY_NAME[c.carer].leftOn) && careStateOf(c) !== 'closed';
 }
 
 function signalDate(c, s) {
@@ -295,7 +298,7 @@ function viewPhone(c, who) {
 /* Safety checks: stop on paper problems, one deposit per home, never below the floor price */
 function depositHolder(id, exceptId) {
   return (
-    CUSTOMERS.filter(function (c) {
+    CUSTOMERS.concat(MOVED_CUSTOMERS).filter(function (c) {
       return c.homeId === id && c.id !== exceptId && stageOf(c) >= 4;
     })[0] || null
   );
@@ -390,7 +393,12 @@ function depositChecks(c, id, offer) {
   var isHomestay = x.line === 'HS',
     g = depositHolder(id, c.id),
     o = [],
-    freeText = isHomestay ? 'Nhà này đã có chủ khác trong sổ' : 'Căn chưa có ai cọc';
+    freeText = isHomestay
+      ? 'Nhà này đã có chủ khác trong sổ'
+      : // The deposits of other agents are not in this part of the book. The server knows them all, and refuses a second one.
+        SCOPE.isOwnOnly
+        ? 'Bạn chưa thấy ai cọc. Bấm lưu thì sổ kiểm lại'
+        : 'Căn chưa có ai cọc';
   o.push(
     g
       ? { kind: 'held', ok: false, text: isHomestay ? freeText : 'Căn này đã có khách khác cọc', hint: 'Chọn căn khác cho khách.' }

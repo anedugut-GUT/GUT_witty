@@ -1,17 +1,22 @@
 import { formatDay, formatCallback } from './format.js';
+import { dialCustomer } from './call.js';
 import { quickReplies } from './sheets/chat.js';
 import { book, CUSTOMERS, CURRENT_AGENT, colleagues, state, TODAY, currentCustomer, isConnected, screenEl, stageOf } from './state.js';
 import { redrawCustomerCards } from './screens/customers.js';
 import { isCallable, todayPlan } from './today.js';
 import { careSuggestion, passHomes, passSuggestion } from './suggest.js';
 import { emptyDraft, fillFromMessage, pressQuick, storyOf } from './sheets/add-customer.js';
-import { tour, placeTour } from './tour.js';
+import { tour } from './tour.js';
 import { askForPrice } from './price-approval.js';
 import { readPrice } from '../../shared/price.js';
-import { readHomePrices } from './home-prices.js';
-import { addToFeed, keepText, render, toast } from './view.js';
-import { pressLink } from './links.js';
+import { hasPhoneNumber, readPhoneNumber } from './read-message.js';
+import { readHomePrices } from '../../shared/home-prices.js';
+import { addToFeed, isJustClosed, keepText, render, toast } from './view.js';
+import { pass, pressLink } from './links.js';
 import { pressCard } from './home-card.js';
+import { closeSheet, goBack } from './back.js';
+import { changePrices, priceFormOf, whyFixed } from '../../shared/change-prices.js';
+import { changeSetting } from '../../shared/display-settings.js';
 import { missingCallDate } from './next-call.js';
 import { pressReminder } from './reminders.js';
 import { dropListening, pressMicrophone } from './voice.js';
@@ -24,21 +29,7 @@ var MAX_PHOTOS = 12; // the server refuses more
 
 document.addEventListener('keydown', function (e) {
   if (e.key !== 'Escape') return;
-  if (tour.step >= 0) {
-    tour.step = -1;
-    placeTour();
-    return;
-  }
-  if (state.log || state.hand || state.help || state.chat || state.add || state.visitForm) {
-    keepText();
-    state.chat = false;
-    state.add = null;
-    state.log = null;
-    state.hand = false;
-    state.help = false;
-    state.visitForm = null;
-    render();
-  }
+  goBack();
 });
 
 document.addEventListener('input', function (e) {
@@ -59,6 +50,10 @@ document.getElementById('phone').addEventListener('change', function (e) {
 /* Shows the number to call and writes down who looked at it. */
 function callCustomer(customer) {
   if (!customer || customer.carer !== CURRENT_AGENT || !isCallable(customer)) return render();
+  if (book.scope.isOwnOnly) {
+    dialCustomer(customer);
+    return;
+  }
   book.viewPhone(customer, CURRENT_AGENT);
   addToFeed(CURRENT_AGENT + ' gọi ' + customer.name, 'Sale ' + CURRENT_AGENT);
   // The full number never shows on the screen: the phone's own dialer gets it. On sample data nothing is dialled.
@@ -68,6 +63,18 @@ function callCustomer(customer) {
     dialler.click();
     toast('Đang mở cuộc gọi. Gọi xong, bấm "Ghi lại".');
   } else toast('Bản mẫu: trên máy thật, nút này mở cuộc gọi luôn. Gọi xong, bấm "Ghi lại".');
+}
+
+/* The number is in the book already. The owner is asked, and the answer never says whose customer it is. */
+async function askForCustomer(draft) {
+  if (draft.isAsking || draft.isAsked) return;
+  draft.isAsking = true;
+  render();
+  var problem = await parent.requestCustomer(draft.phone.replace(/[^0-9]/g, ''));
+  draft.isAsking = false;
+  draft.isAsked = !problem;
+  keepText();
+  toast(problem || 'Đã gửi lời xin tới chủ công ty');
 }
 
 /* place: the form of a new home, or a home that is already in the book */
@@ -109,6 +116,17 @@ function useMessage() {
   toast(isFilled ? 'Đã điền hộ. Xem lại rồi bấm lưu' : 'Chưa đọc ra gì từ tin này. Bạn gõ giúp số và tên nhé');
 }
 
+/* Whoever leaves a number through this link becomes a customer of this agent, without a word typed here. */
+function sendOwnLink() {
+  var address = parent.location.origin + '/start?agent=' + encodeURIComponent(CURRENT_AGENT);
+  pass(
+    'Em là ' + CURRENT_AGENT + ' bên công ty. Mình xem nhà và để lại số ở đây giúp em nhé: ' + address,
+    'Đã chép tin kèm link của bạn',
+  ).then(function (reply) {
+    toast(reply || address);
+  });
+}
+
 /* The phone asks before a page may read what was copied. When it says no, the agent pastes by hand. */
 function pasteMessage() {
   var draft = state.add;
@@ -137,12 +155,24 @@ document.getElementById('phone').addEventListener('input', function (e) {
 
 document.getElementById('phone').addEventListener('click', function (e) {
   var t = e.target.closest(
-    '[data-open],[data-tab],[data-filter],[data-act],[data-pick],[data-channel],[data-mood],[data-signal],[data-to],[data-ease],[data-quick-reply],[data-home],[data-sale-home-line],[data-call],[data-callback],[data-dial],[data-section],[data-log-home],[data-choice],[data-consent],[data-quick],[data-visit],[data-link],[data-remind],[data-card]',
+    '[data-open],[data-tab],[data-filter],[data-act],[data-pick],[data-channel],[data-mood],[data-signal],[data-to],[data-ease],[data-quick-reply],[data-home],[data-sale-home-line],[data-call],[data-callback],[data-dial],[data-section],[data-log-home],[data-choice],[data-consent],[data-quick],[data-visit],[data-link],[data-remind],[data-card],[data-text-size],[data-stop-reason]',
   );
   if (!t) return;
+  // The second tap of a quick double tap on "Lưu" lands on whatever lies under the sheet that just closed.
+  if (isJustClosed()) return;
   var d = t.dataset;
   keepText();
   if (d.act === 'closebg' && e.target !== t) return;
+  if (d.stopReason) {
+    state.stop.reason = d.stopReason;
+    render();
+    return;
+  }
+  if (d.textSize) {
+    changeSetting('textSize', d.textSize);
+    render();
+    return;
+  }
   if (d.card) {
     pressCard(d.card);
     return;
@@ -240,12 +270,30 @@ document.getElementById('phone').addEventListener('click', function (e) {
       case 'pasteMessage':
         pasteMessage();
         return;
+      case 'ownLink':
+        sendOwnLink();
+        return;
       case 'readMessage':
         useMessage();
         return;
       case 'moreAboutCustomer':
         state.add.isMoreOpen = !state.add.isMoreOpen;
         break;
+      case 'backToForm':
+        state.add.samePhone = '';
+        state.add.isAsked = false;
+        state.add.isMoreOpen = true; // everything that was typed is there to see
+        break;
+      case 'askForCustomer':
+        askForCustomer(state.add);
+        return;
+      case 'dialled':
+        // The phone opens its dialler from this very press. After that the number has no reason to stay.
+        setTimeout(function () {
+          state.call = null;
+          render();
+        }, 500);
+        return;
       case 'check':
         var phoneDigits = state.add.phone.replace(/[^0-9]/g, '');
         if (!/^0[0-9]{9}$/.test(phoneDigits)) {
@@ -266,7 +314,10 @@ document.getElementById('phone').addEventListener('click', function (e) {
           return;
         }
         var newCustomer = {
-          id: isConnected() ? 'KH-2' + String(Math.random()).slice(2, 7) : 'KH-2' + ('00' + CUSTOMERS.length).slice(-3),
+          // Ids of other agents' customers are not known here, so it takes more digits to never meet one.
+          id: isConnected()
+            ? 'KH-2' + String(Math.random()).slice(2, book.scope.isOwnOnly ? 14 : 7)
+            : 'KH-2' + ('00' + CUSTOMERS.length).slice(-3),
           line: state.add.line || 'MB',
           price: 0,
           previousAgents: [],
@@ -284,11 +335,13 @@ document.getElementById('phone').addEventListener('click', function (e) {
           ],
         };
         CUSTOMERS.push(newCustomer);
+        // The server alone knows every number. Until it says yes, what was typed is kept.
+        if (book.scope.isOwnOnly) state.drafts[newCustomer.id] = state.add;
         state.add = null;
         state.current = newCustomer.id;
         screenEl.scrollTop = 0;
         addToFeed(CURRENT_AGENT + ' thêm khách mới ' + newCustomer.name, 'Sale ' + CURRENT_AGENT);
-        toast('Đã thêm. Khách này ghi tên bạn chăm.');
+        toast(book.scope.isOwnOnly ? 'Đang lưu khách mới…' : 'Đã thêm. Khách này ghi tên bạn chăm.');
         return;
       case 'requestCustomer':
         var wanted = state.add ? state.add.dup : currentCustomer();
@@ -415,18 +468,23 @@ document.getElementById('phone').addEventListener('click', function (e) {
         return;
       case 'close':
       case 'closebg':
-        if (state.homeForm) {
-          state.homeForm = null;
-          break;
-        }
-        state.add = null;
-        state.chat = false;
-        state.log = null;
-        state.hand = false;
-        state.help = false;
-        state.welcome = false;
-        state.visitForm = null;
+        closeSheet();
         break;
+      case 'editPrices':
+        state.priceForm = priceFormOf(book.findHome(state.homeId));
+        break;
+      case 'savePrices':
+        var pricedHome = book.findHome(state.priceForm.id),
+          fixedBecause = whyFixed(pricedHome, { hasDeposit: Boolean(book.depositHolder(pricedHome.id)), isOwner: false }),
+          priceChange = fixedBecause ? { problem: fixedBecause } : changePrices(pricedHome, state.priceForm, CURRENT_AGENT, TODAY);
+        if (priceChange.problem) {
+          toast(priceChange.problem);
+          return;
+        }
+        state.priceForm = null;
+        if (priceChange.note) addToFeed(CURRENT_AGENT + ' sửa giá căn ' + pricedHome.name, 'Sale ' + CURRENT_AGENT);
+        toast(priceChange.note ? 'Đã sửa giá' : 'Giá vẫn như cũ');
+        return;
       case 'askPrice':
         var askedHome = book.findHome(state.log.homeId),
           askedCustomer = book.findCustomer(state.log.id),
@@ -534,6 +592,19 @@ document.getElementById('phone').addEventListener('click', function (e) {
           toast('Chưa lưu được. ' + (missing.length ? 'Còn thiếu: ' + missing.join(', ') : prices.problem));
           return;
         }
+        var ownerPhone = readPhoneNumber(form.ownerPhone || '');
+        if (form.ownerPhone && !ownerPhone) {
+          toast('Số chủ nhà cần đủ 10 số, bắt đầu bằng 0');
+          return;
+        }
+        // The server refuses a number in any other box, because every agent can read those. Said here, the form stays open.
+        var boxWithPhone = ['titleHolder', 'viewingHours', 'district', 'name', 'amenities', 'deposit', 'leaseTerm'].find(function (field) {
+          return hasPhoneNumber(form[field] || '');
+        });
+        if (boxWithPhone) {
+          toast('Chưa lưu: có số điện thoại nằm sai chỗ. Ghi số vào ô "Số chủ nhà" nhé');
+          return;
+        }
         var homeId =
             form.line +
             '-' +
@@ -579,6 +650,7 @@ document.getElementById('phone').addEventListener('click', function (e) {
           beds: form.beds || '',
           nightlyPrice: prices.nightlyPrice,
           amenities: form.amenities || '',
+          ownerPhone: ownerPhone,
           history: [{ date: TODAY, who: CURRENT_AGENT, text: 'Ghi căn tại nhà, đủ 5 thông tin' }],
         };
         book.HOMES.push(newHome);
@@ -608,6 +680,22 @@ document.getElementById('phone').addEventListener('click', function (e) {
       case 'toggleAllHomes':
         state.showAllHomes = !state.showAllHomes;
         break;
+      case 'stopCare':
+        state.stop = { reason: '' };
+        break;
+      case 'confirmStop':
+        var stopping = currentCustomer(),
+          notYet = book.stopped.whyNoStop(stopping, state.stop.reason);
+        if (notYet) {
+          toast(notYet);
+          return;
+        }
+        stopping.hist.push(book.stopped.stopLine(TODAY, CURRENT_AGENT, state.stop.reason));
+        stopping.callbackAt = '';
+        addToFeed(CURRENT_AGENT + ' thôi chăm ' + stopping.name + ': ' + state.stop.reason, 'Sale ' + CURRENT_AGENT);
+        state.stop = null;
+        toast('Đã thôi chăm. Chủ công ty sẽ xem lại');
+        return;
       case 'handover':
         state.hand = true;
         state.to = null;

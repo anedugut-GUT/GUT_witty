@@ -12,13 +12,16 @@ function readSaved(name, choices) {
   } catch (_) {}
 }
 
+let hasDark = true;
 function applySettings() {
   const root = document.documentElement;
-  root.dataset.theme = settings.theme;
+  root.dataset.theme = hasDark ? settings.theme : 'light';
   root.style.setProperty('--text-zoom', TEXT_SIZES[settings.textSize][1]);
 }
 
-export function startDisplaySettings() {
+/** hasDarkLook: false on a screen that has only light colours. */
+export function startDisplaySettings({ hasDarkLook = true } = {}) {
+  hasDark = hasDarkLook;
   readSaved('textSize', TEXT_SIZES);
   readSaved('theme', THEMES);
   applySettings();

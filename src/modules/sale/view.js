@@ -6,8 +6,10 @@ import { homesScreen, homeDetailScreen } from './screens/homes.js';
 import { potentialScreen } from './screens/potential.js';
 import { addCustomerSheet, keepAddText } from './sheets/add-customer.js';
 import { careLogSheet } from './sheets/care-log.js';
-import { chatSheet } from './sheets/chat.js';
+import { chatLines, chatSheet } from './sheets/chat.js';
 import { handoverSheet } from './sheets/hand-over.js';
+import { stopSheet } from './sheets/stop-care.js';
+import { priceSheet } from './sheets/price-sheet.js';
 import { helpSheet, welcomeSheet } from './sheets/help.js';
 import { homeFormSheet } from './sheets/home-form.js';
 import { visitSheet } from './sheets/visit-sheet.js';
@@ -16,6 +18,26 @@ import { placeTour } from './tour.js';
 import { agentChoice } from './look-as.js';
 import { stopListeningElsewhere } from './voice.js';
 import { showCalculation } from '../../shared/widgets/commission-rules.js';
+
+var CLOSED_FOR_MILLISECONDS = 400;
+var closedAt = -Infinity;
+/* A sheet closed a moment ago. */
+function isJustClosed() {
+  return performance.now() - closedAt < CLOSED_FOR_MILLISECONDS;
+}
+
+/* A new message while the window is open. What the agent is typing below stays untouched. */
+function refreshChat() {
+  var box = document.getElementById('chatbox'),
+    customer = currentCustomer();
+  if (!box || !customer || customer.carer !== CURRENT_AGENT) {
+    render();
+    return;
+  }
+  var isAtEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
+  box.innerHTML = chatLines(customer);
+  if (isAtEnd) box.scrollTop = box.scrollHeight;
+}
 
 /* Draws the screen again from the state */
 function render() {
@@ -41,6 +63,12 @@ function render() {
     state.chat = false;
     state.hand = false;
   }
+  if (state.call && state.call.id !== state.current) state.call = null;
+  if (
+    state.refusedDrafts.length &&
+    !(state.add || state.log || state.homeForm || state.visitForm || state.chat || state.hand || state.help || state.welcome)
+  )
+    state.add = state.refusedDrafts.shift();
   var sheet = sheetLayer.querySelector('.sheet'),
     sheetScroll = sheet ? sheet.scrollTop : 0,
     sheetKey = state.log ? 'log' : state.hand ? 'hand' : state.help ? 'help' : state.welcome ? 'w' : state.visitForm ? 'visit' : '',
@@ -91,20 +119,25 @@ function render() {
       ? addCustomerSheet()
       : state.visitForm
         ? visitSheet()
-        : state.homeForm
-          ? homeFormSheet()
-          : state.log
-            ? careLogSheet()
-            : state.hand
-              ? handoverSheet()
-              : state.help
-                ? helpSheet()
-                : state.chat
-                  ? chatSheet()
-                  : '';
+        : state.stop
+          ? stopSheet()
+          : state.priceForm
+            ? priceSheet()
+            : state.homeForm
+              ? homeFormSheet()
+              : state.log
+                ? careLogSheet()
+                : state.hand
+                  ? handoverSheet()
+                  : state.help
+                    ? helpSheet()
+                    : state.chat
+                      ? chatSheet()
+                      : '';
   var chatBox = document.getElementById('chatbox');
   if (chatBox) chatBox.scrollTop = chatBox.scrollHeight;
   var newSheet = sheetLayer.querySelector('.sheet');
+  if (sheet && !newSheet) closedAt = performance.now();
   if (newSheet && sheetKey === render.sheetKey) newSheet.scrollTop = sheetScroll;
   render.sheetKey = sheetKey;
   // Another tab or another customer always opens at the top, so the first thing seen is that screen's own headline.
@@ -123,6 +156,10 @@ function toast(t) {
   }, 2800);
 }
 
+function hideToast() {
+  document.getElementById('toastL').innerHTML = '';
+}
+
 function addToFeed(t, who) {
   try {
     parent.FEED.unshift({ text: t, who: who });
@@ -137,6 +174,10 @@ function keepText() {
   if (state.visitForm)
     [].forEach.call(sheetLayer.querySelectorAll('[data-visit-field]'), function (el) {
       state.visitForm[el.dataset.visitField] = el.value;
+    });
+  if (state.priceForm)
+    [].forEach.call(sheetLayer.querySelectorAll('[data-price-field]'), function (el) {
+      state.priceForm[el.dataset.priceField] = el.value;
     });
   var chatInput = document.getElementById('chatin');
   if (chatInput) state.chatText = chatInput.value;
@@ -161,4 +202,4 @@ function keepText() {
   var offerBox = document.getElementById('offer-input');
   if (offerBox) state.log.offer = offerBox.value;
 }
-export { addToFeed, keepText, render, toast };
+export { addToFeed, keepText, render, toast, hideToast, isJustClosed, refreshChat };

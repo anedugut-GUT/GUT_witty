@@ -2,9 +2,10 @@ import '../../shared/shared.css';
 import './shell.css';
 import { sharedBook } from '../../shared/book/index.js';
 import { BOOK_URL } from '../../shared/config.js';
+import { watchBackButton } from '../../shared/back-button.js';
 import { fitPhone } from '../../shared/fit-phone.js';
 import { describePerson, listPeople, openAs } from './try-customer.js';
-import { GOOGLE_CLIENT_ID } from '../../shared/google-client.js';
+import { askAgain, isGoogleKnown, rememberGoogle, showSignIn, signOut } from './sign-in.js';
 import { houseDrawing } from '../../shared/widgets/house.js';
 
 // Read by the owner and sale frames through window.parent.
@@ -40,9 +41,22 @@ window.saveDeparture = async (name, change) => {
   Object.assign(sharedBook.STAFF_BY_NAME[name], { leftOn: change.isBack ? null : sharedBook.TODAY, leftReason: change.reason || '' });
 };
 
+/* Only for the owner who signed in. */
+const NEEDS_SERVER = { error: 'Bản chạy thử trên máy chưa có phần này.' };
+window.deleteCustomer = async (id) => (BOOK_URL ? (await import('./sync.js')).deleteCustomer(id) : NEEDS_SERVER);
+window.listWords = async () => (BOOK_URL ? (await import('./sync.js')).listWords() : NEEDS_SERVER);
+window.decideWord = async (id, isSamePerson) => (BOOK_URL ? (await import('./sync.js')).decideWord(id, isSamePerson) : NEEDS_SERVER);
+window.agentChecks = async () => (BOOK_URL && window.person ? (await import('./sync.js')).agentChecks() : NEEDS_SERVER);
+window.listCopies = async () => (BOOK_URL ? (await import('./sync.js')).listCopies() : NEEDS_SERVER);
+window.restoreCopy = async (id) => (BOOK_URL ? (await import('./sync.js')).restoreCopy(id) : NEEDS_SERVER);
+
+/* Only for an agent who signed in: the number of one customer to dial, and asking the owner for a customer. */
+window.askPhone = async (customerId) => (await import('./sync.js')).askPhone(customerId);
+window.requestCustomer = async (phone) => (await import('./sync.js')).requestCustomer(phone);
+
 /** The button in the corner: back to the choice of screens, or out when someone signed in. */
 function showLogin(isCustomerScreen = false) {
-  if (window.person && !isCustomerScreen) location.assign('/cdn-cgi/access/logout');
+  if (window.person && !isCustomerScreen) signOut();
   else show('login');
 }
 
@@ -59,21 +73,21 @@ function welcome(person) {
 }
 
 /* Nobody signed in, or this person may not come in. The customer sample stays open to all. */
-function askToSignIn(reason, message) {
+async function askToSignIn(reason, message, email) {
+  if (!el('sign-in').hidden) return; // the book is asked for again now and then; the button must stay as it is under a finger
   el('no-lock').hidden = true;
-  if (GOOGLE_CLIENT_ID && reason === 'needed') {
-    el('sign-in-link').hidden = el('other-google').hidden = true;
-    el('who').hidden = true;
-    import('./google-button.js').then(({ showGoogleButton }) => showGoogleButton(el('google-button'), el('sign-in-reason')));
-  }
   for (const role of ['owner', 'sale']) roleButton(role).hidden = true;
+  el('sign-in').hidden = false;
+  el('sign-in-link').hidden = true;
+  if (await showSignIn({ place: el('google-part'), message: el('sign-in-reason'), who: el('who') }, reason, message, email)) return;
+  // No Google: the way through Cloudflare Access.
   el('sign-in-reason').textContent = message;
   // Locked or not on the list: signing in again with the same email would not help, so offer another one.
   if (reason !== 'needed') {
     el('sign-in-link').href = '/cdn-cgi/access/logout';
     el('sign-in-link').querySelector('b').textContent = 'Dùng email khác';
   }
-  el('sign-in').hidden = false;
+  el('sign-in-link').hidden = false;
   login.classList.remove('locked');
 }
 
@@ -109,7 +123,18 @@ el('customer-bar')
     if (BOOK_URL) (await import('./sync.js')).refreshBook();
   });
 
+const isOpen = (id) => el(id).style.display !== 'none';
+const backButton = watchBackButton({
+  askScreen: () => ['f-owner', 'f-sale'].some((id) => isOpen(id) && el(id).contentWindow.goBackOneStep?.()),
+  // From the first tab back to the choice of roles. Somebody who signed in has only one role, so for them the next press leaves.
+  leave: () => window.person || show('login'),
+});
+// A press on the screen is what lets a browser keep the extra step.
+for (const id of ['f-owner', 'f-sale'])
+  el(id).addEventListener('load', () => el(id).contentWindow.addEventListener('click', backButton.arm, { capture: true }));
+
 function openRole(role) {
+  backButton.arm();
   show(`f-${role}`);
   const frame = el(`f-${role}`).contentWindow;
   if (role === 'sale') {
@@ -125,17 +150,13 @@ function openRole(role) {
 
 el('skyline').innerHTML =
   houseDrawing(4, 9, 3, '') + houseDrawing(11, 15, 3, 'Tòa nhà sáng đèn') + houseDrawing(5, 8, 2, '') + houseDrawing(6, 12, 3, '');
-if (GOOGLE_CLIENT_ID && BOOK_URL) {
-  document.body.classList.add('google');
-  el('no-lock').innerHTML = '<b>Bản demo.</b> Chỉ nhập khách giả.';
-  el('other-google').hidden = false;
-  el('other-google').onclick = async () => (await import('./google-button.js')).leaveGoogle();
-}
+// Somebody signed in with Google here before: no choice of roles while the book is on its way.
+if (BOOK_URL && isGoogleKnown()) document.body.classList.add('google');
 fitPhone();
 show('login');
 
 // index.html starts with the role buttons locked (class "locked"). They open when both screens and the book are ready.
 await Promise.all([openFrame('owner'), openFrame('sale')]);
 // With a saved book, sync opens them once it has arrived. Never before, or people would see sample data.
-if (BOOK_URL) (await import('./sync.js')).startSync({ welcome, askToSignIn });
+if (BOOK_URL) (await import('./sync.js')).startSync({ welcome, askToSignIn, askAgain, onOpenBook: () => rememberGoogle(false) });
 else login.classList.remove('locked');

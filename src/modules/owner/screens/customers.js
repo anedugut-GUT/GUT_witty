@@ -11,6 +11,7 @@ import {
   remindAllButton,
   remindButton,
 } from '../parts.js';
+import { privacyCard } from '../privacy.js';
 import { ui } from '../state.js';
 
 const changeAgentScreen = (id) => {
@@ -62,7 +63,7 @@ const customerDetailScreen = (id) => {
    .join('')}</div></div>
  ${c.line === 'HS' && s >= 5 ? homestayQuestion : ''}
  ${s < 5 || book.needsNewAgent(c) ? `<div class="cd ${z[0]}" style="border:none"><div style="font-size:14px">Việc tiếp theo</div><b>${book.needsNewAgent(c) ? 'Giao cho người mới' : escapeHtml(n.text)}</b></div>${book.needsNewAgent(c) ? `<button class="go" data-go="handover">Chọn người nhận khách</button>` : remindButton(c, 'Nhắc ' + c.carer + ' làm hôm nay')}` : ''}
- <div class="cd"><div class="lb">Hoa hồng tạm tính${s < 5 ? ' nếu khách ký' : ''}${book.COMMISSION_CONFIRMED[c.line] ? '' : ' · chưa chốt mức'}</div>${c.price ? sharers.map((x) => `<div style="display:flex;justify-content:space-between;padding:4px 0"><span>${x} · ${Math.round(split[x] * 100)}%</span><b>${book.formatMoney(book.commissionOf(c, x))}</b></div>`).join('') + (sharers.length > 1 ? '<span class="lb">Chia như đã chốt lúc ký.</span>' : '') : 'Chưa có giá căn'}</div>
+ <div class="cd"><div class="lb">Hoa hồng tạm tính${s < 5 ? ' nếu khách ký' : ''}${book.COMMISSION_CONFIRMED[c.line] ? '' : ' · chưa chốt mức'}</div>${c.price ? `<div style="display:flex;justify-content:space-between;padding:4px 0"><span>Khách trả phí</span><b>${book.formatMoney(book.baseCommission(c))}</b></div><div style="display:flex;justify-content:space-between;padding:4px 0"><span>Công ty giữ · ${100 - book.agentShareOf(c)}%</span><b>${book.formatMoney(book.companyPart(c))}</b></div>` + sharers.map((x) => `<div style="display:flex;justify-content:space-between;padding:4px 0"><span>${x} · ${Math.round(split[x] * 100)}%</span><b>${book.formatMoney(book.commissionOf(c, x))}</b></div>`).join('') + (sharers.length > 1 ? '<span class="lb">Chia như đã chốt lúc ký.</span>' : '') : 'Chưa có giá căn'}</div>
  <div class="cd"><div class="lb">Chuyện đã xảy ra</div>${c.hist
    .slice(-6)
    .map(
@@ -78,6 +79,8 @@ const customerDetailScreen = (id) => {
      .join('') || '<div style="padding:3px 0">Chưa ai xem.</div>'
  }<div class="lb" style="margin-top:6px">Khách yêu cầu</div><div class="chips" style="margin-top:4px">${CUSTOMER_REQUESTS.map((y, i) => `<button data-request="${c.id}|${i}">${y}</button>`).join('')}</div></div>
  ${s < 5 || book.needsNewAgent(c) ? `<button class="go ghost" style="text-align:center" data-go="changeAgent:${c.id}">Đổi người chăm</button>` : ''}
+ ${book.stopped.careStateOf(c) === 'active' ? '' : `<button class="go ghost" data-resume-care="${c.id}">Mở lại, ${escapeHtml(c.carer)} chăm tiếp</button>`}
+ ${privacyCard(c)}
  <button class="row rs" data-go="agent:${c.carer}"><span>Người chăm: <b>${c.carer}</b></span>${chevron}</button></div>`
   );
 };

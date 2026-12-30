@@ -1,12 +1,4 @@
-/* The button of Google on the first page. Google gives a signed proof; worker/google-sign-in.js checks it and lets the person in. */
-import { API } from '../../shared/config.js';
-import { GOOGLE_CLIENT_ID } from '../../shared/google-client.js';
-
-const post = (path, body) =>
-  fetch(`${API}${path}`, { method: 'POST', body: JSON.stringify(body), signal: AbortSignal.timeout(20_000) }).then((answer) =>
-    answer.json(),
-  );
-
+/* The button of Google. Google gives a signed proof; the server of the book checks it. This file only shows the button. */
 const loadGoogle = () =>
   new Promise((done, failed) => {
     const script = Object.assign(document.createElement('script'), {
@@ -15,29 +7,16 @@ const loadGoogle = () =>
       onerror: failed,
     });
     document.head.append(script);
+    setTimeout(failed, 15_000, new Error('Google took too long'));
   });
 
-export async function showGoogleButton(place, message) {
-  if (place.childElementCount) return;
-  try {
-    if (!window.google?.accounts) await loadGoogle();
-  } catch {
-    message.textContent = 'Chưa mở được Google. Kiểm tra mạng rồi tải lại trang.';
-    return;
-  }
-  window.google.accounts.id.initialize({
-    client_id: GOOGLE_CLIENT_ID,
-    callback: async ({ credential }) => {
-      message.textContent = 'Đang mở…';
-      const answer = await post('/google', { proof: credential }).catch(() => ({ error: 'Mất mạng. Bấm lại nhé.' }));
-      if (answer.ok) location.reload();
-      else message.textContent = answer.error;
-    },
-  });
-  window.google.accounts.id.renderButton(place, { theme: 'outline', size: 'large', text: 'signin_with', width: 300, locale: 'vi' });
-}
-
-export async function leaveGoogle() {
-  await post('/google/leave', {}).catch(() => {});
-  location.reload();
+/** nonce: Google writes it into the proof, so the proof works in this browser only. */
+export async function showGoogleButton(place, { clientId, nonce, onProof }) {
+  if (!window.google?.accounts) await loadGoogle();
+  // Google keeps the last of these, so asking again with a new nonce replaces the one of before.
+  window.google.accounts.id.initialize({ client_id: clientId, nonce, callback: ({ credential }) => onProof(credential) });
+  const button = Object.assign(document.createElement('div'), { className: 'google-button' });
+  place.replaceChildren(button);
+  const width = Math.min(320, Math.floor(place.clientWidth));
+  window.google.accounts.id.renderButton(button, { theme: 'outline', size: 'large', text: 'signin_with', width, locale: 'vi' });
 }

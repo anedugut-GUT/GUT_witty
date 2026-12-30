@@ -4,18 +4,16 @@ import { doneTasks } from './state.js';
 
 const taskButton = (id, label, done, feed, lead, extra = '') =>
   doneTasks[id]
-    ? `<div class="done-note"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>${done}</div>`
+    ? doneNote(done)
     : `<button class="go" ${extra} data-task="${escapeHtml(id)}" data-done="${escapeHtml(done)}" data-feed="${escapeHtml(feed)}" data-lead="${escapeHtml(lead || '')}">${label}</button>`;
 
+/* Whether somebody was reminded comes from the saved messages, never from this screen alone. */
+const doneNote = (words) =>
+  `<div class="done-note"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>${words}</div>`;
 const remindButton = (c, label) =>
-  taskButton(
-    c.id,
-    escapeHtml(label),
-    'Đã nhắc ' + escapeHtml(c.carer),
-    'Chủ công ty nhắc ' + c.carer + ': ' + c.name,
-    '',
-    `data-remind="${escapeHtml(c.carer)}"`,
-  );
+  isReminded(c)
+    ? doneNote('Đã nhắc ' + escapeHtml(c.carer))
+    : `<button class="go" data-remind="${escapeHtml(c.carer)}" data-task="${c.id}" data-done="Đã nhắc ${escapeHtml(c.carer)}" data-feed="${escapeHtml('Chủ công ty nhắc ' + c.carer + ': ' + c.name)}" data-lead="">${escapeHtml(label)}</button>`;
 
 /* Without a line it reminds about every late customer. */
 const remindAllButton = (lineId, count, limit = '') =>
@@ -46,17 +44,19 @@ const staffRow = (n) => {
 const customerStatus = (c) =>
   book.needsNewAgent(c)
     ? ['sos', `Chờ bạn giao ${daysWithoutAgent(c.carer)} ngày`]
-    : book.justReceived(c)
-      ? ['warn', 'Vừa nhận']
-      : book.stageOf(c) >= 5
-        ? ['inf', 'Đã ký']
-        : !book.lastContact(c)
-          ? book.isOverdue(c)
-            ? ['sos', 'Chưa ghi lần nào']
-            : ['warn', 'Khách mới']
-          : book.isOverdue(c)
-            ? ['sos', book.quietDays(c) + ' ngày chưa ghi']
-            : ['inf', 'Đang chăm tốt'];
+    : book.stopped.careStateOf(c) !== 'active'
+      ? ['inf', book.stopped.careStateOf(c) === 'closed' ? 'Đã thôi chăm' : 'Sale xin thôi']
+      : book.justReceived(c)
+        ? ['warn', 'Vừa nhận']
+        : book.stageOf(c) >= 5
+          ? ['inf', 'Đã ký']
+          : !book.lastContact(c)
+            ? book.isOverdue(c)
+              ? ['sos', 'Chưa ghi lần nào']
+              : ['warn', 'Khách mới']
+            : book.isOverdue(c)
+              ? ['sos', book.quietDays(c) + ' ngày chưa ghi']
+              : ['inf', 'Đang chăm tốt'];
 
 /* `detail` replaces the stage, for example with a price. */
 const customerRow = (c, detail = '') => {
@@ -145,5 +145,6 @@ export {
   funnel,
   staffRow,
   byPotential,
+  doneNote,
   taskButton,
 };

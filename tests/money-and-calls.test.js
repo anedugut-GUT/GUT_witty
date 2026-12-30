@@ -69,12 +69,12 @@ test('a home already signed keeps its rate when the owner changes the rate', () 
   const signed = customer([entry({ date: daysAgo(2), signals: ['deposit', 'signed'] })], { price: 4 });
   book.CUSTOMERS.push(signed);
   try {
-    expect(book.commissionOf(signed, 'Minh')).toBeCloseTo((4 * before) / 100);
+    expect(book.commissionOf(signed, 'Minh')).toBeCloseTo((4 * before) / 100 / 2);
     book.lockSignedRates('MB');
     rates.MB = 1;
-    expect(book.commissionOf(signed, 'Minh')).toBeCloseTo((4 * before) / 100);
+    expect(book.commissionOf(signed, 'Minh')).toBeCloseTo((4 * before) / 100 / 2);
     expect(book.lockRate(signed)).toBe(false);
-    expect(book.commissionOf(customer([], { price: 4 }), 'Minh')).toBeCloseTo(0.04);
+    expect(book.commissionOf(customer([], { price: 4 }), 'Minh')).toBeCloseTo(0.02);
   } finally {
     rates.MB = before;
     book.CUSTOMERS.splice(book.CUSTOMERS.indexOf(signed), 1);
@@ -90,4 +90,32 @@ test('the calculator reads dots as thousands and asks back when the number is fa
   expect(likelyMeant(3.5, 'tỷ')).toBe(0);
   expect(likelyMeant(5000000, 'triệu')).toBe(5);
   expect(likelyMeant(10, 'triệu')).toBe(0);
+});
+
+test('the company keeps its part of the fee, and the agents share the rest', () => {
+  const sold = customer([], { price: 4, previousAgents: ['Tú'] });
+  const fee = book.baseCommission(sold);
+  expect(fee).toBeCloseTo(0.06);
+  expect(book.companyPart(sold)).toBeCloseTo(0.03);
+  expect(book.commissionOf(sold, 'Minh')).toBeCloseTo(0.015);
+  expect(book.companyPart(sold) + book.commissionOf(sold, 'Minh') + book.commissionOf(sold, 'Tú')).toBeCloseTo(fee);
+});
+
+test('a share the owner decided is written down at signing and stands when she changes it later', () => {
+  const { MB } = book.AGENT_SHARES;
+  const signed = customer([entry({ date: daysAgo(2), signals: ['deposit', 'signed'] })], { price: 4 });
+  book.CUSTOMERS.push(signed);
+  try {
+    book.AGENT_SHARES_DECIDED.MB = true;
+    book.AGENT_SHARES.MB = 60;
+    book.lockRate(signed);
+    expect(signed.hist.at(-1).note).toBe('Mức hoa hồng khi ký: 1,5% giá bán, sale nhận 60%');
+    book.AGENT_SHARES.MB = 40;
+    expect(book.agentShareOf(signed)).toBe(60);
+    expect(book.agentShareOf(customer([], { price: 4 }))).toBe(40);
+  } finally {
+    book.AGENT_SHARES.MB = MB;
+    delete book.AGENT_SHARES_DECIDED.MB;
+    book.CUSTOMERS.splice(book.CUSTOMERS.indexOf(signed), 1);
+  }
 });

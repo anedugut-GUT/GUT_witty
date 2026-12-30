@@ -14,6 +14,11 @@ function findPhone(text) {
   return new Set(numbers).size === 1 ? numbers[0] : '';
 }
 
+/** Any text with a phone number in it, however it is written. */
+export const hasPhoneNumber = (text) => (String(text).match(PHONE) ?? []).length > 0;
+/** The one number in a text as ten digits, or an empty text. */
+export const readPhoneNumber = (text) => findPhone(String(text));
+
 const upper = (word) => word[0].toUpperCase() + word.slice(1).toLowerCase();
 
 /* "Em là Lan", "chị tên Hương", "Anh Phong 0900…". Never the person who is spoken to: "chào anh Minh", "Minh ơi". */

@@ -3,7 +3,7 @@ import { TODAY } from './clock.js';
 import { formatMoney } from './commission.js';
 import { lineOf, stageOf } from './customers.js';
 import { PIN_ICON, PICTURE_NAMES, homePicture, photoCredit } from './home-pictures.js';
-import { HOMES, CUSTOMERS } from './records.js';
+import { HOMES, CUSTOMERS, MOVED_CUSTOMERS } from './records.js';
 import { REQUIRED_HOME_FIELDS, homeStepName } from './steps.js';
 
 function formatPrice(c) {
@@ -143,6 +143,8 @@ function homeFieldGroups(x) {
         ['Nội thất', x.furniture],
         ['Sổ hồng: đã xem bản gốc?', x.papersSeen],
         ['Giờ vào xem được', x.viewingHours],
+        // Everybody else gets this cell empty from the server.
+        ['Số chủ nhà', x.ownerPhone],
       ],
     ],
     [
@@ -188,8 +190,8 @@ function customersOfHome(id) {
 function homeStatus(id) {
   var m = 0,
     x = findHome(id);
-  customersOfHome(id).forEach(function (c) {
-    m = Math.max(m, stageOf(c));
+  CUSTOMERS.concat(MOVED_CUSTOMERS).forEach(function (c) {
+    if (c.homeId === id) m = Math.max(m, stageOf(c));
   });
   if (x.step < 4 && x.id && x.mortgage === 'Đang thế chấp') return ['sos', 'Đang thế chấp'];
   if (x.step < 4 && m === 4) return ['warn', x.line === 'HS' ? 'Đã đồng ý' : 'Đã cọc'];

@@ -27,3 +27,10 @@ test('a home leads to the customers who look at it, nothing typed shows all, non
   expect(find('  ')).toHaveLength(sharedBook.CUSTOMERS.length);
   expect(find('zzzz')).toEqual([]);
 });
+
+test('of a half hidden number the visible digits are searched, and hidden ones alone find nobody', () => {
+  const list = [{ id: 'K1', name: 'Anh Một', phone: '0900***131', line: 'MB', hist: [] }];
+  const has = (query) => findCustomers(list, query).length === 1;
+  for (const query of ['0900', '131', '0900 555 131', '0900555131', '5131', '0900***131'.slice(0, 4)]) expect(has(query), query).toBe(true);
+  for (const query of ['555', '0901', '132', '0900555132', '09005551311']) expect(has(query), query).toBe(false);
+});

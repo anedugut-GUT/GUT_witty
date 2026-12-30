@@ -83,7 +83,7 @@ function homeGridWithFilters(list, tt) {
     sel('sort', 'Sắp xếp', [
       ['todo', 'Sắp xếp'],
       ['newest', 'Mới ghi nhất'],
-      ['customers', 'Nhiều khách xem'],
+      ['customers', sharedBook.scope.isOwnOnly ? 'Nhiều khách của tôi' : 'Nhiều khách xem'],
       ['price', 'Giá thấp trước'],
     ]) +
     '</div><div id="home-grid">' +
@@ -95,6 +95,7 @@ function homeGridWithFilters(list, tt) {
 function homeGridCards() {
   var book = sharedBook,
     q = foldText(homeGrid.query.trim()),
+    isOwnOnly = book.scope.isOwnOnly, // then only the customers of this agent are counted, and the words say so
     customerCount = function (x) {
       return book.customersOfHome(x.id).length;
     },
@@ -165,10 +166,14 @@ function homeGridCards() {
           (x.area ? ' · ' + x.area + '\u00a0m²' : '') +
           '</span><span class="grid-meta">' +
           (n
-            ? '<b class="grid-count">' + (x.line === 'HS' ? 'Có chủ nhà' : n + ' khách xem') + '</b>'
+            ? '<b class="grid-count">' + (x.line === 'HS' ? 'Có chủ nhà' : n + (isOwnOnly ? ' khách của bạn' : ' khách xem')) + '</b>'
             : ageDays <= 7
               ? '<b class="grid-count">Mới ghi</b>'
-              : 'Chưa có khách') +
+              : isOwnOnly
+                ? x.line === 'HS'
+                  ? 'Homestay'
+                  : 'Bạn chưa có khách'
+                : 'Chưa có khách') +
           ' · ' +
           escapeHtml(x.agent) +
           '</span></span></button>'

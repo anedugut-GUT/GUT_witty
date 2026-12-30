@@ -1,11 +1,19 @@
 import { customersToRemind } from './company-state.js';
 import { book } from './format.js';
 import { handleHandover } from './handover.js';
+import { askForChecks } from './agent-checks.js';
+import { TOMORROW } from './morning.js';
 import { CUSTOMER_REQUESTS } from './parts.js';
+import { pressPrivacy } from './privacy.js';
+import { copiesState } from './screens/copies.js';
+import { wordsState } from './screens/words.js';
+import { coachingMessage } from './reminders.js';
+import { dropForm, openForm, readLine } from './screens/prices.js';
 import { doneTasks, ui } from './state.js';
 import { startTour } from './tour.js';
 import { goBack, openScreen, render, switchTab, toast } from './view.js';
 import { inbox } from '../../shared/frame.js';
+import { changePrices, priceBoxes, whyFixed } from '../../shared/change-prices.js';
 import { changeSetting } from '../../shared/display-settings.js';
 import { homeGrid } from '../../shared/widgets/home-grid.js';
 
@@ -37,6 +45,60 @@ async function changeDeparture(button) {
   render(leave ? 'handover' : 'agent:' + name);
   toast(leave ? 'Đã khóa ' + name + '. Giờ giao khách nhé' : name + ' vào được sổ lại rồi');
 }
+
+/* The link for customers, and the nightly copies. */
+document.getElementById('shell').addEventListener('click', async ({ target }) => {
+  const { copySource, copyAsk, copyRestore } = target.closest('[data-copy-source],[data-copy-ask],[data-copy-restore]')?.dataset ?? {};
+  if (copySource) {
+    const address = `${parent.location.origin}/start?from=${copySource}`;
+    await navigator.clipboard.writeText(address).then(
+      () => toast('Đã chép link'),
+      () => toast(address),
+    );
+  }
+  if (copyAsk !== undefined) {
+    copiesState.sureAbout = copyAsk;
+    render('copies');
+  }
+  if (!copyRestore) return;
+  target.closest('button').disabled = true;
+  const { error, stillToCheck = [] } = await parent.restoreCopy(copyRestore);
+  copiesState.sureAbout = '';
+  toast(error || ['Đã khôi phục sổ', ...stillToCheck].join('. '));
+  openCopies();
+});
+
+async function openCopies() {
+  const { copies, error = '' } = await parent.listCopies();
+  Object.assign(copiesState, { copies: copies ?? null, error });
+  if (ui.view.current === 'copies') render('copies');
+}
+/** Where a deleted person may still be named. Opened by the owner, or right after a customer was deleted. */
+async function openWords() {
+  const { places, error = '' } = await parent.listWords();
+  Object.assign(wordsState, { places: places ?? null, error });
+  if (ui.view.current === 'words') render('words');
+}
+async function decideWord({ word, same }) {
+  if (wordsState.isBusy) return;
+  wordsState.isBusy = true;
+  render('words');
+  const { places, error } = await parent.decideWord(Number(word), same === 'yes');
+  wordsState.isBusy = false;
+  if (places) wordsState.places = places;
+  if (ui.view.current === 'words') render('words');
+  toast(error || (same === 'yes' ? 'Đã xóa lời này' : 'Đã giữ lại'));
+  if (error) openWords();
+}
+document.getElementById('shell').addEventListener('click', ({ target }) => {
+  if (target.closest('[data-go^="agent:"]')) askForChecks(() => ui.view.current.startsWith('agent:') && render(ui.view.current));
+  if (target.closest('[data-go="copies"]')) openCopies();
+  if (target.closest('[data-go="words"]')) openWords();
+  const wordButton = target.closest('[data-word]');
+  if (wordButton) decideWord(wordButton.dataset);
+  const privacyButton = target.closest('[data-privacy]');
+  if (privacyButton) pressPrivacy(privacyButton);
+});
 
 document.getElementById('shell').addEventListener('click', (e) => {
   const b = e.target.closest(
@@ -176,7 +238,7 @@ document.getElementById('shell').addEventListener('click', (e) => {
   }
   if (b.dataset.task) {
     const d = b.dataset;
-    if (!d.remindAll) doneTasks[d.task] = 1;
+    if (!d.remindAll && !d.remind && !d.coaching) doneTasks[d.task] = 1;
     try {
       parent.FEED.unshift({ text: d.feed, who: 'Chủ công ty' });
     } catch (_) {}
@@ -184,7 +246,6 @@ document.getElementById('shell').addEventListener('click', (e) => {
     if (d.remindAll) {
       const q = {};
       customersToRemind(d.remindAll === 'all' ? '' : d.remindAll, +d.limit || undefined).forEach((c) => {
-        doneTasks[c.id] = 1;
         q[c.carer] = (q[c.carer] || []).concat(c.name);
       });
       Object.keys(q).forEach((n) =>
@@ -203,6 +264,7 @@ document.getElementById('shell').addEventListener('click', (e) => {
         text: d.feed.replace('Chủ công ty nhắc ' + d.remind + ': ', 'Chủ công ty nhắc: gọi lại ') + '. Gọi rồi thì ghi vào sổ nhé.',
         seen: false,
       });
+    if (d.coaching) inbox.sale.push({ to: d.coaching, kind: 'reminder', text: coachingMessage(TOMORROW), seen: false });
     const y = scrollY;
     render(ui.view.current);
     scrollTo(0, y);
@@ -244,6 +306,45 @@ document.getElementById('shell').addEventListener('click', (e) => {
     refresh();
   }
 });
+
+/* An agent wants to stop with a customer, and the owner agrees or opens them again. */
+document.getElementById('shell').addEventListener('click', ({ target }) => {
+  const { stopAgree, resumeCare } = target.closest('[data-stop-agree],[data-resume-care]')?.dataset ?? {};
+  const customer = book.findCustomer(stopAgree ?? resumeCare);
+  if (!customer) return;
+  customer.hist.push(stopAgree ? book.stopped.agreeLine(book.TODAY) : book.stopped.resumeLine(book.TODAY));
+  render(ui.view.current);
+  toast(stopAgree ? 'Đã đồng ý thôi chăm' : `Đã mở lại. ${customer.carer} chăm tiếp`);
+});
+
+/* A price that was written down wrong */
+document.addEventListener('input', ({ target }) => {
+  const { priceField } = target.dataset;
+  if (!priceField || !openForm()) return;
+  openForm()[priceField] = target.value;
+  document.getElementById(`price-${priceField}`).innerHTML = readLine(
+    priceBoxes(openForm()).find(({ field }) => field === priceField).read,
+  );
+});
+function savePrices(id) {
+  const home = book.findHome(id);
+  const problem = whyFixed(home, { hasDeposit: Boolean(book.depositHolder(id)), isOwner: true });
+  const change = problem ? { problem } : changePrices(home, openForm(), 'Chủ công ty', book.TODAY);
+  if (change.problem) return toast(change.problem);
+  if (change.note) parent.FEED.unshift({ text: `Chủ công ty sửa giá căn ${home.name}`, who: 'Chủ công ty' });
+  goBack();
+  toast(change.note ? 'Đã sửa giá' : 'Giá vẫn như cũ');
+}
+document.getElementById('shell').addEventListener(
+  'click',
+  ({ target }) => {
+    // Somebody who looked and went away starts from the saved price the next time.
+    if (target.closest('[data-go^="prices:"]')) dropForm();
+    const id = target.closest('[data-save-prices]')?.dataset.savePrices;
+    if (id) savePrices(id);
+  },
+  { capture: true },
+);
 
 document.addEventListener('change', (e) => {
   const k = e.target.dataset.listFilter;

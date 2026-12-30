@@ -1,3 +1,4 @@
+import { deleteRequests } from '../privacy.js';
 import { book, chevron, escapeHtml } from '../format.js';
 import {
   activeCustomers,
@@ -7,8 +8,12 @@ import {
   isReminded,
   lateCustomers,
   lateDeposits,
+  slippingCustomers,
+  stoppedCustomers,
 } from '../company-state.js';
 import { feedCard, linesByStaff, remindButton } from '../parts.js';
+import { SILENT_DAYS } from '../reminders.js';
+import { morningCard } from './morning.js';
 import { inbox } from '../../../shared/frame.js';
 import { icon } from '../../customer/icons.js';
 
@@ -27,6 +32,13 @@ const findOwnerTasks = () => {
     longestWait = Math.max(...withoutAgent.map((customer) => daysWithoutAgent(customer.carer))),
     papersToCheck = book.HOMES.filter((home) => home.step === 1).length,
     needHelp = book.activeStaff().filter((person) => book.levelOf(person.name).kind === 'help').length;
+  const deletions = deleteRequests().map(({ customer, daysLeft }) => ({
+    tone: daysLeft < 7 ? 'sos' : 'warn',
+    count: Math.max(daysLeft, 0),
+    words: `ngày để xóa ${escapeHtml(customer.name)}, khách đã xin`,
+    button: 'Xem khách',
+    action: `data-go="customer:${customer.id}"`,
+  }));
   const requests = inbox.lead
     .map((request, index) => ({ request, number: index + 1 }))
     .filter(({ request }) => !request.done && (request.requested || request.transfer || request.priceFor))
@@ -50,15 +62,39 @@ const findOwnerTasks = () => {
     },
     {
       tone: 'sos',
+      count: slippingCustomers().length,
+      words: 'khách sắp mất',
+      detail: `Im từ ${SILENT_DAYS} ngày, hoặc nhắc rồi vẫn chưa ghi`,
+      button: 'Xem và giao người khác',
+      action: 'data-go="customerList:slipping"',
+    },
+    {
+      tone: 'warn',
+      count: stoppedCustomers().length,
+      words: 'khách sale xin thôi chăm',
+      detail: 'Đồng ý, hoặc giao người khác',
+      button: 'Xem lý do',
+      action: 'data-go="customerList:stopped"',
+    },
+    {
+      tone: 'sos',
       count: lateCustomers().length,
       words: 'khách trễ hẹn gọi',
       isInSituation: true,
       button: 'Xem khách',
       action: 'data-go="customerList:late"',
     },
+    ...deletions,
     ...requests,
-    { tone: 'warn', count: papersToCheck, words: 'căn chờ giấy tờ', button: 'Xem giấy tờ', action: 'data-go="paperCheck"' },
-    { tone: 'warn', count: needHelp, words: 'sale cần hỗ trợ', button: 'Xem sale', action: 'data-need-help' },
+    {
+      tone: 'warn',
+      count: papersToCheck,
+      words: 'căn chờ giấy tờ',
+      isInMorning: true,
+      button: 'Xem giấy tờ',
+      action: 'data-go="paperCheck"',
+    },
+    { tone: 'warn', count: needHelp, words: 'sale cần hỗ trợ', isInMorning: true, button: 'Xem sale', action: 'data-need-help' },
     {
       tone: 'inf',
       count: deposits.filter(isReminded).length,
@@ -110,6 +146,15 @@ const situationCard = () => {
  <button data-go="customerList:late"><b>${late}/${active}</b><span>khách trễ hẹn</span></button></div></div>`;
 };
 
+/* What the company earned this month: the fee customers pay, less the part of the agents. */
+const incomeCard = () => {
+  const { fee, agents, company, homes } = book.companyIncome(book.monthStart(0));
+  const row = (name, amount) => `<div class="income-row"><span>${name}</span><b>${book.formatMoney(amount)}</b></div>`;
+  const isProposed = !book.BUSINESS_LINES.every(({ id }) => book.AGENT_SHARES_DECIDED[id]);
+  return `<button class="cd income" id="company-income" data-go="commissionRules"><span class="lb">Công ty giữ lại, tạm tính</span><strong>${book.formatMoney(company)}</strong>
+ ${row(`Khách trả phí, ${homes} căn đã ký`, fee)}${row('Chia cho sale', agents)}${isProposed ? '<span class="lb">Tỷ lệ chia còn là đề xuất. Bấm để chốt.</span>' : ''}</button>`;
+};
+
 /* One bar per business line. The red part opens the late customers, the blue part those looked after on time. */
 const businessLinesCard = () => {
   const lines = linesByStaff().map(({ line }) => ({ line, active: activeCustomers(line.id).length, late: lateCustomers(line.id).length }));
@@ -157,15 +202,19 @@ const homesByLineCard = () => `<div class="cd" id="homes-by-line">${book.BUSINES
 /* What waits for the owner comes first: it is what she opens the app to do. How the month goes follows. */
 const overviewScreen = () => {
   const [firstTask, ...laterTasks] = findOwnerTasks(),
-    // The situation card already shows this number, once is enough.
-    otherTasks = laterTasks.filter((task) => !task.isInSituation);
+    // The cards above and below already show these numbers, once is enough.
+    otherTasks = laterTasks.filter((task) => !task.isInSituation && !task.isInMorning);
   return `<div class="hero home-hero"><div class="hl"><div><h1>Chào chủ công ty</h1><p>Dữ liệu mẫu giả định</p></div><button class="hbtn" data-go="settings">Cài đặt</button></div></div>
- <div class="body home-body"><div id="decisions">${firstTask ? firstTaskCard(firstTask) : '<div class="first-task"><span class="pill inf">Xong</span><h2>Hết việc chờ</h2></div>'}</div>
+ <div class="body home-body"><div class="sec on-picture">Sáng nay</div>${morningCard()}
+ <div class="sec">Gấp nhất</div><div id="decisions">${firstTask ? firstTaskCard(firstTask) : '<div class="first-task"><span class="pill inf">Xong</span><h2>Hết việc chờ</h2></div>'}</div>
  ${otherTasks.length ? `<div class="sec">Việc tiếp theo</div><div class="cd task-list" id="next-tasks">${otherTasks.map(taskRow).join('')}</div>` : ''}
  <div class="sec">Tháng này</div>${situationCard()}
+ ${incomeCard()}
  <div class="sec">Khách đang chăm</div>${businessLinesCard()}
  <div class="sec">Căn nhà theo mảng</div>${homesByLineCard()}
  <button class="srch" data-go="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></svg>Tìm sale hoặc khách</button>
+ <button class="row rs" data-go="measures"><span><b>App có đáng dùng không?</b></span>${chevron}</button>
+ <button class="row rs" data-go="sources"><span><b>Để khách tự vào sổ</b></span>${chevron}</button>
  <button class="row rs" id="commission-rules" data-go="commissionRules"><span><b>Luật hoa hồng</b></span>${chevron}</button>
  ${feedCard()}
  <div class="note"><b>Dữ liệu mẫu giả định: ${book.CUSTOMERS.length} khách.</b><br>Công ty cho biết: khoảng 10 sale, 240 khách, 3 căn mỗi tháng.</div></div>`;

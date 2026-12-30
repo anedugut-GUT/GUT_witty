@@ -196,23 +196,98 @@ h1 {
 #sign-in a {
   text-decoration: none;
 }
-/* With Google on, the roles wait until somebody signed in. */
-.google #login.locked .role {
+/* With Google on there is no choice of roles: the server knows which screen belongs to whom. */
+.google #login.locked .role[data-role],
+.google #login.locked #no-lock,
+.google #login.locked #who:not(.said) {
   display: none;
 }
-#google-button {
+#sign-in-link[hidden],
+#who[hidden] {
+  display: none;
+}
+#sign-in #sign-in-reason {
+  font-size: 17px;
+}
+#sign-in-reason b {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.google-button {
   display: flex;
   justify-content: center;
   min-height: 44px;
 }
-#sign-in-link[hidden],
-#who[hidden],
-#other-google[hidden] {
+.sign-in-press {
+  display: block;
+  width: 100%;
+  min-height: 52px;
+  border: 0;
+  border-radius: 14px;
+  background: #c9a54a;
+  color: #1b2a4e;
+  font: inherit;
+  font-size: 17px;
+  font-weight: 700;
+  cursor: pointer;
+}
+#sign-in .sign-in-help {
+  margin: 18px 0 0;
+  color: #5e6573;
+  font-size: 16px;
+}
+.other-browser ol {
+  margin: 0 0 14px;
+  padding-left: 24px;
+  font-size: 17px;
+  line-height: 1.6;
+}
+.other-browser input {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 10px;
+  padding: 0 12px;
+  border: 1px solid #8a92a3;
+  border-radius: 12px;
+  background: #fff;
+  color: #1b2a4e;
+  font: inherit;
+  font-size: 16px;
+}
+#sign-in-again[hidden] {
   display: none;
 }
-#other-google {
-  min-height: 44px;
-  padding: 0 4px;
+#sign-in-again {
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(27, 42, 78, 0.6);
+  outline: none;
+}
+#sign-in-again > div {
+  width: 100%;
+  max-width: 400px;
+  padding: 20px;
+  border-radius: 20px;
+  background: #fff;
+  font-size: 17px;
+  line-height: 1.5;
+}
+#sign-in-again-title {
+  font-size: 20px;
+}
+#sign-in-again p {
+  margin: 8px 0 16px;
+  overflow-wrap: anywhere;
+}
+#sign-in-again > div > button {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 12px;
   border: 0;
   background: none;
   color: #1f5fa8;
