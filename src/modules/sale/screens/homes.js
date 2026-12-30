@@ -1,5 +1,6 @@
 import { escapeHtml, formatDay, icon } from '../format.js';
 import { book, CURRENT_AGENT, isConnected, state, stageOf } from '../state.js';
+import { whyFixed } from '../../../shared/change-prices.js';
 import { homeDealCard } from '../after-deposit.js';
 import { cardPart } from '../home-card.js';
 import { homeVisitCard } from './visits.js';
@@ -64,6 +65,13 @@ function homesScreen() {
   return o;
 }
 
+/* A wrong price is put right here while the home is new. Afterwards the company owner does it. */
+function priceButton(x) {
+  var reason = whyFixed(x, { hasDeposit: Boolean(book.depositHolder(x.id)), isOwner: false });
+  if (!reason) return '<button class="btn w" data-act="editPrices">Sửa giá</button>';
+  return x.step < 4 ? '<div class="sub">' + reason + '</div>' : '';
+}
+
 function homeDetailScreen() {
   var x = book.findHome(state.homeId),
     customers = book.customersOfHome(x.id);
@@ -85,6 +93,7 @@ function homeDetailScreen() {
     ' · ' +
     escapeHtml(x.agent) +
     ' phụ trách</div>' +
+    (x.agent === CURRENT_AGENT ? priceButton(x) : '') +
     book.photoGallery(x) +
     (x.agent === CURRENT_AGENT
       ? '<div class="row" style="gap:8px"><label class="btn w" style="flex:1;position:relative;cursor:pointer">' +

@@ -581,3 +581,23 @@ html {
 .sec.on-picture {
   color: #fff;
 }
+/* A price put right by the company owner */
+.price-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.price-form label {
+  font-weight: 700;
+  margin-top: 6px;
+}
+.price-form input {
+  width: 100%;
+  min-height: 50px;
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+  padding: 0 14px;
+  font: inherit;
+  background: var(--card, #fff);
+  color: inherit;
+}

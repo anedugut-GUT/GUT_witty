@@ -91,4 +91,4 @@ addEventListener('resize', () => {
     nextTour();
   }
 });
-export { startTour, tourBlocker };
+export { startTour, endTour, tourBlocker };

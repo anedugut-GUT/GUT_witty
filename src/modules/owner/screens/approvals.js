@@ -1,3 +1,4 @@
+import { tellFloor } from '../../../shared/home-prices.js';
 import { daysWithoutAgent } from '../company-state.js';
 import { book, escapeHtml, topBar } from '../format.js';
 import { agentChoices, approvalButtons, homesWithoutAgent, undoBar, suitableAgents } from '../handover.js';
@@ -7,7 +8,7 @@ const paperCheckScreen = () => {
   const list = book.HOMES.filter((x) => x.step === 1);
   return (
     topBar('Kiểm giấy tờ') +
-    `<div class="body">${list.map((x) => `<div class="cd"><b style="font-size:17px">${escapeHtml(x.name)}</b><br><span class="lb">${x.id} · ${book.homePrice(x)} · ${x.agent} ghi</span>${x.line === 'MB' ? `<br><span class="lb">Sổ: ${escapeHtml(x.titleHolder || 'chưa ghi')}</span>` : ''}${approvalButtons(x)}<button class="go ghost" style="margin-top:8px;text-align:center" data-go="home:${x.id}">Xem căn nhà</button></div>`).join('') || '<div class="done-note">Không còn căn nào chờ kiểm.</div>'}</div>`
+    `<div class="body">${list.map((x) => `<div class="cd"><b style="font-size:17px">${escapeHtml(x.name)}</b><br><span class="lb">${x.id} · ${book.homePrice(x)} · ${x.agent} ghi</span><br><span class="lb">Giá sàn: ${x.floorPrice ? tellFloor(Number(x.floorPrice), x.line) : 'chưa ghi'}</span>${x.line === 'MB' ? `<br><span class="lb">Sổ: ${escapeHtml(x.titleHolder || 'chưa ghi')}</span>` : ''}${approvalButtons(x)}<button class="go ghost" style="margin-top:8px;text-align:center" data-go="home:${x.id}">Xem căn nhà</button></div>`).join('') || '<div class="done-note">Không còn căn nào chờ kiểm.</div>'}</div>`
   );
 };
 

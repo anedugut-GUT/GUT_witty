@@ -1,3 +1,4 @@
+import { whyFixed } from '../../../shared/change-prices.js';
 import { book, escapeHtml, formatDay, topBar } from '../format.js';
 import { approvalButtons } from '../handover.js';
 import { homeRow, linesByStaff, needsAttention, homestayQuestion, customerRow, funnel, staffRow, byPotential } from '../parts.js';
@@ -11,7 +12,7 @@ const homeDetailScreen = (id) => {
     customers = book.customersOfHome(id);
   return (
     topBar(escapeHtml(x.name)) +
-    `<div class="body">${book.photoGallery(x)}<div class="cd"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:20px">${book.homePrice(x)}</b><span class="pill ${z[0]}">${z[1]}</span></div><span class="lb">${x.id} · ${book.lineOf(x.line).name} · ${x.agent} phụ trách</span><div class="steps">${book.HOME_STEPS.map(
+    `<div class="body">${book.photoGallery(x)}<div class="cd"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:20px">${book.homePrice(x)}</b><span class="pill ${z[0]}">${z[1]}</span></div><span class="lb">${x.id} · ${book.lineOf(x.line).name} · ${x.agent} phụ trách</span>${whyFixed(x, { hasDeposit: Boolean(book.depositHolder(x.id)), isOwner: true }) ? '' : `<button class="go ghost" style="margin-top:10px" data-go="prices:${x.id}">Sửa giá</button>`}<div class="steps">${book.HOME_STEPS.map(
       (_, i) => [book.homeStepName(x, i), i],
     )
       .map(([t, i]) => `<div class="${i < x.step ? 'done' : i === x.step ? 'now' : ''}"><i></i>${t}</div>`)
