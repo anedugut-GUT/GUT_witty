@@ -130,6 +130,30 @@ const businessLinesCard = () => {
  <p class="reading">${worst.late ? `<b>${worst.line.name}</b> trễ nhiều nhất: ${worst.late}/${worst.active} khách` : 'Không khách nào trễ hẹn'}</p></div>`;
 };
 
+/* The company owner asked to see the company by home as well as by line. One bar per line: homes still waiting for papers,
+   homes on offer, homes done. Pressing the line opens its homes; the bar itself is only to look at, so the screen keeps few choices. */
+const HOME_GROUPS = [
+  { look: 'papers', steps: [0, 1], name: () => 'Chờ giấy tờ' },
+  { look: 'offered', steps: [2, 3], name: () => 'Đang chào' },
+  { look: 'closed', steps: [4], name: (lineId) => (lineId === 'HS' ? 'Đang quản lý' : 'Đã chốt') },
+];
+
+const homesOfLineRow = (line) => {
+  const homes = book.HOMES.filter((home) => home.line === line.id);
+  const parts = HOME_GROUPS.map((group) => ({ ...group, count: homes.filter((home) => group.steps.includes(home.step)).length }))
+    .filter(({ count }) => count)
+    .map(({ look, count, name }) => `<span class="${look}" style="flex:${count}" title="${name(line.id)}">${count}</span>`)
+    .join('');
+  const words = HOME_GROUPS.map(
+    (group) => `${homes.filter((home) => group.steps.includes(home.step)).length} ${group.name(line.id).toLowerCase()}`,
+  ).join(', ');
+  return `<div class="line-bar"><button class="line-head" data-homes="${line.id}|" aria-label="${line.name}: ${homes.length} căn, ${words}"><b>${line.name}</b><span class="lb">${homes.length} căn</span>${chevron}</button>
+ <div class="home-bar" aria-hidden="true">${parts || '<span class="empty">Chưa có căn nào</span>'}</div></div>`;
+};
+
+const homesByLineCard = () => `<div class="cd" id="homes-by-line">${book.BUSINESS_LINES.map(homesOfLineRow).join('')}
+ <div class="care-legend"><span><i class="papers"></i>Chờ giấy tờ</span><span><i class="offered"></i>Đang chào</span><span><i class="closed"></i>Đã chốt, đang quản lý</span></div></div>`;
+
 /* What waits for the owner comes first: it is what she opens the app to do. How the month goes follows. */
 const overviewScreen = () => {
   const [firstTask, ...laterTasks] = findOwnerTasks(),
@@ -140,6 +164,7 @@ const overviewScreen = () => {
  ${otherTasks.length ? `<div class="sec">Việc tiếp theo</div><div class="cd task-list" id="next-tasks">${otherTasks.map(taskRow).join('')}</div>` : ''}
  <div class="sec">Tháng này</div>${situationCard()}
  <div class="sec">Khách đang chăm</div>${businessLinesCard()}
+ <div class="sec">Căn nhà theo mảng</div>${homesByLineCard()}
  <button class="srch" data-go="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></svg>Tìm sale hoặc khách</button>
  <button class="row rs" id="commission-rules" data-go="commissionRules"><span><b>Luật hoa hồng</b></span>${chevron}</button>
  ${feedCard()}

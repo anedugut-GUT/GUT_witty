@@ -285,6 +285,39 @@ button.alarm-box {
   margin-right: 6px;
   border-radius: 3px;
 }
+.home-bar {
+  display: flex;
+  gap: 2px;
+  height: 28px;
+  border-radius: 8px;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 700;
+}
+.home-bar span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+}
+.home-bar .empty {
+  flex: 1;
+  justify-content: flex-start;
+  font-weight: 400;
+  color: var(--sub);
+}
+.papers {
+  background: var(--amberBg, #fdf0dc);
+  color: var(--amberInk, #7a4300);
+}
+.offered {
+  background: var(--blueBg);
+  color: var(--blueInk);
+}
+.closed {
+  background: var(--green);
+  color: #fff;
+}
 .reading {
   margin: 10px 0 0;
   padding-top: 10px;
