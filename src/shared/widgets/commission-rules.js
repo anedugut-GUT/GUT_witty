@@ -75,8 +75,9 @@ document.addEventListener('change', function (e) {
     return;
   }
   share = Math.round(share * 1000) / 1000;
-  // What agents were told at signing stands: the old share is written down for every signed customer first.
-  var kept = sharedBook.lockSignedRates(line);
+  // What agents were told at signing stands: a share decided before is written down for every signed customer first.
+  var wasDecided = sharedBook.AGENT_SHARES_DECIDED[line],
+    kept = wasDecided ? sharedBook.lockSignedRates(line) : 0;
   sharedBook.AGENT_SHARES[line] = share;
   sharedBook.AGENT_SHARES_DECIDED[line] = true;
   var words = name + ': sale nhận ' + writeNumber(share) + '%, công ty giữ ' + writeNumber(100 - share) + '%';
@@ -84,7 +85,13 @@ document.addEventListener('change', function (e) {
   var company = document.querySelector('[data-company-share="' + line + '"]');
   if (company) company.textContent = writeNumber(100 - share) + '%';
   showCalculation();
-  if (window.onRateSaved) onRateSaved('Đã lưu. ' + words + (kept ? '. ' + kept + ' khách đã ký giữ mức cũ.' : ''), 1);
+  if (window.onRateSaved)
+    onRateSaved(
+      'Đã lưu. ' +
+        words +
+        (wasDecided ? (kept ? '. ' + kept + ' khách đã ký giữ mức cũ.' : '') : '. Trước đây chưa chốt, nên áp cho cả căn đã ký'),
+      1,
+    );
 });
 
 function rateInput(m) {

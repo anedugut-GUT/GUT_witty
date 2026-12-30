@@ -32,7 +32,7 @@ export function privacyCard(customer) {
     );
   if (isSure)
     parts.push(
-      `<b>Xóa hẳn ${escapeHtml(customer.name)}?</b><span class="lb">Xóa khỏi sổ, khỏi mọi bản sao, và khóa link đã gửi. Không lấy lại được.</span><button class="go danger" data-privacy="delete">Xóa hẳn</button><button class="go ghost" data-privacy="keep">Thôi, giữ lại</button>`,
+      `<b>Xóa hẳn ${escapeHtml(customer.name)}?</b><span class="lb">Xóa khỏi sổ, khỏi bản sao mỗi đêm, và khóa link đã gửi. Không lấy lại được. Bản dự phòng của nhà cung cấp máy chủ tự hết trong 30 ngày.</span><button class="go danger" data-privacy="delete">Xóa hẳn</button><button class="go ghost" data-privacy="keep">Thôi, giữ lại</button>`,
     );
   else {
     if (request) parts.push('<button class="go ghost" data-privacy="mistake">Khách bấm nhầm, giữ thông tin</button>');
