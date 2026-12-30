@@ -16,7 +16,7 @@ function commissionRules(editable) {
         '</div></div>'
       );
     }).join('') +
-    '<div id="rate-confirm"></div><p>Công ty bán được nhà và nhận đủ tiền thì mới chia hoa hồng. Sale đang chăm lúc bán được nhận 100%, công ty không trừ phần nào. Sale cũ đã nghỉ hoặc giao khách thì không được chia. Căn đã ký giữ mức lúc ký.</p><p class="demo-rule">Nhóm chốt tạm cho demo, chờ chị Thùy xác nhận.</p></div>' +
+    '<div id="rate-confirm"></div><p>Công ty bán được nhà và nhận đủ tiền thì mới chia hoa hồng. Khách chuyển từ sale này sang sale khác thì chia 50-50: sale chăm lúc bán được nhận một nửa, các sale trước chia nhau nửa còn lại. Căn đã ký giữ mức lúc ký.</p><p class="demo-rule">Công ty chưa trừ phần nào: cách chia giữa công ty và sale nhóm còn đang đề xuất.</p></div>' +
     '<div class="score-card"><b>Tính thử</b><div class="calc-tabs" style="margin-top:8px">' +
     book.BUSINESS_LINES.map(function (m, i) {
       return '<button data-line="' + m.id + '" class="' + (i ? '' : 'on') + '" aria-pressed="' + !i + '">' + m.name + '</button>';

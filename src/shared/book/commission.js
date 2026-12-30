@@ -65,13 +65,24 @@ function commissionNote() {
   return open.length ? 'Công ty chưa chốt mức ' + open.map(commissionText).join(', ') : 'Mức do chủ công ty chốt';
 }
 
-/* The agent who cares for the customer when the home is sold takes the whole share of the agents (the team's choice for the demo, 27/12, waiting for the company owner).
-   An agent who left or handed the customer over gets nothing. A split written at signing stays as it was. */
+/* A customer who moved from one agent to another: the agent who cares for them when the home is sold takes half of the agents' share,
+   and the earlier agents share the other half (meeting of 22/12, kept by the company owner in her mail of 28/12).
+   A customer who never moved: the agent takes all of it. A split written at signing stays as it was. */
 function commissionSplit(c) {
   if (c.finalSplit) return c.finalSplit;
-  var o = {};
-  o[c.carer] = 1;
-  return o;
+  var split = {},
+    earlierAgents = (c.previousAgents || []).filter(function (name, index, all) {
+      return name !== c.carer && all.indexOf(name) === index;
+    });
+  if (!earlierAgents.length) {
+    split[c.carer] = 1;
+    return split;
+  }
+  split[c.carer] = 0.5;
+  earlierAgents.forEach(function (name) {
+    split[name] = 0.5 / earlierAgents.length;
+  });
+  return split;
 }
 
 function commissionOf(c, name) {

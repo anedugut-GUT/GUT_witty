@@ -56,8 +56,10 @@ test('a customer marked as signed shows the contract step as done, on the day of
   expect(readDeal(signed)[0]).toMatchObject({ id: 'contract', state: 'done', day: '2026-12-22' });
 });
 
-test('the agent who sells takes the whole share', () => {
-  expect(book.commissionSplit(customer([], { previousAgents: ['Tú'] }))).toEqual({ Minh: 1 });
+test('a customer who moved is shared half and half, one who never moved goes to the agent alone', () => {
+  expect(book.commissionSplit(customer([], {}))).toEqual({ Minh: 1 });
+  expect(book.commissionSplit(customer([], { previousAgents: ['Tú'] }))).toEqual({ Minh: 0.5, Tú: 0.5 });
+  expect(book.commissionSplit(customer([], { previousAgents: ['Tú', 'An', 'Tú'] }))).toEqual({ Minh: 0.5, Tú: 0.25, An: 0.25 });
   expect(book.commissionSplit(customer([], { finalSplit: { Minh: 0.5, Tú: 0.5 } }))).toEqual({ Minh: 0.5, Tú: 0.5 });
 });
 
