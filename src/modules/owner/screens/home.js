@@ -7,8 +7,11 @@ import {
   isReminded,
   lateCustomers,
   lateDeposits,
+  slippingCustomers,
 } from '../company-state.js';
 import { feedCard, linesByStaff, remindButton } from '../parts.js';
+import { SILENT_DAYS } from '../reminders.js';
+import { morningCard } from './morning.js';
 import { inbox } from '../../../shared/frame.js';
 import { icon } from '../../customer/icons.js';
 
@@ -50,6 +53,14 @@ const findOwnerTasks = () => {
     },
     {
       tone: 'sos',
+      count: slippingCustomers().length,
+      words: 'khách sắp mất',
+      detail: `Im từ ${SILENT_DAYS} ngày, hoặc nhắc rồi vẫn chưa ghi`,
+      button: 'Xem và giao người khác',
+      action: 'data-go="customerList:slipping"',
+    },
+    {
+      tone: 'sos',
       count: lateCustomers().length,
       words: 'khách trễ hẹn gọi',
       isInSituation: true,
@@ -57,8 +68,15 @@ const findOwnerTasks = () => {
       action: 'data-go="customerList:late"',
     },
     ...requests,
-    { tone: 'warn', count: papersToCheck, words: 'căn chờ giấy tờ', button: 'Xem giấy tờ', action: 'data-go="paperCheck"' },
-    { tone: 'warn', count: needHelp, words: 'sale cần hỗ trợ', button: 'Xem sale', action: 'data-need-help' },
+    {
+      tone: 'warn',
+      count: papersToCheck,
+      words: 'căn chờ giấy tờ',
+      isInMorning: true,
+      button: 'Xem giấy tờ',
+      action: 'data-go="paperCheck"',
+    },
+    { tone: 'warn', count: needHelp, words: 'sale cần hỗ trợ', isInMorning: true, button: 'Xem sale', action: 'data-need-help' },
     {
       tone: 'inf',
       count: deposits.filter(isReminded).length,
@@ -157,10 +175,11 @@ const homesByLineCard = () => `<div class="cd" id="homes-by-line">${book.BUSINES
 /* What waits for the owner comes first: it is what she opens the app to do. How the month goes follows. */
 const overviewScreen = () => {
   const [firstTask, ...laterTasks] = findOwnerTasks(),
-    // The situation card already shows this number, once is enough.
-    otherTasks = laterTasks.filter((task) => !task.isInSituation);
+    // The cards above and below already show these numbers, once is enough.
+    otherTasks = laterTasks.filter((task) => !task.isInSituation && !task.isInMorning);
   return `<div class="hero home-hero"><div class="hl"><div><h1>Chào chủ công ty</h1><p>Dữ liệu mẫu giả định</p></div><button class="hbtn" data-go="settings">Cài đặt</button></div></div>
- <div class="body home-body"><div id="decisions">${firstTask ? firstTaskCard(firstTask) : '<div class="first-task"><span class="pill inf">Xong</span><h2>Hết việc chờ</h2></div>'}</div>
+ <div class="body home-body"><div class="sec on-picture">Sáng nay</div>${morningCard()}
+ <div class="sec">Gấp nhất</div><div id="decisions">${firstTask ? firstTaskCard(firstTask) : '<div class="first-task"><span class="pill inf">Xong</span><h2>Hết việc chờ</h2></div>'}</div>
  ${otherTasks.length ? `<div class="sec">Việc tiếp theo</div><div class="cd task-list" id="next-tasks">${otherTasks.map(taskRow).join('')}</div>` : ''}
  <div class="sec">Tháng này</div>${situationCard()}
  <div class="sec">Khách đang chăm</div>${businessLinesCard()}
