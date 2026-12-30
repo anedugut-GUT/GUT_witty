@@ -30,16 +30,17 @@ const remindAllButton = (lineId, count, limit = '') =>
       )
     : '<div class="done-note">Đã nhắc sale</div>';
 
-const signedThisMonth = (n) => book.signedSince(THIS_MONTH, book.customersOf(n)).length;
+/* Whoever has a share in it. A signed customer may since have gone to somebody else, who did not close anything. */
+const signedThisMonth = (n) => book.signedSince(THIS_MONTH).filter((c) => book.commissionSplit(c)[n]).length;
 
 const staffRow = (n) => {
   const p = book.STAFF_BY_NAME[n],
     m = book.levelOf(n);
   if (p.leftOn) {
-    const w = book.customersOf(n).filter(book.isActive).length;
+    const w = book.customersOf(n).length;
     return `<button class="row rs" data-go="agent:${n}"><span><b style="font-size:16px">${n}</b><br><span class="lb">Nghỉ từ ${formatDay(p.leftOn)}</span></span><span style="display:flex;align-items:center;gap:6px;flex:none"><span class="pill ${w ? 'sos' : 'inf'}">${w ? w + ' khách chờ giao' : 'Đã giao hết khách'}</span>${chevron}</span></button>`;
   }
-  return `<button class="row rs" data-go="agent:${n}"><span><b style="font-size:16px">${n}</b><br><span class="lb">${book.lineOf(p.line).name} · giữ ${book.HOMES.filter((k) => k.agent === n && k.step < 4).length} căn · chốt ${signedThisMonth(n)} T${book.TODAY.getMonth() + 1}</span></span><span style="display:flex;align-items:center;gap:6px;flex:none"><span class="pill ${m.tone}">${m.text} · ${book.potentialScore(n)}/5</span>${chevron}</span></button>`;
+  return `<button class="row rs" data-go="agent:${n}"><span><b style="font-size:16px">${n}</b><br><span class="lb">${book.lineOf(p.line).name} · giữ ${book.HOMES.filter((k) => k.agent === n && book.needsAgent(k)).length} căn · chốt ${signedThisMonth(n)} T${book.TODAY.getMonth() + 1}</span></span><span style="display:flex;align-items:center;gap:6px;flex:none"><span class="pill ${m.tone}">${m.text} · ${book.potentialScore(n)}/5</span>${chevron}</span></button>`;
 };
 
 const customerStatus = (c) =>

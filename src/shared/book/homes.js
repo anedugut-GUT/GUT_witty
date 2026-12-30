@@ -168,6 +168,11 @@ function homeFieldGroups(x) {
   ];
 }
 
+/* An agent works for this home. A sold or rented one is done, a homestay is looked after as long as the company manages it. */
+function needsAgent(x) {
+  return x.step < 4 || x.line === 'HS';
+}
+
 function advanceHome(x, st, who, t) {
   if (!x || !x.id || x.step >= st) return;
   x.step = st;
@@ -195,6 +200,7 @@ export {
   findHome,
   missingFields,
   advanceHome,
+  needsAgent,
   formatPrice,
   homePrice,
   customersOfHome,

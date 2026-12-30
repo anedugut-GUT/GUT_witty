@@ -25,7 +25,7 @@ const handoverScreen = () => {
     }
  ${list.map((c) => `<div class="cd"><div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:17px">${escapeHtml(c.name)}</b><span class="pill sos">chờ ${daysWithoutAgent(c.carer)} ngày</span></div><span class="lb">${book.stageName(c, book.stageOf(c))} · ${book.lineOf(c.line).name} · ${c.carer} đã nghỉ${c.price ? ' · ' + book.formatPrice(c) : ''}</span>${ui.pickedCustomer === c.id ? agentChoices(c) : `<button class="go ghost" style="margin-top:8px;text-align:center" data-pick-agent="${c.id}">Chọn người nhận</button>`}</div>`).join('')}
  ${homes.length ? `<div class="sec">Căn chưa có ai phụ trách · ${homes.length}</div><div class="cd"><button class="go" style="text-align:center" data-assign-all-homes>Giao hết ${homes.length} căn, chia đều</button><div class="lb" style="margin-top:8px">Mỗi căn về người cùng mảng đang giữ ít căn nhất.</div></div>${homes.map((home) => `<button class="row rs" data-go="assignHome:${home.id}"><span><b>${escapeHtml(home.name)}</b><br><span class="lb">${home.id} · ${home.agent} nghỉ ${daysWithoutAgent(home.agent)} ngày trước · bấm để chọn người</span></span></button>`).join('')}` : ''}
- <div class="lb">Lịch sử chăm đi theo khách. Bán được nhà thì sale đang chăm nhận một nửa phần của sale, các sale trước nhận nửa còn lại.</div></div>`
+ <div class="lb">Lịch sử chăm đi theo khách. Bán được nhà thì sale đang chăm nhận một nửa phần của sale, các sale trước nhận nửa còn lại. Khách đã ký thì hoa hồng giữ như lúc ký.</div></div>`
   );
 };
 export { handoverScreen, paperCheckScreen };

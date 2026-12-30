@@ -246,8 +246,9 @@ function isOverdue(c) {
   return isActive(c) && !wantsNoContact(c) && (lastContact(c) || handedOverOn(c) ? quietDays(c) > callbackLimit(c) : quietDays(c) >= 1);
 }
 
+/* Also after signing: the papers, the keys and a homestay still need somebody. */
 function needsNewAgent(c) {
-  return isActive(c) && !!(STAFF_BY_NAME[c.carer] && STAFF_BY_NAME[c.carer].leftOn);
+  return !!(STAFF_BY_NAME[c.carer] && STAFF_BY_NAME[c.carer].leftOn);
 }
 
 function signalDate(c, s) {
@@ -415,7 +416,7 @@ function handOver(c, to) {
     })
     .concat(from);
   c.carer = to;
-  if (c.homeId && stageOf(c) < 5) {
+  if (c.homeId) {
     var home = findHome(c.homeId);
     if (home.agent === from) {
       home.agent = to;
@@ -433,7 +434,10 @@ function handOver(c, to) {
       from +
       ' giao lại cho ' +
       to +
-      '. Lịch sử giữ nguyên. Bán được thì người bán nhận một nửa phần của sale, các sale trước nhận nửa còn lại.',
+      '. Lịch sử giữ nguyên. ' +
+      (stageOf(c) >= 5
+        ? 'Hoa hồng giữ như lúc ký.'
+        : 'Bán được thì người bán nhận một nửa phần của sale, các sale trước nhận nửa còn lại.'),
   });
 }
 
