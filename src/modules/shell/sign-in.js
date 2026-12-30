@@ -96,7 +96,12 @@ async function offerGoogle({ place, message, greeting, onlyFor, onSignedIn, onRe
 
 /** The first page. Returns false when this website has no sign-in with Google. */
 export async function showSignIn({ place, message, who }, reason, text, email) {
+  const help = Object.assign(document.createElement('p'), {
+    className: 'sign-in-help',
+    textContent: 'Chỉ email có trong danh sách của công ty mới vào được. Chưa có thì nhắn chủ công ty thêm email Google của bạn.',
+  });
   const onRefused = (answer) => {
+    help.remove(); // the refusal says whom to ask
     message.replaceChildren(...refusal(answer.email, answer.error));
     addButton(place, 'Dùng tài khoản khác', () => leave().catch(() => (message.textContent = OFFLINE)));
   };
@@ -114,13 +119,9 @@ export async function showSignIn({ place, message, who }, reason, text, email) {
     who.classList.remove('said');
     return false;
   }
+  if (reason === 'needed') place.after(help);
   // Signed in, but locked: another account is the only way on.
-  if (reason !== 'needed') onRefused({ email, error: text });
-  const help = Object.assign(document.createElement('p'), {
-    className: 'sign-in-help',
-    textContent: 'Chỉ email có trong danh sách của công ty mới vào được. Chưa có thì nhắn chủ công ty thêm email Google của bạn.',
-  });
-  place.after(help);
+  else onRefused({ email, error: text });
   return true;
 }
 

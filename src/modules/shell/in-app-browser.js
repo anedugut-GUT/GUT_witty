@@ -32,6 +32,7 @@ export function showOtherBrowser(place, address) {
     } catch {
       // Some apps allow no copying. Then the address stands there, marked, to copy by hand.
       const field = Object.assign(document.createElement('input'), { value: address, readOnly: true, ariaLabel: 'Đường dẫn' });
+      place.querySelector('li').textContent = 'Giữ ngón tay vào đường dẫn dưới đây, rồi bấm Sao chép.';
       button.replaceWith(field);
       field.select();
     }
