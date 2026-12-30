@@ -130,13 +130,15 @@ const businessLinesCard = () => {
  <p class="reading">${worst.late ? `<b>${worst.line.name}</b> trễ nhiều nhất: ${worst.late}/${worst.active} khách` : 'Không khách nào trễ hẹn'}</p></div>`;
 };
 
+/* What waits for the owner comes first: it is what she opens the app to do. How the month goes follows. */
 const overviewScreen = () => {
   const [firstTask, ...laterTasks] = findOwnerTasks(),
     // The situation card already shows this number, once is enough.
     otherTasks = laterTasks.filter((task) => !task.isInSituation);
   return `<div class="hero home-hero"><div class="hl"><div><h1>Chào chủ công ty</h1><p>Dữ liệu mẫu giả định</p></div><button class="hbtn" data-go="settings">Cài đặt</button></div></div>
- <div class="body home-body">${situationCard()}<div id="decisions">${firstTask ? firstTaskCard(firstTask) : '<div class="first-task"><span class="pill inf">Xong</span><h2>Hết việc chờ</h2></div>'}</div>
+ <div class="body home-body"><div id="decisions">${firstTask ? firstTaskCard(firstTask) : '<div class="first-task"><span class="pill inf">Xong</span><h2>Hết việc chờ</h2></div>'}</div>
  ${otherTasks.length ? `<div class="sec">Việc tiếp theo</div><div class="cd task-list" id="next-tasks">${otherTasks.map(taskRow).join('')}</div>` : ''}
+ <div class="sec">Tháng này</div>${situationCard()}
  <div class="sec">Khách đang chăm</div>${businessLinesCard()}
  <button class="srch" data-go="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></svg>Tìm sale hoặc khách</button>
  <button class="row rs" id="commission-rules" data-go="commissionRules"><span><b>Luật hoa hồng</b></span>${chevron}</button>
