@@ -1,4 +1,5 @@
 import { escapeHtml, formatDay, icon } from '../format.js';
+import { screenHead } from '../head.js';
 import { book, CURRENT_AGENT, isConnected, state, stageOf } from '../state.js';
 import { homeDealCard } from '../after-deposit.js';
 import { cardPart } from '../home-card.js';
@@ -39,7 +40,7 @@ function homesScreen() {
       .sort(function (a, b) {
         return a.step - b.step || b.recordedOn - a.recordedOn;
       });
-  var o = '<div class="hero" style="padding-bottom:18px"><h1>Căn nhà</h1><p>Đi xem nhà, ghi ngay tại chỗ.</p></div>';
+  var o = screenHead('Căn nhà', 'Đi xem nhà, ghi ngay tại chỗ');
   o += '<button id="add-home" class="btn y" data-act="addHome">' + icon('plus', 20) + 'Ghi căn khi đi xem</button>';
   o +=
     '<div class="seg" role="group" aria-label="Căn của ai"><button data-call="0" class="' +
@@ -67,24 +68,13 @@ function homesScreen() {
 function homeDetailScreen() {
   var x = book.findHome(state.homeId),
     customers = book.customersOfHome(x.id);
-  var o =
-    '<div class="row"><button data-act="closeHome" aria-label="Quay lại" style="width:48px;height:48px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center">' +
-    icon('back') +
-    '</button><span class="sub" style="flex:1">' +
-    x.id +
-    '</span>' +
-    homeStepChip(x) +
-    '</div>';
+  var o = screenHead(escapeHtml(x.name), x.id + ' · ' + book.lineOf(x.line).name + ' · ' + escapeHtml(x.agent) + ' phụ trách', 'closeHome');
   o +=
-    '<div class="card" style="padding:16px;display:flex;flex-direction:column;gap:8px"><h1 class="h1">' +
-    escapeHtml(x.name) +
-    '</h1><div class="sub">' +
-    book.lineOf(x.line).name +
-    ' · ' +
+    '<div class="card" style="padding:16px;display:flex;flex-direction:column;gap:8px"><div class="row home-top"><b>' +
     book.homePrice(x) +
-    ' · ' +
-    escapeHtml(x.agent) +
-    ' phụ trách</div>' +
+    '</b><span>' +
+    homeStepChip(x) +
+    '</span></div>' +
     book.photoGallery(x) +
     (x.agent === CURRENT_AGENT
       ? '<div class="row" style="gap:8px"><label class="btn w" style="flex:1;position:relative;cursor:pointer">' +

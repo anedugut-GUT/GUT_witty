@@ -1,6 +1,6 @@
-import { escapeHtml, formatDay } from '../format.js';
+import { escapeHtml, formatDay, icon } from '../format.js';
 import { readMessage } from '../read-message.js';
-import { book, CURRENT_AGENT, state, lastContact } from '../state.js';
+import { book, CUSTOMERS, CURRENT_AGENT, state, lastContact } from '../state.js';
 
 var LINES = [
   ['MB', 'Mua nhà'],
@@ -74,7 +74,9 @@ function storyOf(draft) {
 function addCustomerSheet() {
   var A = state.add,
     o =
-      '<div class="sheet-bg" data-act="closebg"><div class="sheet" role="dialog" aria-label="Thêm khách mới"><div class="grab"></div><div class="row" style="justify-content:space-between"><b style="font-size:20px">Thêm khách mới</b><button data-act="close" style="min-height:44px;padding:0 6px;font-weight:600;color:#5E6573">Huỷ</button></div>';
+      '<div class="sheet-bg" data-act="closebg"><div class="sheet" role="dialog" aria-label="Thêm khách mới"><div class="sheet-top"><b>Thêm khách mới</b><button class="sheet-close" data-act="close" aria-label="Đóng">' +
+      icon('close') +
+      '</button></div>';
   if (A.dup) {
     var d = A.dup,
       l = lastContact(d);
@@ -116,8 +118,27 @@ function addCustomerSheet() {
     '</div>' +
     moreButton(A) +
     (A.isMoreOpen ? moreFields(A, areas, typedArea) : '') +
-    '<button class="btn y" data-act="check">Lưu khách vào sổ</button><button data-act="demo" style="min-height:44px;font-size:14px;font-weight:600;color:#6B5110;text-decoration:underline">Thử một số đã có người chăm</button>';
+    (parent.person ? '' : '<button class="link-button" data-act="demo">Thử một số đã có người chăm</button>') +
+    '<div class="sheet-foot"><button class="btn y" data-act="check">Lưu khách vào sổ</button></div>';
   return o + '</div></div>';
+}
+
+/** The digits of a whole phone number, or an empty text while it is not complete. */
+function wholeNumber(typed) {
+  var digits = String(typed || '').replace(/[^0-9]/g, '');
+  return /^0[0-9]{9}$/.test(digits) ? digits : '';
+}
+
+/** The customer who already has this number, or null. */
+function findByPhone(typed) {
+  var digits = wholeNumber(typed);
+  return (
+    (digits &&
+      CUSTOMERS.find(function (customer) {
+        return customer.phone === digits;
+      })) ||
+    null
+  );
 }
 
 /* The first thing in the form. One paste, and the rest is filled in; the agent only checks it. */
@@ -225,4 +246,4 @@ function keepAddText() {
   var message = document.getElementById('add-message');
   if (message) state.add.message = message.value;
 }
-export { addCustomerSheet, emptyDraft, fillFromMessage, keepAddText, pressQuick, storyOf };
+export { addCustomerSheet, emptyDraft, findByPhone, wholeNumber, fillFromMessage, keepAddText, pressQuick, storyOf };

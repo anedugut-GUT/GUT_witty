@@ -4,11 +4,11 @@ import { screenEl } from './state.js';
 var tour = { step: -1 };
 
 var STEPS = [
-  { selector: '#call-now, .customer-row', title: 'Gọi ai trước', text: 'Sổ xếp sẵn khách cần nhất lên đầu.' },
-  { selector: '#call-now [data-dial], .customer-row [data-dial]', title: 'Bấm "Gọi"', text: 'Sổ hiện số để bạn gọi.', tap: 1 },
-  { selector: '.scr [data-act=log]', title: 'Gọi xong, bấm "Ghi lại"', text: 'Hoặc nút xanh tròn ở dưới.', tap: 1 },
+  { selector: '#call-now, .customer-row', title: 'Gọi ai trước', text: 'Sổ xếp sẵn khách cần nhất lên đầu, kèm lý do.' },
+  { selector: '#call-now [data-dial], .customer-row [data-dial]', title: 'Bấm "Gọi"', text: 'Gọi xong, bảng ghi tự mở.', tap: 1 },
+  { selector: '[data-result=yes]', title: 'Khách có nghe máy không?', text: 'Bấm "Nói chuyện được" để ghi tiếp.', tap: 1 },
   { selector: '[data-act=mic]', title: 'Nói, khỏi gõ', text: 'Bấm micro, nói câu khách nói.' },
-  { selector: '[data-act=save]', title: 'Bấm "Lưu vào sổ"', text: 'Xong. Thanh hôm nay tăng lên.', end: 1 },
+  { selector: '[data-act=save]', title: 'Bấm "Lưu vào sổ"', text: 'Ngày gọi lại đã chọn sẵn, đổi được.', end: 1 },
 ];
 
 var tourLayer = document.getElementById('tour'),
@@ -23,7 +23,10 @@ function placeTour() {
   var step = STEPS[tour.step],
     target = phoneFrame.querySelector(step.selector);
   if (!target) {
+    // Nothing to point at, such as a day without calls. A tour that stays open would stop the book from refreshing.
+    tour.step = -1;
     tourLayer.hidden = true;
+    tourLayer.innerHTML = '';
     return;
   }
   tourLayer.hidden = false;

@@ -1,4 +1,4 @@
-import { escapeHtml, formatDay } from '../format.js';
+import { escapeHtml, formatDay, icon } from '../format.js';
 import { book, state, currentCustomer } from '../state.js';
 
 function quickReplies(c) {
@@ -19,9 +19,11 @@ function quickReplies(c) {
 function chatSheet() {
   var c = currentCustomer();
   var o =
-    '<div class="sheet-bg" data-act="closebg"><div class="sheet" role="dialog" aria-label="Nhắn khách" style="height:88%"><div class="grab"></div><div class="row" style="justify-content:space-between"><b style="font-size:18px">' +
+    '<div class="sheet-bg" data-act="closebg"><div class="sheet" role="dialog" aria-label="Nhắn khách" style="height:88%"><div class="sheet-top"><b>Nhắn ' +
     escapeHtml(c.name) +
-    '</b><button data-act="close" style="min-height:44px;padding:0 6px;font-weight:600;color:#5E6573">Đóng</button></div><div class="sub">Khách đọc và trả lời trên link riêng của họ. Chưa gửi link thì khách chưa thấy.</div><div id="chatbox" style="flex:1 1 auto;display:flex;flex-direction:column;gap:8px;overflow-y:auto;padding:4px 0">';
+    '</b><button class="sheet-close" data-act="close" aria-label="Đóng">' +
+    icon('close') +
+    '</button></div><div class="sub">Gửi trong app thì khách đọc trên link riêng. Muốn nhắn qua Zalo thì chép tin rồi dán.</div><div id="chatbox" style="flex:1 1 auto;display:flex;flex-direction:column;gap:8px;overflow-y:auto;padding:4px 0">';
   var n = 0;
   book.messages.messagesOf(c).forEach(function (e) {
     n++;
@@ -46,9 +48,9 @@ function chatSheet() {
         return '<button data-quick-reply="' + i + '">' + escapeHtml(q) + '</button>';
       })
       .join('') +
-    '</div><div class="row"><input id="chatin" maxlength="500" aria-label="Tin nhắn" placeholder="Nhắn cho khách…" value="' +
+    '</div><input id="chatin" class="inp" maxlength="500" aria-label="Tin nhắn" placeholder="Nhắn cho khách…" value="' +
     escapeHtml(state.chatText || '') +
-    '" style="flex:1;height:46px;border-radius:999px;border:1px solid var(--line);padding:0 16px;min-width:0;background:#fff"><button data-act="send" class="btn y" style="width:auto;padding:0 20px">Gửi</button></div></div></div>';
+    '" ><div class="sheet-foot two"><button data-act="copyChat" class="btn w">Chép sang Zalo</button><button data-act="send" class="btn y">Gửi trong app</button></div></div></div>';
   return o;
 }
 export { quickReplies, chatSheet };

@@ -42,15 +42,17 @@ function colleagues(carer) {
 }
 
 var state = {
-  tab: 'customers',
+  tab: 'today',
   current: null,
-  filter: 'mine',
+  group: 'all',
   query: '',
   showAll: false,
   link: null,
   reminder: '',
   card: null,
   log: null,
+  sheet: '', // 'plus' or 'inbox'
+  homeFrom: null, // where the open home was opened, so going back leads there
   toast: '',
   welcome: true,
 };

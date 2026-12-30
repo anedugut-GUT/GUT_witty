@@ -40,6 +40,13 @@ var ICONS = {
   ask: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M10 10a2 2 0 1 1 2.6 1.9c-.4.1-.6.5-.6.9v.4M12 15.5v.1"/>',
   key: '<circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l3 3"/>',
   up: '<path d="M6 15l6-6 6 6"/>',
+  next: '<path d="M9 5l7 7-7 7"/>',
+  close: '<path d="M6 6l12 12M18 6L6 18"/>',
+  bell: '<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15zM10 21h4"/>',
+  chat: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',
+  pen: '<path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/>',
+  person: '<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.8-4 3.7-6 7.5-6s6.7 2 7.5 6"/>',
+  today: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4M9 15l2 2 4-4"/>',
 };
 
 function channelIcon(k, s) {
@@ -169,21 +176,4 @@ function avatar(name, tone) {
   return '<span class="avatar ' + (tone || '') + '" aria-hidden="true">' + escapeHtml(words[words.length - 1].charAt(0)) + '</span>';
 }
 
-/* A ring that fills done out of total, with "done/total" in the middle. */
-function ring(done, total, label) {
-  var length = 2 * Math.PI * 42,
-    filled = total ? (length * Math.min(done, total)) / total : length;
-  return (
-    '<svg class="score-ring" viewBox="0 0 100 100" role="img" aria-label="' +
-    label +
-    '"><circle cx="50" cy="50" r="42" class="ring-back"/><circle cx="50" cy="50" r="42" class="ring-fill" stroke-dasharray="' +
-    filled.toFixed(1) +
-    ' ' +
-    length.toFixed(1) +
-    '" transform="rotate(-90 50 50)"/><text x="50" y="58" text-anchor="middle">' +
-    (total ? done + '/' + total : '✓') +
-    '</text></svg>'
-  );
-}
-
-export { avatar, ring, stageBar, escapeHtml, moodFace, formatDay, formatCallback, icon, channelIcon, moodChart };
+export { avatar, stageBar, escapeHtml, moodFace, formatDay, formatCallback, icon, channelIcon, moodChart };
