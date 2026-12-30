@@ -1,6 +1,7 @@
 import { customersToRemind } from './company-state.js';
 import { book } from './format.js';
 import { handleHandover } from './handover.js';
+import { askForChecks } from './agent-checks.js';
 import { TOMORROW } from './morning.js';
 import { CUSTOMER_REQUESTS } from './parts.js';
 import { pressPrivacy } from './privacy.js';
@@ -90,6 +91,7 @@ async function decideWord({ word, same }) {
   if (error) openWords();
 }
 document.getElementById('shell').addEventListener('click', ({ target }) => {
+  if (target.closest('[data-go^="agent:"]')) askForChecks(() => ui.view.current.startsWith('agent:') && render(ui.view.current));
   if (target.closest('[data-go="copies"]')) openCopies();
   if (target.closest('[data-go="words"]')) openWords();
   const wordButton = target.closest('[data-word]');
@@ -303,6 +305,16 @@ document.getElementById('shell').addEventListener('click', (e) => {
     ui.filters.showAll = false;
     refresh();
   }
+});
+
+/* An agent wants to stop with a customer, and the owner agrees or opens them again. */
+document.getElementById('shell').addEventListener('click', ({ target }) => {
+  const { stopAgree, resumeCare } = target.closest('[data-stop-agree],[data-resume-care]')?.dataset ?? {};
+  const customer = book.findCustomer(stopAgree ?? resumeCare);
+  if (!customer) return;
+  customer.hist.push(stopAgree ? book.stopped.agreeLine(book.TODAY) : book.stopped.resumeLine(book.TODAY));
+  render(ui.view.current);
+  toast(stopAgree ? 'Đã đồng ý thôi chăm' : `Đã mở lại. ${customer.carer} chăm tiếp`);
 });
 
 /* A price that was written down wrong */

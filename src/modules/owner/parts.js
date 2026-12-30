@@ -44,17 +44,19 @@ const staffRow = (n) => {
 const customerStatus = (c) =>
   book.needsNewAgent(c)
     ? ['sos', `Chờ bạn giao ${daysWithoutAgent(c.carer)} ngày`]
-    : book.justReceived(c)
-      ? ['warn', 'Vừa nhận']
-      : book.stageOf(c) >= 5
-        ? ['inf', 'Đã ký']
-        : !book.lastContact(c)
-          ? book.isOverdue(c)
-            ? ['sos', 'Chưa ghi lần nào']
-            : ['warn', 'Khách mới']
-          : book.isOverdue(c)
-            ? ['sos', book.quietDays(c) + ' ngày chưa ghi']
-            : ['inf', 'Đang chăm tốt'];
+    : book.stopped.careStateOf(c) !== 'active'
+      ? ['inf', book.stopped.careStateOf(c) === 'closed' ? 'Đã thôi chăm' : 'Sale xin thôi']
+      : book.justReceived(c)
+        ? ['warn', 'Vừa nhận']
+        : book.stageOf(c) >= 5
+          ? ['inf', 'Đã ký']
+          : !book.lastContact(c)
+            ? book.isOverdue(c)
+              ? ['sos', 'Chưa ghi lần nào']
+              : ['warn', 'Khách mới']
+            : book.isOverdue(c)
+              ? ['sos', book.quietDays(c) + ' ngày chưa ghi']
+              : ['inf', 'Đang chăm tốt'];
 
 /* `detail` replaces the stage, for example with a price. */
 const customerRow = (c, detail = '') => {

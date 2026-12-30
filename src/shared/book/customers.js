@@ -5,6 +5,7 @@ import { findUnanswered, isFromCustomer } from './messages.js';
 import { isMortgageClear, openPapers } from './papers.js';
 import { PHONE_VIEWS, BUSINESS_LINES, CUSTOMERS, MOVED_CUSTOMERS, SCOPE, STAFF_BY_NAME } from './records.js';
 import { SIGNAL_STAGE } from './steps.js';
+import { careStateOf, isTalkChannel, stopEntryOf } from './stopped.js';
 import { formatPriceNumber, isAtLeast, readPrice, readSavedPrice } from '../price.js';
 
 /* Everything about a customer is worked out from the care history. Nothing is stored twice. */
@@ -20,7 +21,7 @@ function hasSignal(c, s) {
 
 /* A call the customer did not pick up is work done, but nobody talked. It never counts as getting in touch. */
 function isReached(h) {
-  return h.channel !== 'Tự động' && h.channel !== 'Bàn giao' && !h.miss;
+  return isTalkChannel(h.channel) && !h.miss;
 }
 
 function stageOf(c) {
@@ -126,6 +127,7 @@ function askedToDelete(c) {
 }
 
 function nextTask(c) {
+  if (careStateOf(c) !== 'active') return { text: 'Đã thôi chăm', why: (stopEntryOf(c) || {}).note || 'Chủ công ty đã đồng ý' };
   if (askedToDelete(c)) return { text: 'Báo chủ công ty: khách xin xóa thông tin', why: 'Khách tự bấm trên màn của họ', urgent: true };
   if (wantsNoContact(c)) return { text: 'Đừng gọi, đừng nhắn', why: 'Khách xin ngừng liên hệ. Chờ khách tự bấm' };
   const unanswered = findUnanswered(c, isReached);
@@ -219,7 +221,7 @@ function lineOf(id) {
 }
 
 function isActive(c) {
-  return stageOf(c) < 5;
+  return stageOf(c) < 5 && careStateOf(c) === 'active';
 }
 
 /* A new agent is counted from the day they received the customer, not blamed for the agent before */
@@ -249,7 +251,7 @@ function isOverdue(c) {
 
 /* Also after signing: the papers, the keys and a homestay still need somebody. */
 function needsNewAgent(c) {
-  return !!(STAFF_BY_NAME[c.carer] && STAFF_BY_NAME[c.carer].leftOn);
+  return !!(STAFF_BY_NAME[c.carer] && STAFF_BY_NAME[c.carer].leftOn) && careStateOf(c) !== 'closed';
 }
 
 function signalDate(c, s) {

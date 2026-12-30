@@ -79,6 +79,7 @@ const customerDetailScreen = (id) => {
      .join('') || '<div style="padding:3px 0">Chưa ai xem.</div>'
  }<div class="lb" style="margin-top:6px">Khách yêu cầu</div><div class="chips" style="margin-top:4px">${CUSTOMER_REQUESTS.map((y, i) => `<button data-request="${c.id}|${i}">${y}</button>`).join('')}</div></div>
  ${s < 5 || book.needsNewAgent(c) ? `<button class="go ghost" style="text-align:center" data-go="changeAgent:${c.id}">Đổi người chăm</button>` : ''}
+ ${book.stopped.careStateOf(c) === 'active' ? '' : `<button class="go ghost" data-resume-care="${c.id}">Mở lại, ${escapeHtml(c.carer)} chăm tiếp</button>`}
  ${privacyCard(c)}
  <button class="row rs" data-go="agent:${c.carer}"><span>Người chăm: <b>${c.carer}</b></span>${chevron}</button></div>`
   );

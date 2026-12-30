@@ -35,6 +35,12 @@ const isReminded = (customer) => {
   return days >= 0 && days < REMINDER_WORKS_DAYS && !book.needsNewAgent(customer);
 };
 
+/* An agent wants to stop. Who got furthest comes first: somebody who already saw a home is worth a call before the yes. */
+const stoppedCustomers = () =>
+  book.CUSTOMERS.filter((customer) => book.stopped.careStateOf(customer) === 'stopped').sort(
+    (a, b) => book.stageOf(b) - book.stageOf(a) || book.stopped.stopEntryOf(b).date - book.stopped.stopEntryOf(a).date,
+  );
+
 /* Reminding is no longer enough: the owner gives them to somebody else. */
 const slippingCustomers = () => lateCustomers().filter(whySlipping);
 
@@ -86,4 +92,5 @@ export {
   lateDeposits,
   onTimeCustomers,
   slippingCustomers,
+  stoppedCustomers,
 };

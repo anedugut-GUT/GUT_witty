@@ -1,3 +1,4 @@
+import * as stopped from './stopped.js';
 import './sample.js';
 import { sampleDate, PERIODS, TODAY, monthStart } from './clock.js';
 import {
@@ -166,6 +167,7 @@ export const sharedBook = {
   nextTask: nextTask,
   priority: priority,
   findCustomer: findCustomer,
+  stopped: stopped,
   lineOf: lineOf,
   isActive: isActive,
   quietDays: quietDays,

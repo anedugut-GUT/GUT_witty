@@ -22,10 +22,20 @@ export function hasTyped({ homeForm, log, add, chat, chatText, visitForm, priceF
 export function closeSheet() {
   if (state.homeForm) state.homeForm = null;
   else
-    Object.assign(state, { add: null, chat: false, log: null, hand: false, help: false, welcome: false, visitForm: null, priceForm: null });
+    Object.assign(state, {
+      add: null,
+      chat: false,
+      log: null,
+      hand: false,
+      help: false,
+      welcome: false,
+      visitForm: null,
+      priceForm: null,
+      stop: null,
+    });
 }
 
-const SHEETS = ['homeForm', 'add', 'chat', 'log', 'hand', 'help', 'welcome', 'visitForm', 'priceForm'];
+const SHEETS = ['homeForm', 'add', 'chat', 'log', 'hand', 'help', 'welcome', 'visitForm', 'priceForm', 'stop'];
 
 /** True when there was something to go back from. */
 export function goBack(now = performance.now()) {

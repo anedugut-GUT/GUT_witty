@@ -1,6 +1,7 @@
 import { book, THIS_MONTH, escapeHtml, formatDay, topBar } from '../format.js';
 import { homeRow, customerRow, doneNote, staffRow, byPotential, taskButton } from '../parts.js';
 import { TOMORROW } from '../morning.js';
+import { agentCheckCard } from '../agent-checks.js';
 import { coachingOn } from '../reminders.js';
 import { homesWithoutAgent } from '../handover.js';
 import { ui } from '../state.js';
@@ -103,6 +104,7 @@ const staffDetailScreen = (n) => {
  ${m.kind === 'help' || m.kind === 'coaching' ? `<button class="go" data-go="coaching:${n}">Xem cách giúp ${n}</button>` : ''}
  <div class="g2"><div class="cd st"><b>${book.daysWorked(p)}</b><span class="lb">ngày làm việc</span></div><div class="cd st"><b style="font-size:19px">${book.formatMoney(sum(commissions))}</b><span class="lb">hoa hồng tháng này</span></div></div>
  ${chart}
+ ${agentCheckCard(n)}
  <div class="sec">Căn đang phụ trách · ${book.HOMES.filter((k) => k.agent === n && book.needsAgent(k)).length}</div><div class="cd" style="padding:2px 12px">${
    book.HOMES.filter((k) => k.agent === n && book.needsAgent(k))
      .map(homeRow)

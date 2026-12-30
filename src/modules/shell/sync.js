@@ -1003,6 +1003,12 @@ export async function decideWord(id, isSamePerson) {
   return placesOf(answer);
 }
 
+/** Calls written down next to numbers taken: { agents } or { error }. */
+export async function agentChecks() {
+  const answer = await callServer(undefined, `${API}/agent-checks`).catch(noAnswer);
+  return answer.ok ? { agents: answer.agents } : { error: answer.error };
+}
+
 /** The nightly copies: { copies } or { error }. */
 export async function listCopies() {
   const answer = await callServer(undefined, `${API}/copies`).catch(noAnswer);

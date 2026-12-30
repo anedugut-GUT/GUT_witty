@@ -21,6 +21,7 @@ window.redraw = function () {
     state.add ||
     state.homeForm ||
     state.priceForm ||
+    state.stop ||
     state.hand ||
     state.help ||
     state.welcome ||
@@ -54,7 +55,7 @@ window.refresh = function () {
   state.tab = 'customers';
   state.log = state.add = null;
   state.hand = state.help = state.chat = false;
-  state.visitForm = state.priceForm = null;
+  state.visitForm = state.priceForm = state.stop = null;
   screenEl.scrollTop = 0;
   render();
 };

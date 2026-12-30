@@ -9,6 +9,7 @@ import {
   lateCustomers,
   lateDeposits,
   slippingCustomers,
+  stoppedCustomers,
 } from '../company-state.js';
 import { feedCard, linesByStaff, remindButton } from '../parts.js';
 import { SILENT_DAYS } from '../reminders.js';
@@ -66,6 +67,14 @@ const findOwnerTasks = () => {
       detail: `Im từ ${SILENT_DAYS} ngày, hoặc nhắc rồi vẫn chưa ghi`,
       button: 'Xem và giao người khác',
       action: 'data-go="customerList:slipping"',
+    },
+    {
+      tone: 'warn',
+      count: stoppedCustomers().length,
+      words: 'khách sale xin thôi chăm',
+      detail: 'Đồng ý, hoặc giao người khác',
+      button: 'Xem lý do',
+      action: 'data-go="customerList:stopped"',
     },
     {
       tone: 'sos',

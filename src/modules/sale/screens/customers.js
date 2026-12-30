@@ -1,6 +1,7 @@
 import { avatar, ring, stageBar, escapeHtml, moodFace, formatDay, icon, channelIcon, moodChart } from '../format.js';
 import { findCustomers } from '../find-customers.js';
 import { customerDealCard } from '../after-deposit.js';
+import { stopButton, stoppedCard } from '../sheets/stop-care.js';
 import { readDeal } from '../../../shared/book/after-deposit.js';
 import { callButton } from '../call.js';
 import { calendarLink, hasCallAhead } from '../next-call.js';
@@ -79,7 +80,9 @@ function redrawCustomerCards() {
 /* The customers behind the chosen tab: mine who are still looking, or mine who signed. Who needs me today comes first. */
 function customersShown() {
   return CUSTOMERS.filter(function (c) {
-    return c.carer === CURRENT_AGENT && (state.filter === 'bought') === stageOf(c) >= 5;
+    if (c.carer !== CURRENT_AGENT) return false;
+    if (stageOf(c) >= 5) return state.filter === 'bought';
+    return state.filter === (book.isActive(c) ? 'mine' : 'ended');
   }).sort(function (a, b) {
     return needsToday(b) - needsToday(a) || priority(a) - priority(b);
   });
@@ -157,7 +160,10 @@ function customerListScreen() {
     return priority(a) - priority(b);
   });
   var mine = list.filter(function (c) {
-      return c.carer === CURRENT_AGENT && stageOf(c) < 5;
+      return c.carer === CURRENT_AGENT && book.isActive(c);
+    }),
+    ended = list.filter(function (c) {
+      return c.carer === CURRENT_AGENT && stageOf(c) < 5 && !book.isActive(c);
     }),
     others = list.filter(function (c) {
       return c.carer !== CURRENT_AGENT && stageOf(c) < 5;
@@ -250,6 +256,13 @@ function customerListScreen() {
       escapeHtml(state.query) +
       '">';
   o += '<div id="customer-list" style="display:flex;flex-direction:column;gap:12px">' + customerCards(show) + '</div>';
+  if (ended.length)
+    o +=
+      '<button class="link-button" data-filter="' +
+      (state.filter === 'ended' ? 'mine' : 'ended') +
+      '">' +
+      (state.filter === 'ended' ? 'Về khách đang chăm' : 'Đã thôi chăm · ' + ended.length) +
+      '</button>';
   o +=
     '<button class="link-button" data-tab="overview">' +
     icon('chart', 18) +
@@ -280,7 +293,7 @@ function rememberCard(c, st) {
   var last = null,
     quote = null;
   c.hist.forEach(function (entry) {
-    if (entry.channel === 'Tự động' || entry.channel === 'Bàn giao') return;
+    if (!book.stopped.isTalkChannel(entry.channel)) return;
     last = entry;
     if (entry.said) quote = entry;
   });
@@ -396,14 +409,16 @@ function customerScreen() {
         ? '<div class="visit-card"><b>Khách xin xóa thông tin</b><p>Đừng gọi, đừng nhắn. Báo chủ công ty để xóa.</p></div><button class="btn w" data-act="log">Ghi lại</button>'
         : book.wantsNoContact(c)
           ? '<div class="visit-card"><b>Khách xin đừng gọi và nhắn</b><p>Khách vẫn tự xem và tự bấm trên màn của họ. Muốn nói chuyện lại thì chờ khách mở liên hệ.</p></div><button class="btn w" data-act="log">Ghi lại</button>'
-          : (messageFirst
-              ? '<button class="btn y big" data-act="chat">' + chatIcon + 'Nhắn cho khách</button>'
-              : callButton(c, 'y big', 'Gọi khách')) +
-            '<div class="row contact-row">' +
-            (messageFirst ? callButton(c, 'w', 'Gọi') : '<button class="btn w" data-act="chat">' + chatIcon + 'Nhắn</button>') +
-            '<button class="btn w" data-act="log">' +
-            icon('plus', 18) +
-            'Ghi lại</button></div>';
+          : book.stopped.careStateOf(c) !== 'active'
+            ? stoppedCard(c)
+            : (messageFirst
+                ? '<button class="btn y big" data-act="chat">' + chatIcon + 'Nhắn cho khách</button>'
+                : callButton(c, 'y big', 'Gọi khách')) +
+              '<div class="row contact-row">' +
+              (messageFirst ? callButton(c, 'w', 'Gọi') : '<button class="btn w" data-act="chat">' + chatIcon + 'Nhắn</button>') +
+              '<button class="btn w" data-act="log">' +
+              icon('plus', 18) +
+              'Ghi lại</button></div>';
   var homeName = c.homeId ? book.findHome(c.homeId).name : '';
   var o =
     '<div class="row"><button data-act="back" aria-label="Quay lại" style="width:44px;height:44px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center">' +
@@ -570,7 +585,7 @@ function customerScreen() {
     var es = 0;
     for (var j = 0; j <= i; j++) {
       var entry = c.hist[j];
-      if (entry.channel !== 'Tự động' && entry.channel !== 'Bàn giao') es = Math.max(es, 1);
+      if (book.stopped.isTalkChannel(entry.channel)) es = Math.max(es, 1);
       entry.signals.forEach(function (s) {
         if (SIGNAL_STAGE[s] != null) es = Math.max(es, SIGNAL_STAGE[s]);
       });
@@ -703,6 +718,7 @@ function customerScreen() {
     }
   });
   closeRows();
+  o += stopButton(c);
   return o.replace('<!--money-->', '');
 }
 
@@ -710,7 +726,7 @@ function stageAtEntry(c, i) {
   var es = 0;
   for (var j = 0; j <= i; j++) {
     var entry = c.hist[j];
-    if (entry.channel !== 'Tự động' && entry.channel !== 'Bàn giao') es = Math.max(es, 1);
+    if (book.stopped.isTalkChannel(entry.channel)) es = Math.max(es, 1);
     entry.signals.forEach(function (s) {
       if (SIGNAL_STAGE[s] != null) es = Math.max(es, SIGNAL_STAGE[s]);
     });

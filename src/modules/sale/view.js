@@ -8,6 +8,7 @@ import { addCustomerSheet, keepAddText } from './sheets/add-customer.js';
 import { careLogSheet } from './sheets/care-log.js';
 import { chatLines, chatSheet } from './sheets/chat.js';
 import { handoverSheet } from './sheets/hand-over.js';
+import { stopSheet } from './sheets/stop-care.js';
 import { priceSheet } from './sheets/price-sheet.js';
 import { helpSheet, welcomeSheet } from './sheets/help.js';
 import { homeFormSheet } from './sheets/home-form.js';
@@ -118,19 +119,21 @@ function render() {
       ? addCustomerSheet()
       : state.visitForm
         ? visitSheet()
-        : state.priceForm
-          ? priceSheet()
-          : state.homeForm
-            ? homeFormSheet()
-            : state.log
-              ? careLogSheet()
-              : state.hand
-                ? handoverSheet()
-                : state.help
-                  ? helpSheet()
-                  : state.chat
-                    ? chatSheet()
-                    : '';
+        : state.stop
+          ? stopSheet()
+          : state.priceForm
+            ? priceSheet()
+            : state.homeForm
+              ? homeFormSheet()
+              : state.log
+                ? careLogSheet()
+                : state.hand
+                  ? handoverSheet()
+                  : state.help
+                    ? helpSheet()
+                    : state.chat
+                      ? chatSheet()
+                      : '';
   var chatBox = document.getElementById('chatbox');
   if (chatBox) chatBox.scrollTop = chatBox.scrollHeight;
   var newSheet = sheetLayer.querySelector('.sheet');

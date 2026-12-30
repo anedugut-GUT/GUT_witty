@@ -155,7 +155,7 @@ document.getElementById('phone').addEventListener('input', function (e) {
 
 document.getElementById('phone').addEventListener('click', function (e) {
   var t = e.target.closest(
-    '[data-open],[data-tab],[data-filter],[data-act],[data-pick],[data-channel],[data-mood],[data-signal],[data-to],[data-ease],[data-quick-reply],[data-home],[data-sale-home-line],[data-call],[data-callback],[data-dial],[data-section],[data-log-home],[data-choice],[data-consent],[data-quick],[data-visit],[data-link],[data-remind],[data-card],[data-text-size]',
+    '[data-open],[data-tab],[data-filter],[data-act],[data-pick],[data-channel],[data-mood],[data-signal],[data-to],[data-ease],[data-quick-reply],[data-home],[data-sale-home-line],[data-call],[data-callback],[data-dial],[data-section],[data-log-home],[data-choice],[data-consent],[data-quick],[data-visit],[data-link],[data-remind],[data-card],[data-text-size],[data-stop-reason]',
   );
   if (!t) return;
   // The second tap of a quick double tap on "Lưu" lands on whatever lies under the sheet that just closed.
@@ -163,6 +163,11 @@ document.getElementById('phone').addEventListener('click', function (e) {
   var d = t.dataset;
   keepText();
   if (d.act === 'closebg' && e.target !== t) return;
+  if (d.stopReason) {
+    state.stop.reason = d.stopReason;
+    render();
+    return;
+  }
   if (d.textSize) {
     changeSetting('textSize', d.textSize);
     render();
@@ -675,6 +680,22 @@ document.getElementById('phone').addEventListener('click', function (e) {
       case 'toggleAllHomes':
         state.showAllHomes = !state.showAllHomes;
         break;
+      case 'stopCare':
+        state.stop = { reason: '' };
+        break;
+      case 'confirmStop':
+        var stopping = currentCustomer(),
+          notYet = book.stopped.whyNoStop(stopping, state.stop.reason);
+        if (notYet) {
+          toast(notYet);
+          return;
+        }
+        stopping.hist.push(book.stopped.stopLine(TODAY, CURRENT_AGENT, state.stop.reason));
+        stopping.callbackAt = '';
+        addToFeed(CURRENT_AGENT + ' thôi chăm ' + stopping.name + ': ' + state.stop.reason, 'Sale ' + CURRENT_AGENT);
+        state.stop = null;
+        toast('Đã thôi chăm. Chủ công ty sẽ xem lại');
+        return;
       case 'handover':
         state.hand = true;
         state.to = null;
