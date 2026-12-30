@@ -2,6 +2,7 @@ import { avatar, ring, stageBar, escapeHtml, moodFace, formatDay, icon, channelI
 import { findCustomers } from '../find-customers.js';
 import { customerDealCard } from '../after-deposit.js';
 import { readDeal } from '../../../shared/book/after-deposit.js';
+import { calendarLink, hasCallAhead } from '../next-call.js';
 import { remindersCard } from '../reminders.js';
 import { commissionInReach, isCallable, needsToday, shortLabel, todayPlan } from '../today.js';
 import { careSuggestion } from '../suggest.js';
@@ -388,6 +389,13 @@ function customerScreen() {
     '</b><small>' +
     escapeHtml(n.why) +
     '</small></div>' +
+    (c.carer === CURRENT_AGENT && isCallable(c) && hasCallAhead(c)
+      ? '<a class="btn w calendar-link" target="_blank" rel="noopener" href="' +
+        escapeHtml(calendarLink(c)) +
+        '">' +
+        icon('calendar', 18) +
+        'Nhắc tôi trên lịch điện thoại</a>'
+      : '') +
     contactButtons +
     '</div>';
   o += rememberCard(c, st) + '<!--money-->';

@@ -151,6 +151,10 @@ textarea:focus-visible {
   background: var(--ink);
   color: #fff;
 }
+a.btn {
+  color: inherit;
+  text-decoration: none;
+}
 nav.tab {
   flex: 0 0 auto;
   background: #fff;

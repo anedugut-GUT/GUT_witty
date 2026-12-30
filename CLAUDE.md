@@ -59,5 +59,6 @@ Everything in the code is English: names of variables, functions, fields, files,
 - "Nhà của tôi" (`/start#mine`) holds the homes somebody new saved or asked about, on their own phone only (`my-homes.js`). On the first page it also lends made-up people from the book to look as; the shell decides whether that is allowed (`listTryPeople` in `shell/main.js`), and it is not once staff has to sign in.
 - A customer and their agent write to each other: `src/modules/customer/chat.js` on the customer's page, `src/modules/sale/sheets/chat.js` for the agent. Each message is a line of the care history (`src/shared/book/messages.js`). Only lines on the channel "Nhắn trong app" and the presses "nhắn cho sale" reach the customer; never put a private note there.
 - Someone also leaves their number there. When the words they agree to change, change the day in `CONSENT_WORDS` of the backend (`src/new-customers.js`) too.
+- A talk is saved only with a day for the next call (`src/modules/sale/next-call.js`), except once there is a deposit, a viewing ahead, or a customer who wants no calls. The calendar link never holds a phone number.
 - Reminders of viewings are written for the agent and sent by hand (`src/modules/sale/reminders.js`). Nothing is sent by itself.
 - Local runs use sample data and save nothing (`src/shared/config.js`).
