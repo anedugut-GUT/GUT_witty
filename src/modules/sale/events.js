@@ -12,7 +12,7 @@ import { readPrice } from '../../shared/price.js';
 import { hasPhoneNumber, readPhoneNumber } from './read-message.js';
 import { readHomePrices } from '../../shared/home-prices.js';
 import { addToFeed, isJustClosed, keepText, render, toast } from './view.js';
-import { pressLink } from './links.js';
+import { pass, pressLink } from './links.js';
 import { pressCard } from './home-card.js';
 import { closeSheet, goBack } from './back.js';
 import { changePrices, priceFormOf, whyFixed } from '../../shared/change-prices.js';
